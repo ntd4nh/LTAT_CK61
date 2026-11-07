@@ -122,7 +122,7 @@ Ghi nhãn ĐX hoặc CXM cho từng quyết định. Nếu không có thì ghi "
 - Việc tiếp theo của tôi: <MÃ> <tên>
 
 ## 8. Phần AI agent đã hỗ trợ
-Ghi trung thực phần nào do AI viết hoặc gợi ý, phần nào người làm tự kiểm tra.
+Ghi ngắn gọn phần nào do AI viết hoặc gợi ý.
 
 ## 9. Kết quả review (người review điền)
 - Kết quả: Đạt / Cần sửa
@@ -219,4 +219,3 @@ Cần sửa:
 - **Không dùng lại** hàm `calculate_metrics()` trong repo BSP_SC của tác giả: nó đếm nhầm FP và FN.
 - **Không tự sửa kế hoạch** (`ke-hoach-trien-khai-nhom-3-nguoi.md`, `tom-tat-ke-hoach.md`) trừ khi người dùng yêu cầu. Thay đổi phạm vi thì ghi vào mục 5 của báo cáo.
 - **Không thêm lịch hay hạn chót** vào kế hoạch hoặc trạng thái. Nhóm chỉ theo thứ tự phụ thuộc và đợt.
-- Nhắc người dùng **tự kiểm tra** phần AI viết trước khi gửi review. Người chính chịu trách nhiệm về sản phẩm của mình.
