@@ -2,14 +2,16 @@
 
 Repo của đồ án *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, nhóm 3 người, mang vai A, B, C.
 
-Mục tiêu chính của file này: **mỗi khi một thành viên dùng AI agent làm xong một việc, agent phải viết báo cáo, cập nhật trạng thái và thông báo ai làm việc tiếp theo.**
+Mục tiêu chính của file này: **mỗi khi một thành viên dùng AI agent làm xong một việc, agent phải viết báo cáo kỹ thuật cho người review, viết bản tóm tắt ngắn cho cả nhóm, cập nhật trạng thái và thông báo ai làm việc tiếp theo.**
 
 | Tệp | Dùng để |
 | --- | --- |
 | [plan/ke-hoach-trien-khai-nhom-3-nguoi.md](plan/ke-hoach-trien-khai-nhom-3-nguoi.md) | Kế hoạch đầy đủ. Phạm vi, sản phẩm và **tiêu chí hoàn thành** của từng việc nằm ở mục C |
 | [plan/tom-tat-ke-hoach.md](plan/tom-tat-ke-hoach.md) | Bản tóm tắt; thứ tự làm việc theo đợt ở mục 5 |
 | [plan/trang-thai-cong-viec.md](plan/trang-thai-cong-viec.md) | Trạng thái từng việc, tên thành viên, nhật ký bàn giao |
-| `plan/bao-cao-viec/<MÃ>.md` | Báo cáo hoàn thành của từng việc, theo mẫu ở mục 5 dưới đây |
+| `plan/bao-cao-viec/<MÃ>.md` | Báo cáo kỹ thuật của từng việc, cho người review; theo mẫu ở mục 5 dưới đây |
+| `docs/tom-tat-viec/<MÃ>.md` | Bản tóm tắt ngắn, dễ hiểu của từng việc, cho cả nhóm; theo mẫu ở mục 5b |
+| [docs/tom-tat-viec/README.md](docs/tom-tat-viec/README.md) | Mục lục các bản tóm tắt: nhìn một bảng là biết nhóm đã làm đến đâu |
 
 ## 1. Khi bắt đầu làm một việc
 
@@ -26,14 +28,15 @@ Mục tiêu chính của file này: **mỗi khi một thành viên dùng AI agen
 1. **Kiểm tra tiêu chí hoàn thành.**
    - Chạy test và lệnh liên quan, rồi đối chiếu từng tiêu chí trong kế hoạch.
    - Nếu còn tiêu chí chưa đạt thì **không** chuyển sang Chờ review. Báo rõ còn thiếu gì và dừng ở đây.
-2. **Viết báo cáo** `plan/bao-cao-viec/<MÃ>.md` theo mẫu ở mục 5.
-3. **Cập nhật** `plan/trang-thai-cong-viec.md`:
+2. **Viết báo cáo kỹ thuật** `plan/bao-cao-viec/<MÃ>.md` theo mẫu ở mục 5.
+3. **Viết bản tóm tắt cho nhóm** `docs/tom-tat-viec/<MÃ>.md` theo mẫu và quy tắc ở mục 5b. Sau đó thêm một dòng vào bảng mục lục của `docs/tom-tat-viec/README.md`.
+4. **Cập nhật** `plan/trang-thai-cong-viec.md`:
    - đổi dòng của việc sang 🟨 Chờ review;
    - điền link báo cáo vào cột "Báo cáo";
    - thêm một dòng nhật ký.
-4. **Xác định ai làm tiếp** theo mục 4.
-5. **In thông báo** theo mẫu A ở mục 6, để người dùng gửi vào nhóm chat.
-6. **Commit trên nhánh của việc** với thông điệp `<MÃ>: <tóm tắt ngắn>`.
+5. **Xác định ai làm tiếp** theo mục 4.
+6. **In thông báo** theo mẫu A ở mục 6, để người dùng gửi vào nhóm chat.
+7. **Commit trên nhánh của việc** với thông điệp `<MÃ>: <tóm tắt ngắn>`.
    - Không tự gộp vào `main`.
    - Nhắc người dùng mở pull request và gán người review ghi trong cột Review.
 
@@ -45,11 +48,13 @@ Mục tiêu chính của file này: **mỗi khi một thành viên dùng AI agen
 2. Nếu **đạt**:
    - đổi dòng của việc sang ✅ Xong;
    - tìm các việc được mở khóa (mục 4b) và đổi chúng sang 🟩 Sẵn sàng;
+   - đổi trạng thái trong bản tóm tắt `docs/tom-tat-viec/<MÃ>.md` và trong bảng mục lục sang ✅ Xong; ghi các việc vừa mở khóa vào mục "Tiếp theo" của bản tóm tắt;
    - thêm dòng nhật ký;
    - in thông báo theo mẫu B.
 3. Nếu **chưa đạt**:
    - đổi dòng sang 🟥 Cần sửa;
    - ghi cụ thể cần sửa gì vào báo cáo;
+   - đổi trạng thái trong bản tóm tắt và mục lục sang 🟥 Cần sửa, và thêm một dòng nói ngắn gọn cần sửa gì;
    - thêm dòng nhật ký;
    - in thông báo theo mẫu C.
 4. Commit kèm thông điệp `<MÃ>: review <đạt | cần sửa>`.
@@ -125,6 +130,48 @@ Ghi trung thực phần nào do AI viết hoặc gợi ý, phần nào người 
 - Cần sửa (nếu có):
 ```
 
+## 5b. Mẫu bản tóm tắt cho nhóm
+
+Tạo tệp `docs/tom-tat-viec/<MÃ>.md`. Người đọc là các thành viên **không** làm việc này. Họ cần biết ba điều: việc này để làm gì, đã có gì dùng được, và ai làm tiếp. Chi tiết và minh chứng thuộc về báo cáo kỹ thuật (mục 5).
+
+**Quy tắc viết**
+
+- Phần nội dung tối đa khoảng 20 dòng; mỗi gạch đầu dòng một ý, gói trong một dòng.
+- Viết bằng lời thường. Thuật ngữ nào cần dùng thì giải thích ngay trong ngoặc ở lần đầu, ví dụ "AST (cây cú pháp của mã)".
+- Nói kết quả và ý nghĩa, không kể lại quá trình làm.
+- Không dán mã. Chỉ ghi lệnh khi người đọc cần tự chạy.
+- Chỉ ghi số liệu khi nó giúp hiểu (ví dụ "16/16 test qua"), và lấy đúng số trong báo cáo kỹ thuật.
+- Nói thẳng phần chưa xong hoặc chưa kiểm tra.
+- Không ghi ngày tháng hay thời hạn.
+
+```markdown
+# [<MÃ>] <tên việc>
+
+> <🟨 Chờ review | ✅ Xong | 🟥 Cần sửa> · Người làm: <vai – tên> · Review: <vai – tên> · Chi tiết: [báo cáo kỹ thuật](../../plan/bao-cao-viec/<MÃ>.md)
+
+**Việc này để làm gì:** <1–2 câu: vì sao nhóm cần việc này, nó nằm ở đâu trong cả dự án>
+
+**Đã làm được**
+- <tối đa 4 ý, nói kết quả>
+
+**Cả nhóm dùng được ngay**
+- <tệp, lệnh hoặc quy ước người khác dùng được, kèm một dòng cách dùng; không có thì ghi "Chưa có">
+
+**Chưa xong hoặc cần lưu ý**
+- <tối đa 3 ý; không có thì ghi "Không có">
+
+**Tiếp theo**
+- Review: <vai – tên>
+- Khi được duyệt sẽ mở khóa: <MÃ> (<vai>), ... hoặc "chưa mở trọn việc nào, còn chờ <MÃ>"
+- <vai người làm> chuyển sang: <MÃ> <tên việc>
+```
+
+Dòng thêm vào bảng mục lục trong `docs/tom-tat-viec/README.md` (dòng mới nhất ở dưới cùng):
+
+```markdown
+| <số thứ tự> | [<MÃ>](<MÃ>.md) | <tên việc> | <vai> | <trạng thái> | <một câu: nhờ việc này nhóm có thêm được gì> |
+```
+
 ## 6. Mẫu thông báo cho nhóm chat
 
 In nguyên khối văn bản, thay phần trong `< >` bằng thông tin thật và lấy tên từ bảng Thành viên. Bỏ dòng nào không có nội dung. Không dùng `@tên` GitHub nếu bảng Thành viên chưa có tài khoản GitHub thật.
@@ -134,7 +181,8 @@ In nguyên khối văn bản, thay phần trong `< >` bằng thông tin thật v
 ```text
 📣 [<MÃ>] <tên việc> — 🟨 Chờ review
 Người làm: <vai> – <tên>
-👉 Nhờ review: <vai> – <tên>. Báo cáo: plan/bao-cao-viec/<MÃ>.md (PR #<số>)
+📝 Tóm tắt cho nhóm: docs/tom-tat-viec/<MÃ>.md
+👉 Nhờ review: <vai> – <tên>. Báo cáo kỹ thuật: plan/bao-cao-viec/<MÃ>.md (PR #<số>)
 🔓 Khi được duyệt sẽ mở khóa:
    • <MÃ> <tên việc> — <vai> – <tên>
 ⏳ Vẫn còn chờ thêm: <MÃ> (cần <MÃ chưa xong>)

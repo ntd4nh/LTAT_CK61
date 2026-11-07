@@ -163,7 +163,13 @@ Ba chỗ bàn giao dễ làm người khác phải chờ nhất:
 
 ## 6. Quy tắc làm việc chung
 
-- **Khi dùng AI agent**, agent làm theo [AGENTS.md](../AGENTS.md). Làm xong một việc, agent tự viết báo cáo vào `plan/bao-cao-viec/<MÃ>.md`, cập nhật [trạng thái](trang-thai-cong-viec.md), rồi in thông báo ai review và ai làm việc tiếp theo để dán vào nhóm chat. Nhớ điền tên các thành viên vào bảng "Thành viên" trong file trạng thái.
+- **Khi dùng AI agent**, agent làm theo [AGENTS.md](../AGENTS.md). Làm xong một việc, agent tự làm các bước sau:
+  - viết báo cáo kỹ thuật vào `plan/bao-cao-viec/<MÃ>.md`;
+  - viết bản tóm tắt ngắn, dễ hiểu cho cả nhóm vào [docs/tom-tat-viec/](../docs/tom-tat-viec/README.md);
+  - cập nhật [trạng thái](trang-thai-cong-viec.md);
+  - in thông báo ai review và ai làm việc tiếp theo để dán vào nhóm chat.
+
+  Muốn biết nhóm đang làm đến đâu, chỉ cần mở mục lục trong `docs/tom-tat-viec/`. Nhớ điền tên các thành viên vào bảng "Thành viên" trong file trạng thái.
 - **Mỗi việc một nhánh Git**, đặt tên theo mã việc, ví dụ `task/D-03-sbp-detect`. Chỉ gộp vào `main` khi người review trong bảng chấp nhận.
 - **Người review phải chạy lại** test hoặc lệnh, không chỉ đọc mã.
 - **Xong** nghĩa là đạt hết tiêu chí trong kế hoạch đầy đủ **và** đã được review.

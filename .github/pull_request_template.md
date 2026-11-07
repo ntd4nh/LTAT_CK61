@@ -1,12 +1,14 @@
 ## Việc
 
 - Mã việc: <MÃ> — <tên việc>
-- Báo cáo: `plan/bao-cao-viec/<MÃ>.md`
+- Báo cáo kỹ thuật: `plan/bao-cao-viec/<MÃ>.md`
+- Tóm tắt cho nhóm: `docs/tom-tat-viec/<MÃ>.md`
 - Người review: <vai> (theo `plan/trang-thai-cong-viec.md`)
 
 ## Checklist của người chính
 
 - [ ] Đạt mọi tiêu chí hoàn thành của việc trong kế hoạch (mục C); bảng đối chiếu có trong báo cáo
+- [ ] Đã có bản tóm tắt cho nhóm `docs/tom-tat-viec/<MÃ>.md` và dòng mới trong mục lục
 - [ ] `python -m pytest` chạy qua trong `implement/`
 - [ ] Dữ liệu đầu ra qua validator của schema tương ứng (nếu việc có sinh dữ liệu)
 - [ ] Không commit `data/`, `runs/`, checkpoint hay dữ liệu tải về

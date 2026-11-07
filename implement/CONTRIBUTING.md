@@ -11,7 +11,9 @@
 ## Pull request và review
 
 1. Người chính mở PR từ nhánh của việc, gán người review ghi trong [../plan/trang-thai-cong-viec.md](../plan/trang-thai-cong-viec.md), và điền mẫu PR.
-2. PR phải kèm báo cáo `plan/bao-cao-viec/<MÃ>.md`. Báo cáo có bảng đối chiếu tiêu chí hoàn thành và mục "Cách kiểm tra lại".
+2. PR phải kèm hai tệp:
+   - báo cáo kỹ thuật `plan/bao-cao-viec/<MÃ>.md`, có bảng đối chiếu tiêu chí hoàn thành và mục "Cách kiểm tra lại";
+   - bản tóm tắt ngắn cho cả nhóm `docs/tom-tat-viec/<MÃ>.md`, kèm một dòng mới trong mục lục `docs/tom-tat-viec/README.md` (mẫu ở `AGENTS.md`, mục 5b).
 3. Người review **chạy lại** các lệnh trong mục đó trên máy mình, không chỉ đọc mã. Kết quả ghi vào mục "Kết quả review" của báo cáo.
 4. Đạt thì người review chấp nhận PR, đổi trạng thái việc sang ✅ Xong, rồi gộp vào `main`. Chưa đạt thì ghi rõ cần sửa gì và đổi trạng thái sang 🟥 Cần sửa.
 
