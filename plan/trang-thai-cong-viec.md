@@ -35,7 +35,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | B | P-05* | 1 | 🟩 Sẵn sàng | — |
 | P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | C | P-05* | 1 | 🟩 Sẵn sàng | — |
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | A | — | 1 | 🟩 Sẵn sàng | — |
-| P-05 | Khung repo và môi trường (làm đầu tiên) | C | B | — | 1 | 🟩 Sẵn sàng | — |
+| P-05 | Khung repo và môi trường (làm đầu tiên) | C | B | — | 1 | 🟦 Đang làm | — |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | C | P-05, P-02 | 2 | ⬜ Chưa sẵn sàng | — |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | C | P-01 | 2 | ⬜ Chưa sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | B | P-02, P-05 | 2 | ⬜ Chưa sẵn sàng | — |
@@ -94,3 +94,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 
 | # | Mã | Thay đổi | Người thực hiện | Commit | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
+| 1 | P-05 | 🟩 → 🟦 Đang làm | C | — | Bắt đầu trên nhánh `task/P-05-repo-env`; mã đặt trong thư mục `implement/` |

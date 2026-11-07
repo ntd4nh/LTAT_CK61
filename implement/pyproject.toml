@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sbpvd"
+version = "0.1.0"
+description = "Phát hiện lỗ hổng reentrancy mức câu lệnh trong Solidity (đồ án LTAT_CK61)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "py-solc-x>=2.0",
+    "PyYAML>=6.0",
+    "jsonschema>=4.0",
+]
+
+[project.optional-dependencies]
+# Công cụ phát triển, cài cùng phần lõi.
+dev = ["pytest>=8.0"]
+# Mô hình (C cài khi bắt đầu M-01). Xem README, mục "Cài thêm khi cần".
+ml = ["torch>=2.2", "torch_geometric>=2.5"]
+# Đánh giá, lọc trùng, baseline Slither (B cài khi làm E-01/E-03, C khi làm D-06).
+eval = ["scikit-learn>=1.4", "datasketch>=1.6", "slither-analyzer>=0.10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
