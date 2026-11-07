@@ -1,0 +1,4 @@
+# Tệp .sol mẫu phải giữ nguyên từng byte trên mọi máy: vị trí trong AST của solc
+# tính theo byte, nên Git không được tự đổi kiểu xuống dòng (LF/CRLF) của chúng.
+# Muốn có tệp mẫu dùng CRLF thì cứ commit đúng tệp CRLF đó.
+implement/tests/fixtures/** -text
