@@ -32,7 +32,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | Mã | Việc | Người chính | Review | Cần xong trước | Đợt | Trạng thái | Báo cáo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P-01 | Sổ căn cứ; hỏi giảng viên về nhánh rubric | A | C | — | 1 | 🟩 Sẵn sàng | — |
-| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | B | P-05* | 1 | 🟩 Sẵn sàng | — |
+| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | B | P-05* | 1 | 🟨 Chờ review | [P-02](bao-cao-viec/P-02.md) |
 | P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | C | P-05* | 1 | 🟩 Sẵn sàng | — |
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | A | — | 1 | 🟩 Sẵn sàng | — |
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | B | — | 1 | 🟩 Sẵn sàng | — |
@@ -94,3 +94,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 
 | # | Mã | Thay đổi | Người thực hiện | Commit | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
+| 1 | P-02 | 🟩 → 🟦 Đang làm | A | — | Bắt đầu trên nhánh `task/P-02-sbp-spec` |
+| 2 | P-02 | 🟦 → 🟨 Chờ review | A | nhánh `task/P-02-sbp-spec` | 17 fixture, `pytest` 84 đạt / 4 skip; nhờ B review |
