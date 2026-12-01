@@ -24,9 +24,9 @@ Mỗi vai sở hữu **một trụ cột** của bài báo, tự hiện thực, 
 
 | Vai | Trụ cột | Hợp với người thích | Điểm công sức | Người nhận vai |
 | --- | --- | --- | ---: | --- |
-| **A** | Dữ liệu dựa trên SBP: biên dịch, tìm và gỡ cơ chế bảo vệ, gán nhãn | Solidity, bảo mật smart contract | 49 | ____________ |
-| **B** | Đồ thị mã: AST, CFG, ánh xạ về dòng mã; demo; bộ tính chỉ số | Trình biên dịch, thuật toán đồ thị | 48 | ____________ |
-| **C** | Mô hình: Tree-LSTM, GNN, huấn luyện, thực nghiệm; chia dữ liệu | PyTorch, học máy | 48 | ____________ |
+| **A** | Dữ liệu dựa trên SBP: biên dịch, tìm và gỡ cơ chế bảo vệ, gán nhãn | Solidity, bảo mật smart contract | 49 | Nhi |
+| **B** | Đồ thị mã: AST, CFG, ánh xạ về dòng mã; demo; bộ tính chỉ số | Trình biên dịch, thuật toán đồ thị | 48 | Trường |
+| **C** | Mô hình: Tree-LSTM, GNN, huấn luyện, thực nghiệm; chia dữ liệu | PyTorch, học máy | 48 | Danh |
 
 Điểm là công sức tương đối (thang 1-2-3-5-8), không phải thời gian. Ngoài phần trên, mỗi người còn review việc của người khác: A 12, B 10, C 11 điểm review.
 

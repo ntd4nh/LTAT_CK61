@@ -8,9 +8,9 @@ File này do AI agent cập nhật theo quy trình trong [AGENTS.md](../AGENTS.m
 
 | Vai | Họ tên | Liên hệ (nhóm chat, GitHub) |
 | --- | --- | --- |
-| A — Dữ liệu SBP | | |
-| B — Đồ thị, demo, đánh giá | | |
-| C — Mô hình, thực nghiệm | | |
+| A — Dữ liệu SBP | Nhi | |
+| B — Đồ thị, demo, đánh giá | Trường | |
+| C — Mô hình, thực nghiệm | Danh | |
 
 ## Ý nghĩa trạng thái
 
