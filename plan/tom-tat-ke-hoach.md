@@ -15,7 +15,7 @@ Xây một công cụ nhận một tệp Solidity (`.sol`) và **đánh dấu c�
 **Điều cần biết trước khi làm**
 
 - Bộ dữ liệu của tác giả **có công khai** (`smartcontract-detect-yzu/sbp_dataset` trên GitHub). Mã mô hình SS-GNN **không tìm thấy**. Toàn văn bài báo **chưa đọc được**.
-- Nhóm theo nhánh rubric "bài báo không có mã nguồn công khai": tự hiện thực các kỹ thuật chính và phân tích ưu, nhược điểm. **Phải hỏi giảng viên xác nhận nhánh này** (việc P-01), vì vài nguồn ghi bài này "có mã".
+- Nhóm theo nhánh rubric "bài báo không có mã nguồn công khai": tự hiện thực các kỹ thuật chính và phân tích ưu, nhược điểm. Vài nguồn ghi bài này "có mã", nên P-01 ghi rõ căn cứ chọn nhánh này.
 - Phạm vi chỉ có **reentrancy**. Bài báo (theo nguồn thứ cấp) xét 7 loại lỗ hổng, nên đây là phạm vi rút gọn.
 
 ## 2. Ba vai — chọn ai làm A, B, C
@@ -60,7 +60,7 @@ Cột "Xong khi" là bản rút gọn; tiêu chí đầy đủ ở mục C của
 
 | # | Việc | Cần có trước | Xong khi | Review |
 | --- | --- | --- | --- | --- |
-| 1 | **P-01** (2) Sổ căn cứ; hỏi giảng viên về nhánh rubric | — | Mọi khẳng định về bài báo có trang hoặc URL; có ý kiến của giảng viên | C |
+| 1 | **P-01** (2) Sổ căn cứ, căn cứ chọn nhánh rubric | — | Mọi khẳng định về bài báo có trang hoặc URL; có căn cứ chọn nhánh rubric | C |
 | 2 | **P-02** (3) Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | — (cần P-05 chỉ để biên dịch tệp mẫu) | B xác nhận đủ để gắn nhãn vào nút | B |
 | 3 | **S-01** (2) Schema `sample-v1` và bộ kiểm tra | P-02, P-05 | Nhận mẫu đúng, báo đúng trường lỗi ở mẫu sai | B |
 | 4 | **D-01** (3) Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | P-02, P-05 | Manifest đủ nguồn và sha256; có kết luận đi tiếp hay bổ sung nguồn | C |
