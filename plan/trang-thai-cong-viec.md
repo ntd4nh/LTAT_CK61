@@ -29,13 +29,13 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 
 | Mã | Việc | Người chính | Cần xong trước | Đợt | Trạng thái | Báo cáo |
 | --- | --- | --- | --- | --- | --- | --- |
-| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A | — | 1 | 🟩 Sẵn sàng | — |
+| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A | — | 1 | ✅ Xong | [P-01](bao-cao-viec/P-01.md) |
 | P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | P-05* | 1 | ✅ Xong | [P-02](bao-cao-viec/P-02.md) |
 | P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | P-05* | 1 | ✅ Xong | [P-03](bao-cao-viec/P-03.md) |
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | 🟩 Sẵn sàng | — |
-| R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | ⬜ Chưa sẵn sàng | — |
+| R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | 🟩 Sẵn sàng | — |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
@@ -104,3 +104,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 10 | P-03 | 🟩 → 🟦 Đang làm | C – Danh (làm hộ B – Trường) | — | Bắt đầu trên nhánh `task/P-03-graph-spec` |
 | 11 | P-03 | 🟦 → ✅ Xong | C – Danh (làm hộ B – Trường) | — | Tự kiểm tra đạt: 16 fixture, 86 test; mở khóa G-01, S-02 (B – Trường) |
 | 12 | P-02 | 🟦 → ✅ Xong | A – Nhi | — | Chuyển đặc tả, fixture, test vào `implement/`; fixture dùng solc chung (thêm 0.4.24, 0.6.12 vào `configs/solc.yaml`); bổ sung `call_kind` mọi câu lệnh theo P-04 mục 8.1; 189 test qua, không skip, kể cả trên bản clone mới. Mở khóa D-01, S-01 (A – Nhi) |
+| 13 | P-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/P-01-evidence-log` | Bản nháp sổ căn cứ (trước đây ghi ở nhật ký cũ); gộp `main` mới, chuyển sổ vào `implement/docs/` |
+| 14 | P-01 | 🟦 → ✅ Xong | A – Nhi | — | Đối chiếu đủ 3 đặc tả; 38/38 cụm trích TL khớp PDF; đọc lại mã BSP_SC, sửa NTC-07 (tác giả có xáo dữ liệu); chốt nhánh rubric "không có mã" kèm căn cứ (mục 8 của sổ). Nhờ C sửa 2 chỗ trong P-04 (sổ mục 7.3). Mở khóa R-04 (A – Nhi) |
