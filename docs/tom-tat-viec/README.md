@@ -10,3 +10,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | # | Mã | Việc | Người làm | Trạng thái | Nhờ việc này nhóm có thêm |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | ✅ Xong | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |
+| 2 | [P-04](P-04.md) | Đặc tả mô hình và cách làm thí nghiệm | C – Danh | ✅ Xong | Cả nhóm có chung một bản mô tả mô hình, các phương pháp so sánh và cách chấm điểm; đồ thị cần thêm `call_kind` và `writes_state` |
