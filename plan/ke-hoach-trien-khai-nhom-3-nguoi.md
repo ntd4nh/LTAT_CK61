@@ -2,6 +2,12 @@
 
 **Đề tài:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction* (Cai và cộng sự, *Journal of Systems and Software*, tập 209, bài 111919, DOI [10.1016/j.jss.2023.111919](https://doi.org/10.1016/j.jss.2023.111919)).
 
+> **Thay đổi quy trình sau khi lập kế hoạch: nhóm bỏ review chéo.**
+> - Mỗi việc do người làm tự kiểm tra bằng AI agent theo tiêu chí hoàn thành, rồi chuyển thẳng sang ✅ Xong và gộp vào `main` (xem [AGENTS.md](../AGENTS.md)).
+> - Cột "Người review" trong các bảng ở mục C, và phần điểm review ở mục D, không còn áp dụng. Phân chia theo điểm người chính vẫn cân bằng: 49 / 48 / 48 (33,8% / 33,1% / 33,1%).
+> - Tiêu chí nào ghi một thành viên khác cài lại, chạy lại hay xác nhận thì AI agent của người làm tự kiểm tra thay trên bản clone mới.
+> - Khi nội dung bên dưới lệch với ghi chú này, theo ghi chú này.
+
 **Cách đọc kế hoạch**
 
 - Kế hoạch chỉ nêu thứ tự thực hiện, quan hệ phụ thuộc và điều kiện chuyển bước. Không có lịch, mốc thời gian hay ước lượng thời lượng.
@@ -91,7 +97,7 @@
 | Công cụ trong mã của tác giả: solc-typed-ast (dựng AST), Slither và solc-select (CFG), NetworkX, DGL, InferCode (embedding token AST 100 chiều). Tree-LSTM: x = 100, h = 150, Adam lr 0,01; chia 80/10/10 theo thứ tự, không xáo trộn. | Mã BSP_SC | Lựa chọn công nghệ của nhóm (mục E.2) khác nhưng tương đương về chức năng. CFG bằng Slither là phương án dự phòng R3 và gần với cách của tác giả hơn. Nhóm vẫn chia theo nhóm hợp đồng (D-06), không chia theo thứ tự. |
 | Hàm `calculate_metrics()` trong `statement_encoder.py` của BSP_SC đếm nhầm FP và FN (bỏ sót bị tính là FP và ngược lại), nên Precision và Recall bị hoán đổi. | Đã kiểm tra trực tiếp mã nguồn | Không tái sử dụng hàm này. E-01 phải có test bắt được lỗi hoán đổi FP/FN. |
 
-**Kết luận cho rubric:** chưa thấy mã nguồn SS-GNN công khai; BSP_SC chỉ là một phần pipeline, không chạy được nguyên trạng và chưa rõ là mã chính thức của bài báo; bộ dữ liệu thì công khai. Vì vậy nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" và **tận dụng bộ dữ liệu công khai**. Một số nguồn thứ cấp (bảng của Ressi và cộng sự) đánh dấu bài này là "có mã". Do đó P-01 phải **hỏi giảng viên xác nhận nhánh rubric** trước khi kết thúc chặng 0.
+**Kết luận cho rubric:** chưa thấy mã nguồn SS-GNN công khai; BSP_SC chỉ là một phần pipeline, không chạy được nguyên trạng và chưa rõ là mã chính thức của bài báo; bộ dữ liệu thì công khai. Vì vậy nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" và **tận dụng bộ dữ liệu công khai**. Một số nguồn thứ cấp (bảng của Ressi và cộng sự) đánh dấu bài này là "có mã". Do đó P-01 phải **ghi rõ căn cứ chọn nhánh này** để trình bày trong báo cáo.
 
 ### A.7. Hướng triển khai chính
 
@@ -115,9 +121,9 @@ Mỗi trụ cột do một thành viên sở hữu và trình bày.
 
 | Kết quả về sau | Điều chỉnh | Việc bị ảnh hưởng | Giữ cân bằng |
 | --- | --- | --- | --- |
-| Giảng viên xác nhận nhánh "không có mã" | Giữ nguyên kế hoạch | Không có | Không đổi |
+| Không tìm thấy thêm mã hay toàn văn | Giữ nguyên kế hoạch | Không có | Không đổi |
 | Có toàn văn (qua thư viện trường hoặc tác giả gửi) | Cập nhật P-02, P-03, P-04 theo mô tả gốc trước khi sang chặng 2; đổi nhãn NTC/ĐX thành TL ở các chỗ khớp; nếu SBP, loại cạnh hay kiến trúc khác đặc tả thì sửa đặc tả và fixture | P-02, P-03, P-04, D-03, G-03, M-02 | Giữ phân công; tính lại điểm nếu phạm vi đổi và kiểm tra lại mục D |
-| Giảng viên coi BSP_SC và sbp_dataset là "có mã nguồn công khai", hoặc tìm thấy mã SS-GNN chạy được | Chuyển sang nhánh "tái hiện thí nghiệm". A chạy pipeline dữ liệu của tác giả trên sbp_dataset và giữ kiểm định nhãn (D-07, D-08, D-10). B dựng lại phần đồ thị còn thiếu theo cách của tác giả và giữ ánh xạ vị trí của G-01 cho demo. C hiện thực phần GNN còn thiếu và tái hiện các bảng của tác giả trên dữ liệu đó. X-02 (dữ liệu mới) hoặc X-05 (cải tiến) trở thành đường chính để lấy điểm xuất sắc | Chặng 2 đến chặng 5 | Lập lại bảng C và kiểm tra lại mục D trước khi chốt |
+| Tìm thấy mã SS-GNN chạy được | Chuyển sang nhánh "tái hiện thí nghiệm". A chạy pipeline dữ liệu của tác giả trên sbp_dataset và giữ kiểm định nhãn (D-07, D-08, D-10). B dựng lại phần đồ thị còn thiếu theo cách của tác giả và giữ ánh xạ vị trí của G-01 cho demo. C hiện thực phần GNN còn thiếu và tái hiện các bảng của tác giả trên dữ liệu đó. X-02 (dữ liệu mới) hoặc X-05 (cải tiến) trở thành đường chính để lấy điểm xuất sắc | Chặng 2 đến chặng 5 | Lập lại bảng C và kiểm tra lại mục D trước khi chốt |
 | Tệp dữ liệu của tác giả không tải được hoặc không dùng được | Quay về nguồn ứng viên khác ở D-01; bỏ D-10 và chuyển 3 điểm tương ứng thành việc kiểm tra tay thêm trong D-03 | D-01, D-10 | Không đổi người chính |
 
 ### A.8. Mục tiêu đầu vào – đầu ra
@@ -222,7 +228,7 @@ Quy ước chung: mỗi việc làm trên một nhánh Git riêng mang mã việ
 
 | Mã việc | Công việc và phạm vi cụ thể | Người chính | Người review | Phụ thuộc/đầu vào | Sản phẩm bàn giao | Tiêu chí hoàn thành | Điểm công sức |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-01 | Lập sổ căn cứ: bảng mọi thông tin về bài báo được dùng trong đặc tả và báo cáo, gắn nhãn TL (kèm trang) / NTC / ĐX / CXM; chép kết quả xác minh nguồn công khai (mục A.6) kèm URL; xin giảng viên xác nhận nhánh rubric; thử xin toàn văn qua thư viện trường hoặc email tác giả liên hệ; bảng "bám theo bài báo" và "nhóm tự thiết kế"; danh sách điểm cần cập nhật khi có toàn văn. | A | C | Không | `docs/evidence-log.md` | Mọi số liệu và khẳng định về bài báo trong 3 đặc tả có trang hoặc URL; người review đối chiếu ngẫu nhiên ≥5 trích dẫn với nguồn và thấy khớp; có ghi nhận ý kiến của giảng viên về nhánh rubric; mỗi mục CXM có người theo dõi | 2 |
+| P-01 | Lập sổ căn cứ: bảng mọi thông tin về bài báo được dùng trong đặc tả và báo cáo, gắn nhãn TL (kèm trang) / NTC / ĐX / CXM; chép kết quả xác minh nguồn công khai (mục A.6) kèm URL; chốt nhánh rubric "không có mã nguồn công khai" và ghi căn cứ; thử xin toàn văn qua thư viện trường hoặc email tác giả liên hệ; bảng "bám theo bài báo" và "nhóm tự thiết kế"; danh sách điểm cần cập nhật khi có toàn văn. | A | C | Không | `docs/evidence-log.md` | Mọi số liệu và khẳng định về bài báo trong 3 đặc tả có trang hoặc URL; người review đối chiếu ngẫu nhiên ≥5 trích dẫn với nguồn và thấy khớp; có mục nêu căn cứ chọn nhánh rubric; mỗi mục CXM có người theo dõi | 2 |
 | P-02 | Đặc tả SBP và nhãn reentrancy: định nghĩa R1a (giải tham chiếu modifier, thân phải kiểm tra biến khóa trước `_`, đặt khóa trước và mở khóa sau `_`; theo dõi lời gọi hàm nội bộ 1–2 cấp cho kiểu modifier gọi hàm trợ giúp) và R1b (khóa nội tuyến); thao tác loại bỏ cho từng dạng; quy tắc L1 (các loại lời gọi ra ngoài: `call`, `call{value:}`, `.call.value()`, `send`, `transfer`, `delegatecall`, lời gọi hàm external trên biến kiểu contract/interface, danh sách hàm bọc như `sendValue`, `safeTransfer*`); định nghĩa neutral và `neutral_source`; các trường hợp loại trừ; ngưỡng dữ liệu tối thiểu để đi tiếp (đề xuất: ≥300 hàm có SBP và có lời gọi ra ngoài sau lọc trùng); bảng khác biệt giữa L1 và cách gán nhãn trong mẫu `example/` của sbp_dataset và mã BSP_SC (mục A.6); ≥12 fixture có nhãn mong đợi. | A | B | P-05 (chỉ để biên dịch fixture) | `docs/specs/sbp-label-spec.md`; `tests/fixtures/sbp/*.sol` và `expected_labels.json` | Fixture gồm ca dương, ca âm và ca biên (lời gọi trong điều kiện `if`/`require`, câu lệnh nhiều dòng, modifier tên `nonReentrant` nhưng thân không khóa, khóa nội tuyến); mọi fixture biên dịch được với ≥2 phiên bản solc (0.4.x và 0.8.x hoặc lý do nếu không); B xác nhận đặc tả đủ để ánh xạ nhãn vào nút | 3 |
 | P-03 | Đặc tả đồ thị mã: danh mục loại câu lệnh thành nút; nút điều khiển (`if`, `for`, `while`, `do-while`, `try`) chỉ giữ phần đầu (điều kiện, khởi tạo, cập nhật), thân là các nút riêng; nút ảo ENTRY/EXIT (không mang modifier); loại cạnh CFG (`seq`, `true`, `false`, `loop_back`, `break`, `continue`, và `return`/`revert`/`throw` → EXIT); quy tắc chuẩn hóa token AST (giữ `nodeType`, toán tử, `memberName`, hàm và biến dựng sẵn; định danh người dùng → vai trò); quy tắc span hiển thị; cấu trúc không hỗ trợ và cách xử lý (inline assembly thành nút mờ, `try/catch`, `unchecked`); ≥15 fixture có danh sách nút, cạnh, span viết tay. | B | C | P-05 (chỉ để biên dịch fixture) | `docs/specs/code-graph-spec.md`; `tests/fixtures/graph/*.sol` và `*.expected.json` | Mỗi loại câu lệnh trong danh mục có ≥1 fixture; có fixture cho câu lệnh nhiều dòng, chú thích Unicode, xuống dòng CRLF, `if`/`for` lồng nhau, `break`/`continue`, `return` giữa hàm; C xác nhận đủ để viết schema đồ thị và tensor hóa | 3 |
 | P-04 | Đặc tả mô hình và giao thức thí nghiệm: cách hiểu SS-GNN của nhóm (Tree-LSTM child-sum mã hóa cây AST con → vector gốc làm đặc trưng nút → K lớp GNN trên CFG → MLP phân loại), ghi rõ ĐX/CXM vì không có Fig. 11; biến thể B2 (trung bình embedding token + GNN) và B3 (Tree-LSTM, không dùng cạnh); baseline B0 (luật) và B1 (Slither); hàm mất mát có trọng số lớp; chọn ngưỡng trên validation; chỉ số và công thức; tập ứng viên; quy tắc tổng hợp cấp hợp đồng; số seed; quy tắc khóa tập test; ngưỡng gần trùng cho D-06; danh mục siêu tham số và miền tìm. | C | A | Không | `docs/specs/model-eval-protocol.md` | Mỗi chỉ số có công thức và đơn vị (câu lệnh hay hợp đồng); mỗi thí nghiệm ghi rõ cấu hình, tập dữ liệu và phép so sánh; không có ngưỡng mục tiêu lấy từ 91,40%/89,77%; A xác nhận B0 tạo được dự đoán theo cùng schema | 3 |
@@ -625,7 +631,7 @@ Mọi lệnh chạy là `python -m sbpvd...` để chạy giống nhau trên Win
 | R6 | Mô hình không hội tụ hoặc Tree-LSTM chạy quá chậm | Không học thuộc được batch nhỏ (M-03); một epoch trên dữ liệu thật quá chậm để chạy đủ seed | C | Giới hạn độ sâu và kích thước cây; giảm dữ liệu; thay Tree-LSTM bằng bộ mã hóa đơn giản hơn chỉ cho các thí nghiệm phụ | Nếu phải thay Tree-LSTM ở thí nghiệm chính thì lệch khỏi phương pháp của bài báo; phải ghi rõ |
 | R7 | Rò rỉ dữ liệu giữa các tập | Kiểm tra gần trùng chéo tập của D-06 báo vượt ngưỡng; kết quả test cao bất thường so với validation | C | Gom nhóm chặt hơn (theo tên hợp đồng và hash thân hàm), chia lại, gắn `data-v2` | Dữ liệu train ít hơn |
 | R8 | Thiếu tài nguyên tính toán | Không chạy đủ các cấu hình của E-04 trên máy hiện có | C | Dùng GPU miễn phí đã kiểm kê ở P-05; giảm số seed hoặc số cấu hình, ưu tiên SS-GNN, B2, B3 | Độ tin cậy thống kê thấp hơn; phải nêu số seed thực tế |
-| R9 | Không có toàn văn, hiểu sai phương pháp | P-01 không tìm được bản đọc hợp lệ | A | Giữ nhãn ĐX/CXM ở mọi chỗ; hỏi giảng viên hoặc thư viện về quyền truy cập; cập nhật đặc tả khi có | Không được tuyên bố là tái hiện bài báo |
+| R9 | Không có toàn văn, hiểu sai phương pháp | P-01 không tìm được bản đọc hợp lệ | A | Giữ nhãn ĐX/CXM ở mọi chỗ; hỏi thư viện về quyền truy cập; cập nhật đặc tả khi có | Không được tuyên bố là tái hiện bài báo |
 | R10 | Slither không chạy được hoặc khó ánh xạ kết quả | Tỷ lệ hợp đồng Slither chạy được thấp (E-03) | B | So sánh trên tập con mà Slither chạy được, nêu độ phủ | So sánh với baseline tĩnh chỉ có giá trị trên tập con |
 | R11 | Bộ dữ liệu của tác giả không dùng được (liên kết Drive bị gỡ, định dạng khác mô tả, không có giấy phép rõ ràng) | D-10 không tải được tệp hoặc không đọc được nội dung | A | Dùng nguồn ứng viên khác ở D-01; ghi trích dẫn, không phát hành lại dữ liệu của tác giả trong repo nhóm | Mất khả năng đối chiếu với nhãn của tác giả và chạy trên cùng nguồn hợp đồng |
 | R12 | Một thành viên bị chặn vì việc phía trước chưa xong | Việc phụ thuộc chưa đạt tiêu chí hoàn thành | Chủ việc phía trước | Làm tiếp trên fixture hoặc mock theo schema (mục B.3); chủ việc phía trước bàn giao trước phần API cần thiết | Phải chạy lại trên dữ liệu thật khi bàn giao xong |
@@ -636,7 +642,7 @@ Một việc chỉ được đánh dấu xong khi đạt **toàn bộ** tiêu ch
 
 **Thành viên A**
 
-- [ ] P-01 Sổ căn cứ; xin giảng viên xác nhận nhánh rubric
+- [ ] P-01 Sổ căn cứ, căn cứ chọn nhánh rubric
 - [ ] P-02 Đặc tả SBP, luật nhãn và fixture
 - [ ] S-01 Schema `sample-v1` và validator
 - [ ] D-01 Corpus, manifest, khảo sát ngưỡng dữ liệu

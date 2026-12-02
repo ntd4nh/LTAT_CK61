@@ -1,0 +1,149 @@
+{
+  "file": "g04_do_while.sol",
+  "solc": [
+    "0.4.26",
+    "0.8.34"
+  ],
+  "covers": [
+    "do-while",
+    "break-continue"
+  ],
+  "functions": [
+    {
+      "contract": "G04",
+      "function": "run",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            9,
+            9
+          ],
+          "text": "uint256 k = n"
+        },
+        {
+          "id": 2,
+          "kind": "ExpressionStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "k = k - 1"
+        },
+        {
+          "id": 3,
+          "kind": "IfStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "k % 2 == 0"
+        },
+        {
+          "id": 4,
+          "kind": "Continue",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "continue"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "steps += 1"
+        },
+        {
+          "id": 6,
+          "kind": "DoWhileStatement",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "k > 0"
+        },
+        {
+          "id": 7,
+          "kind": "ExpressionStatement",
+          "lines": [
+            15,
+            15
+          ],
+          "text": "steps = steps + k"
+        },
+        {
+          "id": 8,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "true"
+        ],
+        [
+          3,
+          5,
+          "false"
+        ],
+        [
+          4,
+          6,
+          "continue"
+        ],
+        [
+          5,
+          6,
+          "seq"
+        ],
+        [
+          6,
+          2,
+          "loop_back"
+        ],
+        [
+          6,
+          7,
+          "false"
+        ],
+        [
+          7,
+          8,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        5,
+        7
+      ]
+    }
+  ],
+  "skipped": []
+}

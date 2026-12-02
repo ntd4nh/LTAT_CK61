@@ -1,0 +1,269 @@
+{
+  "file": "g13_nested_loops.sol",
+  "solc": [
+    "0.4.26",
+    "0.8.34"
+  ],
+  "covers": [
+    "nested-loops",
+    "break-continue",
+    "return-mid",
+    "for",
+    "while"
+  ],
+  "functions": [
+    {
+      "contract": "G13",
+      "function": "scan",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ForStatement",
+          "lines": [
+            9,
+            9
+          ],
+          "text": "i < n"
+        },
+        {
+          "id": 2,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "uint256 j = 0"
+        },
+        {
+          "id": 3,
+          "kind": "WhileStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "j < i"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "j++"
+        },
+        {
+          "id": 5,
+          "kind": "IfStatement",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "j == target"
+        },
+        {
+          "id": 6,
+          "kind": "Return",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "return true"
+        },
+        {
+          "id": 7,
+          "kind": "IfStatement",
+          "lines": [
+            16,
+            16
+          ],
+          "text": "j % 2 == 1"
+        },
+        {
+          "id": 8,
+          "kind": "Continue",
+          "lines": [
+            16,
+            16
+          ],
+          "text": "continue"
+        },
+        {
+          "id": 9,
+          "kind": "IfStatement",
+          "lines": [
+            17,
+            17
+          ],
+          "text": "j > 50"
+        },
+        {
+          "id": 10,
+          "kind": "Break",
+          "lines": [
+            17,
+            17
+          ],
+          "text": "break"
+        },
+        {
+          "id": 11,
+          "kind": "ExpressionStatement",
+          "lines": [
+            18,
+            18
+          ],
+          "text": "hits += 1"
+        },
+        {
+          "id": 12,
+          "kind": "IfStatement",
+          "lines": [
+            20,
+            20
+          ],
+          "text": "i > 100"
+        },
+        {
+          "id": 13,
+          "kind": "Break",
+          "lines": [
+            20,
+            20
+          ],
+          "text": "break"
+        },
+        {
+          "id": 14,
+          "kind": "Return",
+          "lines": [
+            22,
+            22
+          ],
+          "text": "return false"
+        },
+        {
+          "id": 15,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "true"
+        ],
+        [
+          1,
+          14,
+          "false"
+        ],
+        [
+          2,
+          3,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "true"
+        ],
+        [
+          3,
+          12,
+          "false"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ],
+        [
+          5,
+          6,
+          "true"
+        ],
+        [
+          5,
+          7,
+          "false"
+        ],
+        [
+          6,
+          15,
+          "return"
+        ],
+        [
+          7,
+          8,
+          "true"
+        ],
+        [
+          7,
+          9,
+          "false"
+        ],
+        [
+          8,
+          3,
+          "continue"
+        ],
+        [
+          9,
+          10,
+          "true"
+        ],
+        [
+          9,
+          11,
+          "false"
+        ],
+        [
+          10,
+          12,
+          "break"
+        ],
+        [
+          11,
+          3,
+          "loop_back"
+        ],
+        [
+          12,
+          13,
+          "true"
+        ],
+        [
+          12,
+          1,
+          "false"
+        ],
+        [
+          13,
+          14,
+          "break"
+        ],
+        [
+          14,
+          15,
+          "return"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        11
+      ]
+    }
+  ],
+  "skipped": []
+}

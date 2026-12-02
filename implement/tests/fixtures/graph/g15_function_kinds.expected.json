@@ -1,0 +1,190 @@
+{
+  "file": "g15_function_kinds.sol",
+  "solc": [
+    "0.8.34"
+  ],
+  "covers": [
+    "function-kinds",
+    "skipped-functions",
+    "modifier-not-graphed"
+  ],
+  "functions": [
+    {
+      "contract": "G15",
+      "function": "constructor",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            23,
+            23
+          ],
+          "text": "owner = msg.sender"
+        },
+        {
+          "id": 2,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1
+      ]
+    },
+    {
+      "contract": "G15",
+      "function": "receive",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            27,
+            27
+          ],
+          "text": "pings += 1"
+        },
+        {
+          "id": 2,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1
+      ]
+    },
+    {
+      "contract": "G15",
+      "function": "fallback",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            31,
+            31
+          ],
+          "text": "pings += 2"
+        },
+        {
+          "id": 2,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1
+      ]
+    },
+    {
+      "contract": "G15",
+      "function": "reset",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            37,
+            37
+          ],
+          "text": "pings = 0"
+        },
+        {
+          "id": 2,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "contract": "IPing",
+      "function": "ping",
+      "reason": "no_body"
+    },
+    {
+      "contract": "Base",
+      "function": "hook",
+      "reason": "no_body"
+    },
+    {
+      "contract": "G15",
+      "function": "hook",
+      "reason": "empty_body"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Phiên bản solc dùng để kiểm tra môi trường (việc P-05).
+# Khoảng phiên bản hỗ trợ chính thức của dự án do G-01 và D-02 chốt sau.
+# Mỗi mục: phiên bản solc, tệp mẫu trong tests/fixtures/env/, tên hợp đồng mong đợi.
+env_check:
+  - version: "0.4.26"
+    fixture: hello_v04.sol
+    contract: HelloV04
+  - version: "0.8.34"
+    fixture: hello_v08.sol
+    contract: HelloV08

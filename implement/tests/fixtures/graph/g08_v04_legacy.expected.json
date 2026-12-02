@@ -1,0 +1,149 @@
+{
+  "file": "g08_v04_legacy.sol",
+  "solc": [
+    "0.4.26"
+  ],
+  "covers": [
+    "throw",
+    "call-value-legacy",
+    "event-without-emit",
+    "now",
+    "call-kind"
+  ],
+  "functions": [
+    {
+      "contract": "G08",
+      "function": "pay",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "IfStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "balances[msg.sender] < amount"
+        },
+        {
+          "id": 2,
+          "kind": "Throw",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "throw"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "msg.sender.call.value(amount)()"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "balances[msg.sender] -= amount"
+        },
+        {
+          "id": 5,
+          "kind": "EmitStatement",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "Paid(msg.sender, amount)"
+        },
+        {
+          "id": 6,
+          "kind": "ExpressionStatement",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "lastTime = now"
+        },
+        {
+          "id": 7,
+          "kind": "ExpressionStatement",
+          "lines": [
+            15,
+            15
+          ],
+          "text": "msg.sender.transfer(1)"
+        },
+        {
+          "id": 8,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "true"
+        ],
+        [
+          1,
+          3,
+          "false"
+        ],
+        [
+          2,
+          8,
+          "revert"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ],
+        [
+          5,
+          6,
+          "seq"
+        ],
+        [
+          6,
+          7,
+          "seq"
+        ],
+        [
+          7,
+          8,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {
+        "3": "low-level-call-value",
+        "7": "transfer"
+      },
+      "writes_state": [
+        4,
+        6
+      ]
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,103 @@
+{
+  "file": "g12_crlf.sol",
+  "solc": [
+    "0.4.26",
+    "0.8.34"
+  ],
+  "covers": [
+    "crlf",
+    "if-else"
+  ],
+  "functions": [
+    {
+      "contract": "G12",
+      "function": "set",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "IfStatement",
+          "lines": [
+            9,
+            9
+          ],
+          "text": "v > 5"
+        },
+        {
+          "id": 2,
+          "kind": "ExpressionStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "value = v"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "value = 5"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "value = value + 1"
+        },
+        {
+          "id": 5,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "true"
+        ],
+        [
+          1,
+          3,
+          "false"
+        ],
+        [
+          2,
+          4,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,22 @@
+# Dữ liệu và kết quả chạy: không đưa lên Git (kế hoạch, mục E.7).
+# Dấu "/" ở đầu để chỉ bỏ qua thư mục ngay trong implement/,
+# không bỏ qua gói mã nguồn src/sbpvd/data/.
+/data/
+/runs/
+
+# Môi trường Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Checkpoint và tệp lớn
+*.pt
+*.ckpt
+
+# Notebook, IDE
+.ipynb_checkpoints/
+.idea/

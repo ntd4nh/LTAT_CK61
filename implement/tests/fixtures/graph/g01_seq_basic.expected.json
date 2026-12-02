@@ -1,0 +1,97 @@
+{
+  "file": "g01_seq_basic.sol",
+  "solc": [
+    "0.4.26",
+    "0.8.34"
+  ],
+  "covers": [
+    "seq",
+    "emit",
+    "return"
+  ],
+  "functions": [
+    {
+      "contract": "G01",
+      "function": "add",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "uint256 y = x + 1"
+        },
+        {
+          "id": 2,
+          "kind": "ExpressionStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "total += y"
+        },
+        {
+          "id": 3,
+          "kind": "EmitStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "emit Added(y)"
+        },
+        {
+          "id": 4,
+          "kind": "Return",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "return total"
+        },
+        {
+          "id": 5,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "return"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        2
+      ]
+    }
+  ],
+  "skipped": []
+}

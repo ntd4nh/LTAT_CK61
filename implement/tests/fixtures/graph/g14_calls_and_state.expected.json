@@ -1,0 +1,261 @@
+{
+  "file": "g14_calls_and_state.sol",
+  "solc": [
+    "0.8.34"
+  ],
+  "covers": [
+    "call-kind",
+    "writes-state",
+    "call-in-if-condition"
+  ],
+  "functions": [
+    {
+      "contract": "G14",
+      "function": "settle",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            17,
+            17
+          ],
+          "text": "uint256 bal = token.balanceOf(address(this))"
+        },
+        {
+          "id": 2,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            18,
+            18
+          ],
+          "text": "Account storage acc = accounts[to]"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "lines": [
+            19,
+            19
+          ],
+          "text": "acc.credit = bal"
+        },
+        {
+          "id": 4,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            20,
+            20
+          ],
+          "text": "(bool ok, ) = to.call{value: amt}(\"\")"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "lines": [
+            21,
+            21
+          ],
+          "text": "require(ok, \"send failed\")"
+        },
+        {
+          "id": 6,
+          "kind": "IfStatement",
+          "lines": [
+            22,
+            22
+          ],
+          "text": "!token.transfer(to, amt)"
+        },
+        {
+          "id": 7,
+          "kind": "ExpressionStatement",
+          "lines": [
+            23,
+            23
+          ],
+          "text": "history.push(amt)"
+        },
+        {
+          "id": 8,
+          "kind": "ExpressionStatement",
+          "lines": [
+            25,
+            25
+          ],
+          "text": "impl.delegatecall(\"\")"
+        },
+        {
+          "id": 9,
+          "kind": "ExpressionStatement",
+          "lines": [
+            26,
+            26
+          ],
+          "text": "to.transfer(1)"
+        },
+        {
+          "id": 10,
+          "kind": "ExpressionStatement",
+          "lines": [
+            27,
+            27
+          ],
+          "text": "require(to.send(1), \"send\")"
+        },
+        {
+          "id": 11,
+          "kind": "ExpressionStatement",
+          "lines": [
+            28,
+            28
+          ],
+          "text": "delete accounts[to]"
+        },
+        {
+          "id": 12,
+          "kind": "ExpressionStatement",
+          "lines": [
+            29,
+            29
+          ],
+          "text": "history.pop()"
+        },
+        {
+          "id": 13,
+          "kind": "VariableDeclarationStatement",
+          "lines": [
+            30,
+            30
+          ],
+          "text": "uint256 local = total"
+        },
+        {
+          "id": 14,
+          "kind": "ExpressionStatement",
+          "lines": [
+            31,
+            31
+          ],
+          "text": "local += 1"
+        },
+        {
+          "id": 15,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ],
+        [
+          5,
+          6,
+          "seq"
+        ],
+        [
+          6,
+          7,
+          "true"
+        ],
+        [
+          6,
+          8,
+          "false"
+        ],
+        [
+          7,
+          8,
+          "seq"
+        ],
+        [
+          8,
+          9,
+          "seq"
+        ],
+        [
+          9,
+          10,
+          "seq"
+        ],
+        [
+          10,
+          11,
+          "seq"
+        ],
+        [
+          11,
+          12,
+          "seq"
+        ],
+        [
+          12,
+          13,
+          "seq"
+        ],
+        [
+          13,
+          14,
+          "seq"
+        ],
+        [
+          14,
+          15,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {
+        "4": "low-level-call-value",
+        "6": "external-call",
+        "8": "delegatecall",
+        "9": "transfer",
+        "10": "send"
+      },
+      "writes_state": [
+        3,
+        7,
+        11,
+        12
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "contract": "IToken",
+      "function": "transfer",
+      "reason": "no_body"
+    },
+    {
+      "contract": "IToken",
+      "function": "balanceOf",
+      "reason": "no_body"
+    }
+  ]
+}

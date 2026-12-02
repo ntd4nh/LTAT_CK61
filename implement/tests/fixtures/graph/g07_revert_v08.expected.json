@@ -1,0 +1,134 @@
+{
+  "file": "g07_revert_v08.sol",
+  "solc": [
+    "0.8.34"
+  ],
+  "covers": [
+    "revert-statement",
+    "revert-call",
+    "require"
+  ],
+  "functions": [
+    {
+      "contract": "G07",
+      "function": "store",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "require(v != 1, \"one\")"
+        },
+        {
+          "id": 2,
+          "kind": "IfStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "v > 1000"
+        },
+        {
+          "id": 3,
+          "kind": "RevertStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "revert TooLarge(v)"
+        },
+        {
+          "id": 4,
+          "kind": "IfStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "v == 7"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "revert(\"seven\")"
+        },
+        {
+          "id": 6,
+          "kind": "ExpressionStatement",
+          "lines": [
+            15,
+            15
+          ],
+          "text": "stored = v"
+        },
+        {
+          "id": 7,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "true"
+        ],
+        [
+          2,
+          4,
+          "false"
+        ],
+        [
+          3,
+          7,
+          "revert"
+        ],
+        [
+          4,
+          5,
+          "true"
+        ],
+        [
+          4,
+          6,
+          "false"
+        ],
+        [
+          5,
+          7,
+          "revert"
+        ],
+        [
+          6,
+          7,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        6
+      ]
+    }
+  ],
+  "skipped": []
+}

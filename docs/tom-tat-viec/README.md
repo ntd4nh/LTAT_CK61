@@ -1,0 +1,14 @@
+# Tóm tắt công việc cho nhóm
+
+Mỗi việc làm xong có một bản tóm tắt ngắn ở đây, viết bằng lời thường, để cả nhóm biết đang làm gì mà không cần đọc báo cáo kỹ thuật.
+
+- Báo cáo kỹ thuật đầy đủ, kèm kết quả tự kiểm tra, nằm ở `plan/bao-cao-viec/`.
+- Trạng thái của mọi việc nằm ở [plan/trang-thai-cong-viec.md](../../plan/trang-thai-cong-viec.md).
+
+AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [AGENTS.md](../../AGENTS.md), mục 2 và 5b. Dòng mới nhất ở dưới cùng.
+
+| # | Mã | Việc | Người làm | Trạng thái | Nhờ việc này nhóm có thêm |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | ✅ Xong | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |
+| 2 | [P-04](P-04.md) | Đặc tả mô hình và cách làm thí nghiệm | C – Danh | ✅ Xong | Cả nhóm có chung một bản mô tả mô hình, các phương pháp so sánh và cách chấm điểm; đồ thị cần thêm `call_kind` và `writes_state` |
+| 3 | [P-03](P-03.md) | Đặc tả đồ thị mã | C – Danh (làm hộ B – Trường) | ✅ Xong | Định dạng đồ thị chung cho cả nhóm, kèm 16 hợp đồng mẫu có đáp án để kiểm tra mã dựng đồ thị |

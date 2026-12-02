@@ -1,0 +1,130 @@
+{
+  "file": "g09_try_catch.sol",
+  "solc": [
+    "0.8.34"
+  ],
+  "covers": [
+    "try-catch",
+    "call-kind"
+  ],
+  "functions": [
+    {
+      "contract": "G09",
+      "function": "update",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "TryStatement",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "oracle.price()"
+        },
+        {
+          "id": 2,
+          "kind": "ExpressionStatement",
+          "lines": [
+            15,
+            15
+          ],
+          "text": "lastPrice = p"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "lines": [
+            17,
+            17
+          ],
+          "text": "failures += 1"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            19,
+            19
+          ],
+          "text": "failures += 2"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "lines": [
+            21,
+            21
+          ],
+          "text": "lastPrice = lastPrice + 1"
+        },
+        {
+          "id": 6,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "true"
+        ],
+        [
+          1,
+          3,
+          "false"
+        ],
+        [
+          1,
+          4,
+          "false"
+        ],
+        [
+          2,
+          5,
+          "seq"
+        ],
+        [
+          3,
+          5,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ],
+        [
+          5,
+          6,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {
+        "1": "external-call"
+      },
+      "writes_state": [
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "contract": "IOracle",
+      "function": "price",
+      "reason": "no_body"
+    }
+  ]
+}

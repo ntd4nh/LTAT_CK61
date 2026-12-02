@@ -1,0 +1,7 @@
+"""Đánh giá và baseline.
+
+- metrics.py: bộ tính chỉ số (E-01) — B
+- heuristic_baseline.py: baseline B0 (E-02) — A
+- slither_baseline.py: baseline B1 (E-03) — B
+- error_analysis.py: phân tích lỗi (E-05) — B
+"""

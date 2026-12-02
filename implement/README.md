@@ -1,0 +1,91 @@
+# sbpvd — mã nguồn đồ án
+
+Thư mục `implement/` chứa toàn bộ mã nguồn, cấu hình, test và kết quả của đồ án: phát hiện lỗ hổng reentrancy ở mức câu lệnh trong Solidity, theo bài báo *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*.
+
+- Kế hoạch đầy đủ: [../plan/ke-hoach-trien-khai-nhom-3-nguoi.md](../plan/ke-hoach-trien-khai-nhom-3-nguoi.md)
+- Bản tóm tắt và thứ tự làm việc: [../plan/tom-tat-ke-hoach.md](../plan/tom-tat-ke-hoach.md)
+- Quy trình bàn giao khi dùng AI agent: [../AGENTS.md](../AGENTS.md)
+
+**Quy ước đường dẫn:** mọi đường dẫn trong kế hoạch (`src/sbpvd/...`, `configs/`, `schemas/`, `data/`, `runs/`, `docs/specs/`, `docs/reports/`, …) đều tính từ thư mục `implement/` này. Thư mục `docs/` ở gốc repo chỉ chứa tài liệu bài báo.
+
+## Cài đặt
+
+Cần: Python ≥ 3.10 (đã kiểm tra với 3.12), Git, và Internet ở lần cài đầu (để tải thư viện và trình biên dịch solc).
+
+**Windows (PowerShell)**
+
+```powershell
+cd implement
+python -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements-lock.txt
+.venv\Scripts\python -m pip install -e . --no-deps
+.venv\Scripts\python -m sbpvd.env_check --install
+.venv\Scripts\python -m pytest
+```
+
+**Linux / macOS**
+
+```bash
+cd implement
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python -m pip install -e . --no-deps
+.venv/bin/python -m sbpvd.env_check --install
+.venv/bin/python -m pytest
+```
+
+Muốn gõ ngắn hơn thì kích hoạt môi trường ảo trước: `.venv\Scripts\Activate.ps1` trên Windows, hoặc `source .venv/bin/activate` trên Linux/macOS. Sau đó gõ thẳng `python -m ...` và `pytest`. Nếu PowerShell chặn script kích hoạt, chạy một lần `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, hoặc cứ dùng các lệnh đầy đủ như trên.
+
+**Kết quả mong đợi**
+
+- `env_check` in toàn dòng `[OK]` và kết thúc bằng "Môi trường sẵn sàng."
+- `pytest` báo tất cả test đều qua (16 test khi xong P-05).
+
+Trình biên dịch solc được tải vào thư mục `~/.solcx` (trên Windows là `C:\Users\<tên>\.solcx`). Muốn đổi chỗ thì đặt biến môi trường `SOLCX_BINARY_PATH`.
+
+## Cài thêm khi cần
+
+Phần lõi chỉ gồm thư viện để biên dịch Solidity và kiểm thử. Các nhóm thư viện nặng chỉ cài khi bắt đầu việc cần đến:
+
+| Nhóm | Ai cài, khi nào | Lệnh |
+| --- | --- | --- |
+| `ml` (PyTorch, PyTorch Geometric) | C, khi bắt đầu M-01 | Cài `torch` theo hướng dẫn ở [pytorch.org](https://pytorch.org/get-started/locally/) cho đúng máy (CPU hoặc CUDA), rồi `pip install -e ".[ml]"` |
+| `eval` (scikit-learn, datasketch, Slither) | B khi làm E-01/E-03; C khi làm D-06 | `pip install -e ".[eval]"` |
+
+GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên; bản cũ hơn không chạy được trên các GPU này. Hãy kiểm tra lại trên pytorch.org khi cài.
+
+**Thêm thư viện mới:** ghi vào `pyproject.toml` (phần lõi hoặc đúng nhóm), cài vào môi trường ảo, rồi sinh lại `requirements-lock.txt` theo lệnh ghi ở đầu tệp đó. Commit hai tệp này trong **cùng một PR**.
+
+## Lệnh có sẵn
+
+| Lệnh | Việc |
+| --- | --- |
+| `python -m sbpvd.env_check [--install] [--inventory]` | Kiểm tra môi trường; `--install` tự tải solc còn thiếu; `--inventory` in một dòng cấu hình máy để dán vào [docs/compute-inventory.md](docs/compute-inventory.md) |
+| `python -m pytest` | Chạy toàn bộ test |
+
+Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.26 và 0.8.34). Khoảng phiên bản hỗ trợ chính thức do G-01 và D-02 chốt sau.
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Nội dung | Chủ sở hữu (việc) |
+| --- | --- | --- |
+| `src/sbpvd/solidity/` | Biên dịch, nạp AST, ánh xạ vị trí | A (D-02), B (G-01) |
+| `src/sbpvd/data/` | Nhận diện và loại bỏ SBP, gán nhãn, validator; lọc trùng và chia tập; kiểm tra nhãn | A (S-01, D-03…D-05), C (D-06, D-07) |
+| `src/sbpvd/graph/` | Mock, nút câu lệnh, CFG, xuất đồ thị | B (S-02, G-02…G-04) |
+| `src/sbpvd/features/` | Từ vựng, tensor hóa | C (G-05) |
+| `src/sbpvd/models/`, `src/sbpvd/train/` | Tree-LSTM, SS-GNN, huấn luyện, dự đoán | C (M-01…M-04) |
+| `src/sbpvd/eval/` | Chỉ số, baseline, phân tích lỗi | B (E-01, E-03, E-05), A (E-02) |
+| `src/sbpvd/demo/` | Demo CLI và HTML | B (I-03) |
+| `src/sbpvd/scripts/` | Lệnh chạy cả chuỗi | C (I-01, I-04), A (I-02) |
+| `src/sbpvd/env_check.py` | Kiểm tra môi trường | C (P-05) |
+| `configs/` | Cấu hình YAML | Theo việc dùng cấu hình |
+| `schemas/` | Schema JSON giữa các module | A (S-01), B (S-02), C (S-03) |
+| `tests/`, `tests/fixtures/` | Test; tệp `.sol` mẫu (`sbp/` của P-02, `graph/` của P-03, `env/` của P-05) | Chủ của module tương ứng |
+| `docs/specs/`, `docs/reports/` | Đặc tả và báo cáo sinh từ script | Theo việc |
+| `demo/` | Tệp mẫu và đầu ra mong đợi của demo | B (I-03) |
+| `results/registry.csv` | Danh sách mọi lần chạy thí nghiệm (có trong Git) | C (E-04, I-04) |
+| `data/`, `runs/` | Dữ liệu và kết quả chạy — **không đưa lên Git** | — |
+
+Quy ước làm việc chung (nhánh, commit, tự kiểm tra, gộp vào `main`): xem [CONTRIBUTING.md](CONTRIBUTING.md).
