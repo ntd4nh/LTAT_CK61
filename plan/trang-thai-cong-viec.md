@@ -36,7 +36,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | 🟩 Sẵn sàng | — |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
-| S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | 🟦 Đang làm | — |
+| S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
@@ -107,3 +107,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 13 | P-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/P-01-evidence-log` | Bản nháp sổ căn cứ (trước đây ghi ở nhật ký cũ); gộp `main` mới, chuyển sổ vào `implement/docs/` |
 | 14 | P-01 | 🟦 → ✅ Xong | A – Nhi | — | Đối chiếu đủ 3 đặc tả; 38/38 cụm trích TL khớp PDF; đọc lại mã BSP_SC, sửa NTC-07 (tác giả có xáo dữ liệu); chốt nhánh rubric "không có mã" kèm căn cứ (mục 8 của sổ). Nhờ C sửa 2 chỗ trong P-04 (sổ mục 7.3). Mở khóa R-04 (A – Nhi) |
 | 15 | S-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/S-01-sample-schema` | Bắt đầu schema `sample-v1` và validator |
+| 16 | S-01 | 🟦 → ✅ Xong | A – Nhi | — | Schema `sample-v1` + validator; 4 mẫu hợp lệ, 11 mẫu sai báo đúng trường; ánh xạ `stmt_src` vào nút P-03 kiểm tra trên AST thật; 213 test qua, kể cả bản clone mới. Chưa mở trọn việc nào (D-05 chờ D-04, G-02; G-04 chờ G-03, D-05, S-02) |
