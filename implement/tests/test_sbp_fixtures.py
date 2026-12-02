@@ -7,8 +7,10 @@ Test này KHÔNG kiểm tra mã D-03/D-04/D-05 (chưa có). Nó kiểm tra chín
   4. danh sách hàm trong expected là đầy đủ (mọi hàm có thân đều được phân loại);
   5. biến thể sau khi gỡ SBP theo mục "strip" vẫn biên dịch được.
 
-Phần 2–5 cần `py-solc-x` và các phiên bản solc tương ứng đã cài; nếu thiếu thì bị skip kèm hướng dẫn.
-Chạy: python -m pytest tests/test_sbp_fixtures.py -v
+Phần 2–5 cần các phiên bản solc ghi trong `compile_versions`. Mọi phiên bản đó phải có trong
+configs/solc.yaml để `python -m sbpvd.env_check --install` tự cài; thiếu solc thì test báo lỗi
+kèm lệnh cài (không skip). Đặc tả: docs/specs/sbp-label-spec.md.
+Chạy trong implement/: python -m pytest tests/test_sbp_fixtures.py -v
 """
 
 from __future__ import annotations
@@ -18,6 +20,9 @@ import re
 from pathlib import Path
 
 import pytest
+import solcx
+
+from sbpvd import env_check
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sbp"
 EXPECTED = json.loads((FIXTURE_DIR / "expected_labels.json").read_text(encoding="utf-8"))
@@ -32,6 +37,7 @@ STATEMENT_TYPES = {
 HEADER_FIELD = {
     "if-header": ("IfStatement", "condition"),
     "while-header": ("WhileStatement", "condition"),
+    "do-while-header": ("DoWhileStatement", "condition"),
     "for-header": ("ForStatement", "condition"),
     "try-header": ("TryStatement", "externalCall"),
 }
@@ -101,10 +107,8 @@ def apply_strip(text: str, functions: list[dict]) -> str:
 
 
 def solc_ast(name: str, content: str, version: str) -> dict:
-    solcx = pytest.importorskip("solcx", reason="cần py-solc-x: pip install py-solc-x")
-    installed = {str(v) for v in solcx.get_installed_solc_versions()}
-    if version not in installed:
-        pytest.skip(f"chưa cài solc {version}: python -c \"import solcx; solcx.install_solc('{version}')\"")
+    missing = env_check.missing_solc_versions([version])
+    assert not missing, f"Chưa cài solc {missing}. Chạy: python -m sbpvd.env_check --install"
     out = solcx.compile_standard(
         {
             "language": "Solidity",
@@ -129,8 +133,10 @@ def collect_functions(ast: dict) -> dict[tuple[str, str], dict]:
     return result
 
 
-def compile_cases():
+def compile_cases(only_with_strip: bool = False):
     for fx in FIXTURES:
+        if only_with_strip and not any(fn.get("strip") for fn in fx["functions"]):
+            continue  # F03, F12: không có hàm cần gỡ SBP
         for version in fx["compile_versions"]:
             yield pytest.param(fx, version, id=f"{fx['file']}@{version}")
 
@@ -159,6 +165,13 @@ def test_two_versions_or_reason():
         has_04 = any(v.startswith("0.4.") for v in versions)
         has_08 = any(v.startswith("0.8.") for v in versions)
         assert (has_04 and has_08) or fx.get("version_note"), f"{fx['file']}: cần 0.4.x và 0.8.x hoặc lý do"
+
+
+def test_fixture_versions_are_installed_by_env_check():
+    """Người clone mới chỉ chạy `env_check --install`; phiên bản nào fixture dùng cũng phải có trong solc.yaml."""
+    used = {v for fx in FIXTURES for v in fx["compile_versions"]}
+    configured = {e["version"] for e in env_check.load_config()}
+    assert used <= configured, f"thêm vào configs/solc.yaml: {sorted(used - configured)}"
 
 
 @pytest.mark.parametrize("fx", FIXTURES, ids=FIXTURE_IDS)
@@ -228,11 +241,9 @@ def test_fixture_matches_solc_ast(fx, version):
 # 5. Biến thể sau khi gỡ SBP vẫn biên dịch được
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("fx,version", list(compile_cases()))
+@pytest.mark.parametrize("fx,version", list(compile_cases(only_with_strip=True)))
 def test_stripped_variant_compiles(fx, version):
     stripped_fns = [fn for fn in fx["functions"] if fn.get("strip")]
-    if not stripped_fns:
-        pytest.skip("fixture không có hàm cần gỡ SBP")
     original = read_bytes(fx["file"]).decode("utf-8")
     variant = apply_strip(original, stripped_fns)
     ast = solc_ast(fx["file"], variant, version)

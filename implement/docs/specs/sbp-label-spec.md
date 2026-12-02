@@ -3,8 +3,9 @@
 | | |
 | --- | --- |
 | Mã việc | P-02 |
-| Người chính / review | A / B |
+| Người làm | A – Nhi (tự kiểm tra bằng AI agent, không review chéo) |
 | Phiên bản | `sbp-spec-v1` |
+| Đặc tả liên quan | [`code-graph-spec.md`](code-graph-spec.md) (P-03, định nghĩa nút), [`model-eval-protocol.md`](model-eval-protocol.md) (P-04, mục 8.1) |
 | Fixture | [`tests/fixtures/sbp/`](../../tests/fixtures/sbp/) — 17 tệp `.sol` và [`expected_labels.json`](../../tests/fixtures/sbp/expected_labels.json) |
 | Test fixture | [`tests/test_sbp_fixtures.py`](../../tests/test_sbp_fixtures.py) |
 | Dùng bởi | D-03 (nhận diện), D-04 (gỡ), D-05 (gán nhãn), S-01 (schema `sample-v1`), G-02/G-04 của B (ánh xạ nhãn vào nút), D-07 (chấm nhãn tay), D-10 (đối chiếu với tác giả) |
@@ -177,6 +178,13 @@ Xác định bằng thông tin kiểu trong AST (`typeDescriptions`, `referenced
 
 **Một câu lệnh có nhiều lời gọi ra ngoài** được gán **một** nhãn 1. `call_kind` lấy theo lời gọi đứng đầu theo thứ tự byte trong mã nguồn. Có thể thêm trường tùy chọn `call_count` (F14).
 
+**`call_kind` cho mọi câu lệnh** (yêu cầu của P-04 mục 8.1 và P-03 mục 6.2) [ĐX]:
+
+- Bộ nhận diện ở bảng trên được áp cho **mọi** nút câu lệnh của mọi mẫu, kể cả câu lệnh nhãn 0 trong hàm `stripped` và mọi câu lệnh của mẫu `original_unguarded`. Câu lệnh không có lời gọi ra ngoài có `call_kind = null`.
+- Phạm vi xét là cây con của chính nút theo P-03: nút phần đầu chỉ xét phần đầu, câu lệnh trong thân là nút riêng (giống mục 6.3).
+- D-05 xuất kết quả này vào `sample-v1` (trường `statement_calls`, mục 13). G-04 chép sang `nodes[].call_kind`. Nếu G-04 tự tính thì phải gọi đúng hàm nhận diện của D-05, không viết lại.
+- Bất biến kiểm tra được: trong mẫu `stripped`, câu lệnh có nhãn 1 khi và chỉ khi `call_kind ≠ null`. Trong mẫu `original_unguarded`, mọi câu lệnh có nhãn 0 dù `call_kind` có thể khác `null`. Đây chính là tập ứng viên ở P-04 mục 7.2.
+
 ### 6.2. Danh sách hàm bọc mặc định [ĐX]
 
 Đặt trong `configs/data.yaml` (khóa `sbp.wrappers`). Danh sách được so khớp theo **tên thư viện hoặc hợp đồng chứa hàm** và **tên hàm**, sau khi đã giải `referencedDeclaration`:
@@ -206,6 +214,10 @@ Nhãn luôn đặt ở **nút câu lệnh chứa lời gọi**, tính theo đị
 **Nguồn sự thật** là byte span `src` của solc.
 - `sample-v1` ghi `stmt_src` là `src` của **nút câu lệnh** theo P-03. Với nút điều khiển, đó là `src` của phần đầu (biểu thức điều kiện, hoặc `externalCall` của `try`).
 - Fixture viết tay dùng số dòng và đoạn mã để người đọc kiểm tra. `tests/test_sbp_fixtures.py` xác nhận mỗi cặp (dòng đầu, dòng cuối) khớp một nút AST thật trên mọi phiên bản solc đã ghi.
+- `node_part` trong fixture nhận một trong các giá trị `statement`, `if-header`, `while-header`, `do-while-header`, `for-header`, `try-header`. Các giá trị này ứng với dòng tương ứng ở bảng mục 2.1 của P-03.
+- `Block` và `UncheckedBlock` bị P-03 làm phẳng nên không bao giờ mang nhãn. `InlineAssembly` là nút mờ, mang nhãn 0, và hàm có lời gọi bên trong assembly bị loại (mục 8).
+
+**Hàm không có trong `samples`** (constructor, hàm thư viện, hàm bị loại ở mục 8) không có nhãn. P-03 vẫn có thể dựng đồ thị cho các hàm này, nhưng G-04 không được đưa đồ thị đó vào dữ liệu huấn luyện hay đánh giá. Ngược lại, nếu P-03 bỏ qua một hàm có trong `samples` (`too_many_nodes`, `empty_body`), G-04 bỏ mẫu đó và ghi lý do lấy từ `skipped.jsonl`.
 
 ---
 
@@ -300,11 +312,11 @@ Căn cứ:
 ## 12. Bộ fixture
 
 17 tệp. Mỗi tệp biên dịch được với 2 phiên bản solc:
-- 14 tệp chung cú pháp: 0.4.24 và 0.8.19.
-- 2 tệp cú pháp mới (F15, F16): 0.6.12 và 0.8.19.
+- 14 tệp chung cú pháp: 0.4.26 và 0.8.34. Đây là hai phiên bản chung của dự án, trùng với P-03 và `configs/solc.yaml`.
+- 2 tệp cú pháp mới (F15, F16): 0.6.12 và 0.8.34.
 - 1 tệp cú pháp cũ (F17): 0.4.24 và 0.4.26.
 
-Lý do giới hạn phiên bản ghi trong `version_note` của từng tệp.
+Lý do giới hạn phiên bản ghi trong `version_note` của từng tệp. Mọi phiên bản trên đều có trong `configs/solc.yaml`, nên `python -m sbpvd.env_check --install` cài đủ. Test `test_fixture_versions_are_installed_by_env_check` giữ cho điều này luôn đúng.
 
 | Tệp | Ca chính | Kết quả mong đợi |
 | --- | --- | --- |
@@ -346,15 +358,14 @@ Lý do giới hạn phiên bản ghi trong `version_note` của từng tệp.
 
 Danh sách `functions` liệt kê **đầy đủ** mọi hàm có thân, trừ hàm trong `interface`. Test kiểm tra điều này trên AST thật.
 
-**Cách chạy test fixture**:
+**Cách chạy test fixture**: cài môi trường theo [`implement/README.md`](../../README.md), rồi chạy trong `implement/`:
 
 ```bash
-pip install py-solc-x pytest
-python -c "import solcx; [solcx.install_solc(v) for v in ('0.4.24','0.4.26','0.6.12','0.8.19')]"
+python -m sbpvd.env_check --install
 python -m pytest tests/test_sbp_fixtures.py -v
 ```
 
-Khi có khung repo P-05, lệnh cài đặt sẽ theo `README.md`.
+Kết quả mong đợi: `85 passed`, không có skip. Nếu thiếu một phiên bản solc, test báo lỗi kèm lệnh cài ở trên.
 
 ---
 
@@ -369,6 +380,7 @@ Giữ các trường ở mục E.3 của kế hoạch. Đề xuất bổ sung [�
 | `sbp[].removed_src` | `string` \| `string[]` | R1b có 3 span |
 | `statement_labels[].call_kind` | enum ở mục 6.1 | Câu lệnh có nhiều lời gọi: lấy lời gọi đầu tiên |
 | `statement_labels[].call_count` | `int`, tùy chọn | — |
+| `statement_calls[]` | `{stmt_src, call_kind, call_count}` | **Bắt buộc**, theo P-04 mục 8.1. Một phần tử cho **mỗi** câu lệnh có ≥1 lời gọi ra ngoài, ở mọi mẫu, kể cả `original_unguarded` và câu lệnh nhãn 0. Câu lệnh không có trong danh sách có `call_kind = null`. `stmt_src` theo mục 6.3 |
 | `neutral_source` | `"unguarded_in_sbp_contract"` \| `"contract_without_sbp"` \| `null` | `null` khi `variant = stripped` |
 
 ---
@@ -381,3 +393,24 @@ Giữ các trường ở mục E.3 của kế hoạch. Đề xuất bổ sung [�
 | Bài báo gán nhãn ở câu lệnh gọi ra ngoài hay ở nút modifier | Ảnh hưởng mục 10 và D-10 | A |
 | Đơn vị "lines of vulnerable statements" (trang 4) đếm câu lệnh nhiều dòng thế nào | Chỉ ảnh hưởng so sánh mô tả ở D-08 | A |
 | Nội dung `sbp_dataset_src_6K.tar.gz` (chỉ mã nguồn hay có cả nhãn) | D-01, D-10 | A |
+
+---
+
+## 15. Tự kiểm tra: đặc tả đã đủ cho các việc dùng nó chưa
+
+Bước này thay cho tiêu chí "B xác nhận đặc tả đủ để ánh xạ nhãn vào nút" (nhóm không review chéo). Đối chiếu với P-03 (`code-graph-spec.md`) và P-04 (`model-eval-protocol.md`).
+
+| Việc cần | Cần gì từ P-02 | Có ở | Khớp với |
+| --- | --- | --- | --- |
+| G-02 `enclosing_statement` | Lời gọi thuộc nút nào, nhất là phần đầu của `if`/`while`/`do-while`/`for`/`try` | Mục 6.3 | P-03 mục 2.1, 2.4: `src` nút phần đầu = điều kiện / `externalCall`; `for` không điều kiện thì lấy khởi tạo, rồi cập nhật |
+| G-04 ghép nhãn vào nút | Khóa nối là byte span `stmt_src`; nút nào mang nhãn; hàm nào không có nhãn | Mục 6.3, 13 | P-03 mục 6.2 (`src`, `label`); `Block`/`UncheckedBlock` không thành nút |
+| G-04, E-02 (B0a), E4-break | `call_kind` cho mọi câu lệnh, cùng bộ nhận diện | Mục 6.1 (đoạn "`call_kind` cho mọi câu lệnh"), 13 (`statement_calls`) | P-04 mục 7.2, 8.1; P-03 mục 6.2 |
+| E-02 (B0b) | `writes_state` | Không thuộc P-02 | P-03 mục 6.2 định nghĩa; G-02 tính |
+| S-01 | Danh sách trường của `sample-v1` | Mục 13 | Chốt ở S-01 |
+| D-03, D-04 | Điều kiện nhận, lý do từ chối, thao tác gỡ | Mục 3, 4 | — |
+| D-05 | Luật L1, `call_kind`, neutral, ca loại | Mục 6–8 | — |
+| D-07 | Định nghĩa nhãn để chấm tay | Mục 6, 11 | — |
+| M-03, E-01 | Nhãn 0/1 ở nút câu lệnh; nút ảo không có nhãn | Mục 1, 6 | P-04 mục 2 (`label = -1` với nút ảo) |
+| Phiên bản solc | Fixture dùng đúng phiên bản chung của dự án | Mục 12 | `configs/solc.yaml`, P-03 mục 1 (0.4.26, 0.8.34) |
+
+Không có điểm nào mâu thuẫn giữa ba đặc tả. Có một thiếu sót đã sửa: `call_kind` của mọi câu lệnh (P-04 mục 8.1), xem mục 6.1 và 13.

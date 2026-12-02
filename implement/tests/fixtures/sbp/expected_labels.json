@@ -1,6 +1,6 @@
 {
   "schema_version": "sbp-fixture-expected-v1",
-  "spec": "docs/specs/sbp-label-spec.md",
+  "spec": "implement/docs/specs/sbp-label-spec.md",
   "conventions": {
     "line": "Số dòng tính từ 1 trong tệp .sol. Nguồn sự thật khi chạy là byte span 'src' của solc; dòng chỉ dùng cho fixture viết tay.",
     "outcome": "stripped | neutral | excluded | not_sample (xem mục 6–8 của đặc tả)",
@@ -13,7 +13,7 @@
   "fixtures": [
     {
       "file": "f01_r1a_oz_status.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "flag-uint", "positive", "neutral-unguarded"],
       "guards": [
         {"kind": "modifier", "contract": "Vault", "name": "nonReentrant", "line": 25, "accepted": true, "pattern": "flag", "lock_var": "_status"}
@@ -32,7 +32,7 @@
     },
     {
       "file": "f02_r1a_bool_custom_name.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "flag-bool", "custom-modifier-name", "positive", "neutral-unguarded"],
       "guards": [
         {"kind": "modifier", "contract": "RewardPool", "name": "noReentrancy", "line": 23, "accepted": true, "pattern": "flag", "lock_var": "locked"}
@@ -49,7 +49,7 @@
     },
     {
       "file": "f03_r1a_name_without_lock.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a-reject", "name-without-lock", "lock-not-released", "neutral-no-sbp"],
       "guards": [
         {"kind": "modifier", "contract": "FakeGuard", "name": "nonReentrant", "line": 23, "accepted": false, "reject_reason": "no_lock_pattern"},
@@ -65,7 +65,7 @@
     },
     {
       "file": "f04_r1a_helper_functions.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "helper-call", "positive", "two-positives", "sbp-helper-excluded"],
       "guards": [
         {"kind": "modifier", "contract": "Swapper", "name": "nonReentrant", "line": 28, "accepted": true, "pattern": "flag-via-helpers", "lock_var": "_status",
@@ -87,7 +87,7 @@
     },
     {
       "file": "f05_r1a_counter_guard.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "counter", "positive", "neutral-unguarded"],
       "guards": [
         {"kind": "modifier", "contract": "ShareVault", "name": "nonReentrant", "line": 23, "accepted": true, "pattern": "counter", "lock_var": "_guardCounter"}
@@ -103,7 +103,7 @@
     },
     {
       "file": "f06_r1a_inherited_guard.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "inherited-modifier", "view-call-zero", "positive", "neutral-unguarded"],
       "guards": [
         {"kind": "modifier", "contract": "ReentrancyGuard", "name": "nonReentrant", "line": 22, "accepted": true, "pattern": "flag", "lock_var": "_locked"}
@@ -124,7 +124,7 @@
     },
     {
       "file": "f07_r1b_inline_lock.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1b", "flag-bool", "positive", "neutral-unguarded"],
       "guards": [
         {"kind": "inline", "contract": "Pool", "function": "exit", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "locked"}
@@ -146,7 +146,7 @@
     },
     {
       "file": "f08_r1b_if_revert_lock.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1b", "flag-uint", "if-revert-check", "R1b-reject-no-check", "view-call-zero", "two-positives"],
       "guards": [
         {"kind": "inline", "contract": "FlashLender", "function": "flashLoan", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "mutex"},
@@ -175,7 +175,7 @@
     },
     {
       "file": "f09_edge_call_in_if_condition.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "call-in-if-condition", "call-in-while-condition"],
       "guards": [
         {"kind": "modifier", "contract": "Releaser", "name": "nonReentrant", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "locked"}
@@ -197,7 +197,7 @@
     },
     {
       "file": "f10_edge_call_in_require_return.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "call-in-require", "call-in-return"],
       "guards": [
         {"kind": "modifier", "contract": "Relay", "name": "nonReentrant", "line": 25, "accepted": true, "pattern": "flag", "lock_var": "_status"}
@@ -218,7 +218,7 @@
     },
     {
       "file": "f11_edge_multiline_unicode.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "multiline-statement", "unicode-comment", "two-positives"],
       "guards": [
         {"kind": "modifier", "contract": "Distributor", "name": "nonReentrant", "line": 21, "accepted": true, "pattern": "flag", "lock_var": "locked"}
@@ -238,7 +238,7 @@
     },
     {
       "file": "f12_neutral_no_sbp.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["neutral-no-sbp"],
       "guards": [],
       "functions": [
@@ -250,7 +250,7 @@
     },
     {
       "file": "f13_edge_excluded_cases.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "no-external-call", "internal-helper-call", "this-call-zero", "multiple-sbp", "constructor-call"],
       "guards": [
         {"kind": "modifier", "contract": "Edge", "name": "nonReentrant", "line": 30, "accepted": true, "pattern": "flag", "lock_var": "locked"},
@@ -275,7 +275,7 @@
     },
     {
       "file": "f14_edge_loop_multi_calls.sol",
-      "compile_versions": ["0.4.24", "0.8.19"],
+      "compile_versions": ["0.4.26", "0.8.34"],
       "covers": ["R1a", "flag-literal", "call-in-loop-body", "two-calls-one-statement", "view-call-zero"],
       "guards": [
         {"kind": "modifier", "contract": "Airdropper", "name": "nonReentrant", "line": 30, "accepted": true, "pattern": "flag", "lock_var": "_status"}
@@ -295,7 +295,7 @@
     },
     {
       "file": "f15_v06_eth_calls.sol",
-      "compile_versions": ["0.6.12", "0.8.19"],
+      "compile_versions": ["0.6.12", "0.8.34"],
       "version_note": "Không biên dịch được với 0.4.x: call{value: ...} có từ 0.6.2, payable(...) có từ 0.6.0, receive() có từ 0.6.0.",
       "covers": ["R1a", "low-level-call-value", "low-level-call", "transfer", "send", "delegatecall", "neutral-unguarded"],
       "guards": [
@@ -328,7 +328,7 @@
     },
     {
       "file": "f16_v06_wrappers_try.sol",
-      "compile_versions": ["0.6.12", "0.8.19"],
+      "compile_versions": ["0.6.12", "0.8.34"],
       "version_note": "Không biên dịch được với 0.4.x: try/catch và call{value: ...} có từ 0.6.",
       "covers": ["R1a", "wrapper-sendValue", "wrapper-safeTransfer", "call-in-try-header", "library-excluded"],
       "guards": [
