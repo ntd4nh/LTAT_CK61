@@ -1,0 +1,159 @@
+{
+  "file": "g16_empty_blocks.sol",
+  "solc": [
+    "0.4.26",
+    "0.8.34"
+  ],
+  "covers": [
+    "standalone-block",
+    "empty-branch",
+    "else-if",
+    "empty-loop-body",
+    "while"
+  ],
+  "functions": [
+    {
+      "contract": "G16",
+      "function": "choose",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "mode = 0"
+        },
+        {
+          "id": 2,
+          "kind": "IfStatement",
+          "lines": [
+            12,
+            12
+          ],
+          "text": "x == 1"
+        },
+        {
+          "id": 3,
+          "kind": "IfStatement",
+          "lines": [
+            13,
+            13
+          ],
+          "text": "x == 2"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            14,
+            14
+          ],
+          "text": "mode = 2"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "lines": [
+            16,
+            16
+          ],
+          "text": "mode = 3"
+        },
+        {
+          "id": 6,
+          "kind": "WhileStatement",
+          "lines": [
+            18,
+            18
+          ],
+          "text": "mode > 10"
+        },
+        {
+          "id": 7,
+          "kind": "ExpressionStatement",
+          "lines": [
+            19,
+            19
+          ],
+          "text": "mode = mode + x"
+        },
+        {
+          "id": 8,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          6,
+          "true"
+        ],
+        [
+          2,
+          3,
+          "false"
+        ],
+        [
+          3,
+          4,
+          "true"
+        ],
+        [
+          3,
+          5,
+          "false"
+        ],
+        [
+          4,
+          6,
+          "seq"
+        ],
+        [
+          5,
+          6,
+          "seq"
+        ],
+        [
+          6,
+          6,
+          "true"
+        ],
+        [
+          6,
+          7,
+          "false"
+        ],
+        [
+          7,
+          8,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1,
+        4,
+        5,
+        7
+      ]
+    }
+  ],
+  "skipped": []
+}

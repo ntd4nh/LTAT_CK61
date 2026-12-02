@@ -31,14 +31,14 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | --- | --- | --- | --- | --- | --- | --- |
 | P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A | — | 1 | 🟩 Sẵn sàng | — |
 | P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | P-05* | 1 | 🟦 Đang làm | [P-02](bao-cao-viec/P-02.md) |
-| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | P-05* | 1 | 🟩 Sẵn sàng | — |
+| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | P-05* | 1 | ✅ Xong | [P-03](bao-cao-viec/P-03.md) |
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | ⬜ Chưa sẵn sàng | — |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | ⬜ Chưa sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ⬜ Chưa sẵn sàng | — |
-| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | ⬜ Chưa sẵn sàng | — |
-| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ⬜ Chưa sẵn sàng | — |
+| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
+| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ⬜ Chưa sẵn sàng | — |
@@ -101,3 +101,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 7 | P-02 | 🟨 → 🟦 Đang làm | C – Danh (khi gộp P-05) | — | P-02 đã vào `main` qua PR #1 theo quy trình cũ. Trạng thái Chờ review không còn; chờ A – Nhi tự kiểm tra theo quy trình mới và chuyển tệp vào `implement/` |
 | 8 | P-04 | 🟩 → 🟦 Đang làm | C – Danh | — | Bắt đầu trên nhánh `task/P-04-model-spec` |
 | 9 | P-04 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt 4/4 tiêu chí. Mở khóa M-01, S-03 (C). Yêu cầu mới cho đồ thị: `call_kind` mọi câu lệnh, `writes_state` (P-03, G-04, D-05) |
+| 10 | P-03 | 🟩 → 🟦 Đang làm | C – Danh (làm hộ B – Trường) | — | Bắt đầu trên nhánh `task/P-03-graph-spec` |
+| 11 | P-03 | 🟦 → ✅ Xong | C – Danh (làm hộ B – Trường) | — | Tự kiểm tra đạt: 16 fixture, 86 test; mở khóa G-01, S-02 (B – Trường) |

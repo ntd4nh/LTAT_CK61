@@ -1,0 +1,97 @@
+{
+  "file": "g10_assembly_unchecked.sol",
+  "solc": [
+    "0.8.34"
+  ],
+  "covers": [
+    "inline-assembly",
+    "unchecked",
+    "multiline"
+  ],
+  "functions": [
+    {
+      "contract": "G10",
+      "function": "bump",
+      "nodes": [
+        {
+          "id": 0,
+          "kind": "ENTRY"
+        },
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "lines": [
+            10,
+            10
+          ],
+          "text": "counter = counter + x"
+        },
+        {
+          "id": 2,
+          "kind": "ExpressionStatement",
+          "lines": [
+            11,
+            11
+          ],
+          "text": "x = x * 2"
+        },
+        {
+          "id": 3,
+          "kind": "InlineAssembly",
+          "lines": [
+            13,
+            15
+          ],
+          "text": "assembly { r := add(x, 1) }"
+        },
+        {
+          "id": 4,
+          "kind": "ExpressionStatement",
+          "lines": [
+            16,
+            16
+          ],
+          "text": "counter = r"
+        },
+        {
+          "id": 5,
+          "kind": "EXIT"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "seq"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "call_kind": {},
+      "writes_state": [
+        1,
+        4
+      ]
+    }
+  ],
+  "skipped": []
+}
