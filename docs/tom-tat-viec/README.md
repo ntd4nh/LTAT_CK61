@@ -9,4 +9,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 
 | # | Mã | Việc | Người làm | Trạng thái | Nhờ việc này nhóm có thêm |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | 🟦 Đang làm | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |
+| 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | ✅ Xong | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |
