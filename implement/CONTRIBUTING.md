@@ -6,16 +6,18 @@
 
 - Mỗi việc làm trên một nhánh riêng: `task/<MÃ>-<mô-tả-ngắn>`, ví dụ `task/D-03-sbp-detect`.
 - Thông điệp commit bắt đầu bằng mã việc: `D-03: nhận diện modifier nonReentrant`.
-- Không commit thẳng lên `main`. Chỉ gộp vào `main` qua pull request đã được người review chấp nhận.
+- Không commit thẳng lên `main`. Làm trên nhánh của việc, tự kiểm tra đạt rồi mới gộp vào `main`.
 
-## Pull request và review
+## Tự kiểm tra và gộp vào main
 
-1. Người chính mở PR từ nhánh của việc, gán người review ghi trong [../plan/trang-thai-cong-viec.md](../plan/trang-thai-cong-viec.md), và điền mẫu PR.
-2. PR phải kèm hai tệp:
-   - báo cáo kỹ thuật `plan/bao-cao-viec/<MÃ>.md`, có bảng đối chiếu tiêu chí hoàn thành và mục "Cách kiểm tra lại";
+Nhóm không review chéo. Người làm nhờ AI agent tự kiểm tra thay cho review (chi tiết ở `AGENTS.md`, mục 2):
+
+1. Chạy `python -m pytest` và mọi lệnh liên quan, rồi đối chiếu từng tiêu chí hoàn thành trong kế hoạch. Tiêu chí nào ghi "người khác cài lại" hay "người khác chạy lại" thì agent tự làm thay trên một bản clone mới.
+2. Viết hai tệp:
+   - báo cáo kỹ thuật `plan/bao-cao-viec/<MÃ>.md`, có bảng kết quả tự kiểm tra và mục "Cách chạy lại";
    - bản tóm tắt ngắn cho cả nhóm `docs/tom-tat-viec/<MÃ>.md`, kèm một dòng mới trong mục lục `docs/tom-tat-viec/README.md` (mẫu ở `AGENTS.md`, mục 5b).
-3. Người review **chạy lại** các lệnh trong mục đó trên máy mình, không chỉ đọc mã. Kết quả ghi vào mục "Kết quả review" của báo cáo.
-4. Đạt thì người review chấp nhận PR, đổi trạng thái việc sang ✅ Xong, rồi gộp vào `main`. Chưa đạt thì ghi rõ cần sửa gì và đổi trạng thái sang 🟥 Cần sửa.
+3. Đạt hết tiêu chí thì đổi trạng thái việc sang ✅ Xong, cập nhật `main` mới nhất vào nhánh, chạy lại `pytest`, rồi gộp vào `main` và push. Có thể mở PR để lưu vết, nhưng không cần ai duyệt.
+4. Phát hiện lỗi ở một việc đã xong: mở issue cho người làm việc đó; người đó sửa trên nhánh `fix/<MÃ>-...` rồi tự kiểm tra lại như trên.
 
 ## Ranh giới module
 

@@ -2,11 +2,11 @@
 
 Mỗi việc làm xong có một bản tóm tắt ngắn ở đây, viết bằng lời thường, để cả nhóm biết đang làm gì mà không cần đọc báo cáo kỹ thuật.
 
-- Báo cáo kỹ thuật đầy đủ, dành cho người review, nằm ở `plan/bao-cao-viec/`.
+- Báo cáo kỹ thuật đầy đủ, kèm kết quả tự kiểm tra, nằm ở `plan/bao-cao-viec/`.
 - Trạng thái của mọi việc nằm ở [plan/trang-thai-cong-viec.md](../../plan/trang-thai-cong-viec.md).
 
 AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [AGENTS.md](../../AGENTS.md), mục 2 và 5b. Dòng mới nhất ở dưới cùng.
 
 | # | Mã | Việc | Người làm | Trạng thái | Nhờ việc này nhóm có thêm |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | 🟨 Chờ review | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |
+| 1 | [P-05](P-05.md) | Khung repo và môi trường | C – Danh | 🟦 Đang làm | Môi trường chung cho cả nhóm: cài theo README là biên dịch được Solidity và chạy được test |

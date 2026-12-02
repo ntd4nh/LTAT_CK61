@@ -88,4 +88,4 @@ Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.
 | `results/registry.csv` | Danh sách mọi lần chạy thí nghiệm (có trong Git) | C (E-04, I-04) |
 | `data/`, `runs/` | Dữ liệu và kết quả chạy — **không đưa lên Git** | — |
 
-Quy ước làm việc chung (nhánh, commit, PR, review): xem [CONTRIBUTING.md](CONTRIBUTING.md).
+Quy ước làm việc chung (nhánh, commit, tự kiểm tra, gộp vào `main`): xem [CONTRIBUTING.md](CONTRIBUTING.md).

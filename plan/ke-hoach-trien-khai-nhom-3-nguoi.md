@@ -2,6 +2,12 @@
 
 **Đề tài:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction* (Cai và cộng sự, *Journal of Systems and Software*, tập 209, bài 111919, DOI [10.1016/j.jss.2023.111919](https://doi.org/10.1016/j.jss.2023.111919)).
 
+> **Thay đổi quy trình sau khi lập kế hoạch: nhóm bỏ review chéo.**
+> - Mỗi việc do người làm tự kiểm tra bằng AI agent theo tiêu chí hoàn thành, rồi chuyển thẳng sang ✅ Xong và gộp vào `main` (xem [AGENTS.md](../AGENTS.md)).
+> - Cột "Người review" trong các bảng ở mục C, và phần điểm review ở mục D, không còn áp dụng. Phân chia theo điểm người chính vẫn cân bằng: 49 / 48 / 48 (33,8% / 33,1% / 33,1%).
+> - Tiêu chí nào ghi một thành viên khác cài lại, chạy lại hay xác nhận thì AI agent của người làm tự kiểm tra thay trên bản clone mới.
+> - Khi nội dung bên dưới lệch với ghi chú này, theo ghi chú này.
+
 **Cách đọc kế hoạch**
 
 - Kế hoạch chỉ nêu thứ tự thực hiện, quan hệ phụ thuộc và điều kiện chuyển bước. Không có lịch, mốc thời gian hay ước lượng thời lượng.
