@@ -36,7 +36,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | 🟩 Sẵn sàng | — |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
-| S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | 🟩 Sẵn sàng | — |
+| S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | 🟦 Đang làm | — |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
@@ -106,3 +106,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 12 | P-02 | 🟦 → ✅ Xong | A – Nhi | — | Chuyển đặc tả, fixture, test vào `implement/`; fixture dùng solc chung (thêm 0.4.24, 0.6.12 vào `configs/solc.yaml`); bổ sung `call_kind` mọi câu lệnh theo P-04 mục 8.1; 189 test qua, không skip, kể cả trên bản clone mới. Mở khóa D-01, S-01 (A – Nhi) |
 | 13 | P-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/P-01-evidence-log` | Bản nháp sổ căn cứ (trước đây ghi ở nhật ký cũ); gộp `main` mới, chuyển sổ vào `implement/docs/` |
 | 14 | P-01 | 🟦 → ✅ Xong | A – Nhi | — | Đối chiếu đủ 3 đặc tả; 38/38 cụm trích TL khớp PDF; đọc lại mã BSP_SC, sửa NTC-07 (tác giả có xáo dữ liệu); chốt nhánh rubric "không có mã" kèm căn cứ (mục 8 của sổ). Nhờ C sửa 2 chỗ trong P-04 (sổ mục 7.3). Mở khóa R-04 (A – Nhi) |
+| 15 | S-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/S-01-sample-schema` | Bắt đầu schema `sample-v1` và validator |

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/sample.schema.json",
+  "title": "sample-v1",
+  "description": "Một hàm trong một biến thể của một tệp nguồn (việc S-01). Nhà cung cấp: D-05. Người dùng: G-04, D-06, E-02. Luật nhãn: implement/docs/specs/sbp-label-spec.md. Các luật liên trường nằm ở src/sbpvd/data/validate.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "sample_id", "contract_uid", "group_id", "source_dataset", "source_ref",
+    "source_sha256", "variant", "sbp", "neutral_source", "solc_version", "file_path", "contract",
+    "function", "function_src", "statement_labels", "statement_calls", "default_label"
+  ],
+  "properties": {
+    "schema_version": {"const": "sample-v1"},
+    "sample_id": {
+      "description": "<contract_uid>__<contract>__<function>[@<byte đầu của function_src>]__<strip-R1a|strip-R1b|orig>. Hậu tố @ chỉ dùng khi hợp đồng có hàm nạp chồng cùng tên.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+__[A-Za-z_$][A-Za-z0-9_$]*__[A-Za-z_$][A-Za-z0-9_$]*(@[0-9]+)?__(strip-R1a|strip-R1b|orig)$"
+    },
+    "contract_uid": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "group_id": {"description": "D-06 điền sau; D-05 ghi null.", "type": ["string", "null"], "minLength": 1},
+    "source_dataset": {"type": "string", "minLength": 1},
+    "source_ref": {"description": "Mã định danh của tệp gốc trong nguồn dữ liệu.", "type": "string", "minLength": 1},
+    "source_sha256": {"description": "sha256 của tệp gốc (trước khi gỡ SBP).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "variant": {"enum": ["stripped", "original_unguarded"]},
+    "sbp": {
+      "description": "SBP đã gỡ. Rỗng với original_unguarded.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/sbp"}
+    },
+    "neutral_source": {"enum": ["unguarded_in_sbp_contract", "contract_without_sbp", null]},
+    "solc_version": {"type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$"},
+    "file_path": {
+      "description": "Đường dẫn tương đối tới tệp biến thể, tính từ implement/, dùng dấu /.",
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*\\\\)(?!(.*/)?\\.\\./).+\\.sol$"
+    },
+    "contract": {"$ref": "#/$defs/identifier"},
+    "function": {
+      "description": "name của FunctionDefinition, hoặc fallback / receive. Constructor không là mẫu (P-02 mục 5).",
+      "allOf": [{"$ref": "#/$defs/identifier"}, {"not": {"const": "constructor"}}]
+    },
+    "function_src": {"$ref": "#/$defs/src"},
+    "statement_labels": {
+      "description": "Các câu lệnh nhãn 1 (luật L1). Câu lệnh không có ở đây mang default_label.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stmt_src", "label", "rule", "call_kind"],
+        "properties": {
+          "stmt_src": {"$ref": "#/$defs/src"},
+          "label": {"const": 1},
+          "rule": {"const": "L1"},
+          "call_kind": {"$ref": "#/$defs/call_kind"}
+        }
+      }
+    },
+    "statement_calls": {
+      "description": "Mọi câu lệnh có ≥1 lời gọi ra ngoài, ở mọi mẫu (P-04 mục 8.1). Câu lệnh không có ở đây có call_kind = null.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stmt_src", "call_kind", "call_count"],
+        "properties": {
+          "stmt_src": {"$ref": "#/$defs/src"},
+          "call_kind": {"$ref": "#/$defs/call_kind"},
+          "call_count": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "default_label": {"const": 0}
+  },
+  "$defs": {
+    "src": {
+      "description": "Byte span của solc: start:length:file_index (đơn vị byte UTF-8). stmt_src là src của nút câu lệnh theo P-03 mục 2.1.",
+      "type": "string",
+      "pattern": "^[0-9]+:[0-9]+:[0-9]+$"
+    },
+    "identifier": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"},
+    "call_kind": {
+      "description": "P-02 mục 6.1.",
+      "enum": ["external-call", "low-level-call", "low-level-call-value", "delegatecall", "send", "transfer", "wrapper"]
+    },
+    "sbp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "pattern", "removed_src"],
+      "properties": {
+        "type": {"enum": ["R1a", "R1b"]},
+        "name": {"description": "R1a: tên modifier. R1b: tên biến khóa.", "$ref": "#/$defs/identifier"},
+        "pattern": {"enum": ["flag", "counter", "flag-via-helpers"]},
+        "removed_src": {
+          "description": "Byte span trong tệp GỐC. R1a: một src của ModifierInvocation. R1b: mảng 3 src (CHECK, SET, RESET).",
+          "oneOf": [
+            {"$ref": "#/$defs/src"},
+            {"type": "array", "items": {"$ref": "#/$defs/src"}, "minItems": 3, "maxItems": 3}
+          ]
+        }
+      }
+    }
+  }
+}

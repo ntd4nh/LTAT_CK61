@@ -1,0 +1,26 @@
+{
+  "schema_version": "sample-v1",
+  "sample_id": "fx-f12__Escrow__release__orig",
+  "contract_uid": "fx-f12",
+  "group_id": null,
+  "source_dataset": "p02-fixture",
+  "source_ref": "tests/fixtures/sbp/f12_neutral_no_sbp.sol",
+  "source_sha256": "315fab14f270d70635765c9f5b56f147489a95c21fd4beafd253de0f04c93346",
+  "variant": "original_unguarded",
+  "sbp": [],
+  "neutral_source": "contract_without_sbp",
+  "solc_version": "0.8.34",
+  "file_path": "tests/fixtures/sbp/f12_neutral_no_sbp.sol",
+  "contract": "Escrow",
+  "function": "constructor",
+  "function_src": "710:144:0",
+  "statement_labels": [],
+  "statement_calls": [
+    {
+      "stmt_src": "795:26:0",
+      "call_kind": "external-call",
+      "call_count": 1
+    }
+  ],
+  "default_label": 0
+}

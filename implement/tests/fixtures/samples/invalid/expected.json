@@ -1,0 +1,82 @@
+{
+  "missing_call_kind": {
+    "base": "r1a_stripped",
+    "why": "Nhãn 1 thiếu call_kind",
+    "paths": [
+      "statement_labels[0].call_kind"
+    ]
+  },
+  "unknown_call_kind": {
+    "base": "r1a_stripped",
+    "why": "call_kind không thuộc 7 loại của P-02 mục 6.1",
+    "paths": [
+      "statement_calls[0].call_kind"
+    ]
+  },
+  "bad_src_format": {
+    "base": "neutral_no_sbp",
+    "why": "stmt_src không theo dạng start:length:file",
+    "paths": [
+      "statement_calls[0].stmt_src"
+    ]
+  },
+  "typo_field_name": {
+    "base": "neutral_unguarded",
+    "why": "Gõ sai tên trường: thiếu trường thật và thừa trường lạ",
+    "paths": [
+      "neutral_source",
+      "neutral_souce"
+    ]
+  },
+  "constructor_as_sample": {
+    "base": "neutral_no_sbp",
+    "why": "Constructor không là mẫu (P-02 mục 5)",
+    "paths": [
+      "function"
+    ]
+  },
+  "neutral_with_positive": {
+    "base": "neutral_unguarded",
+    "why": "Hàm neutral có nhãn 1",
+    "paths": [
+      "statement_labels"
+    ]
+  },
+  "stripped_call_not_labelled": {
+    "base": "r1a_stripped",
+    "why": "Mẫu stripped không có nhãn 1 dù có lời gọi ra ngoài",
+    "paths": [
+      "statement_labels",
+      "statement_calls[0].stmt_src"
+    ]
+  },
+  "r1b_single_removed_src": {
+    "base": "r1b_stripped",
+    "why": "R1b phải gỡ đủ 3 câu lệnh",
+    "paths": [
+      "sbp[0].removed_src"
+    ]
+  },
+  "stmt_outside_function": {
+    "base": "r1a_stripped",
+    "why": "stmt_src nằm ngoài function_src",
+    "paths": [
+      "statement_labels[0].stmt_src",
+      "statement_calls[0].stmt_src"
+    ]
+  },
+  "label_call_kind_mismatch": {
+    "base": "r1b_stripped",
+    "why": "call_kind của nhãn khác statement_calls",
+    "paths": [
+      "statement_labels[0].call_kind"
+    ]
+  },
+  "wrong_sample_id": {
+    "base": "r1a_stripped",
+    "why": "Hậu tố sample_id không khớp loại SBP",
+    "paths": [
+      "sample_id"
+    ]
+  }
+}

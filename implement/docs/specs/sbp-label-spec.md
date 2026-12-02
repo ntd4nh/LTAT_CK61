@@ -371,15 +371,15 @@ Kết quả mong đợi: `85 passed`, không có skip. Nếu thiếu một phiê
 
 ## 13. Đầu vào cho S-01 (`sample-v1`)
 
-Giữ các trường ở mục E.3 của kế hoạch. Đề xuất bổ sung [ĐX], chốt ở S-01 cùng B:
+**Đã chốt ở S-01.** Schema: [`schemas/sample.schema.json`](../../schemas/sample.schema.json). Validator: `python -m sbpvd.data.validate <tệp>`. Mẫu hợp lệ: `tests/fixtures/samples/valid/`. Bảng dưới là các trường thêm vào mục E.3 của kế hoạch [ĐX]:
 
 | Trường | Kiểu | Ghi chú |
 | --- | --- | --- |
-| `sbp[].type` | `"R1a"` \| `"R1b"` | — |
-| `sbp[].pattern` | `"flag"` \| `"counter"` \| `"flag-via-helpers"` | Phục vụ thống kê D-08 |
-| `sbp[].removed_src` | `string` \| `string[]` | R1b có 3 span |
-| `statement_labels[].call_kind` | enum ở mục 6.1 | Câu lệnh có nhiều lời gọi: lấy lời gọi đầu tiên |
-| `statement_labels[].call_count` | `int`, tùy chọn | — |
+| `sbp[].type` | `"R1a"` \| `"R1b"` | Một mẫu chỉ có một loại |
+| `sbp[].name` | định danh | R1a: tên modifier; R1b: tên biến khóa |
+| `sbp[].pattern` | `"flag"` \| `"counter"` \| `"flag-via-helpers"` | R1b chỉ có `flag`. Phục vụ thống kê D-08 |
+| `sbp[].removed_src` | `string` (R1a) \| mảng đúng 3 `string` (R1b) | Byte span trong **tệp gốc** |
+| `statement_labels[].call_kind` | enum ở mục 6.1 | Phải trùng `call_kind` của cùng câu lệnh trong `statement_calls` |
 | `statement_calls[]` | `{stmt_src, call_kind, call_count}` | **Bắt buộc**, theo P-04 mục 8.1. Một phần tử cho **mỗi** câu lệnh có ≥1 lời gọi ra ngoài, ở mọi mẫu, kể cả `original_unguarded` và câu lệnh nhãn 0. Câu lệnh không có trong danh sách có `call_kind = null`. `stmt_src` theo mục 6.3 |
 | `neutral_source` | `"unguarded_in_sbp_contract"` \| `"contract_without_sbp"` \| `null` | `null` khi `variant = stripped` |
 

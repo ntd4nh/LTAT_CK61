@@ -1,0 +1,40 @@
+{
+  "schema_version": "sample-v1",
+  "sample_id": "fx-f07__Pool__exit__strip-R1b",
+  "contract_uid": "fx-f07",
+  "group_id": null,
+  "source_dataset": "p02-fixture",
+  "source_ref": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+  "source_sha256": "45e7685319f4ed3fb12bd8aa6ac31f27816b6a25cb20eab8153b4df75c8e5c7e",
+  "variant": "stripped",
+  "sbp": [
+    {
+      "type": "R1b",
+      "name": "locked",
+      "pattern": "flag",
+      "removed_src": "998:26:0"
+    }
+  ],
+  "neutral_source": null,
+  "solc_version": "0.8.34",
+  "file_path": "tests/fixtures/samples/variants/f07__strip-R1b.sol",
+  "contract": "Pool",
+  "function": "exit",
+  "function_src": "951:183:0",
+  "statement_labels": [
+    {
+      "stmt_src": "1055:34:0",
+      "label": 1,
+      "rule": "L1",
+      "call_kind": "external-call"
+    }
+  ],
+  "statement_calls": [
+    {
+      "stmt_src": "1055:34:0",
+      "call_kind": "external-call",
+      "call_count": 1
+    }
+  ],
+  "default_label": 0
+}
