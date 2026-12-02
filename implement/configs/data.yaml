@@ -1,0 +1,28 @@
+# Cấu hình dữ liệu (A). Mục `sources` thuộc D-01: nguồn hợp đồng để tải và lập manifest.
+# Lệnh: python -m sbpvd.data.collect   (tải vào data/raw/, ghi data/manifest.csv)
+#
+# Mỗi nguồn được ghim bằng URL cố định và sha256 của tệp nén, để chạy lại ra đúng manifest.
+# layout:
+#   project_dirs — mỗi thư mục con là một dự án nhiều tệp (contract_uid theo thư mục)
+#   flat_files   — mỗi tệp .sol là một hợp đồng (contract_uid theo tên tệp)
+sources:
+  - name: sbp_dataset
+    uid_prefix: sbp
+    url: "https://drive.usercontent.google.com/download?id=1pXc724dDkdUSMMLnw_p8Umy9jBqefSEP&export=download&confirm=t"
+    archive: sbp_dataset_src_6K.tar.gz
+    sha256: 118124afba7bed79d018aa478b0e5525928594e75d2439f36ddf463a8a42681c
+    root: sbp_dataset_src_6K        # thư mục gốc trong tệp nén
+    layout: project_dirs
+    keep: [".sol", "total_sbp.json", "download_done.txt"]
+    license: "none"                 # repo không có tệp giấy phép: chỉ dùng cho học tập, không phát hành lại
+    homepage: https://github.com/smartcontract-detect-yzu/sbp_dataset
+  - name: smartbugs_wild
+    uid_prefix: sbw
+    url: "https://codeload.github.com/smartbugs/smartbugs-wild/tar.gz/91ec17573d3e0f42cc7d4a6d2883b941901c26e5"
+    archive: smartbugs-wild-91ec175.tar.gz
+    sha256: 4bcd16806c2c80850235742ab0ccf46646dd2de5f1319c9f9683bc5e2f7fe607   # 284.094.970 byte, tải 02/12/2026
+    root: smartbugs-wild-91ec17573d3e0f42cc7d4a6d2883b941901c26e5/contracts
+    layout: flat_files
+    keep: [".sol"]
+    license: "Apache-2.0"           # giấy phép của repo; mã hợp đồng gốc lấy từ Etherscan, xem cột spdx
+    homepage: https://github.com/smartbugs/smartbugs-wild

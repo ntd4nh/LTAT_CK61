@@ -34,14 +34,14 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | P-05* | 1 | ✅ Xong | [P-03](bao-cao-viec/P-03.md) |
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
-| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | 🟩 Sẵn sàng | — |
+| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | ✅ Xong | [D-01](bao-cao-viec/D-01.md) |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
-| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ⬜ Chưa sẵn sàng | — |
+| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | 🟩 Sẵn sàng | — |
 | E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | ⬜ Chưa sẵn sàng | — |
 | G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ⬜ Chưa sẵn sàng | — |
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ⬜ Chưa sẵn sàng | — |
@@ -108,3 +108,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 14 | P-01 | 🟦 → ✅ Xong | A – Nhi | — | Đối chiếu đủ 3 đặc tả; 38/38 cụm trích TL khớp PDF; đọc lại mã BSP_SC, sửa NTC-07 (tác giả có xáo dữ liệu); chốt nhánh rubric "không có mã" kèm căn cứ (mục 8 của sổ). Nhờ C sửa 2 chỗ trong P-04 (sổ mục 7.3). Mở khóa R-04 (A – Nhi) |
 | 15 | S-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/S-01-sample-schema` | Bắt đầu schema `sample-v1` và validator |
 | 16 | S-01 | 🟦 → ✅ Xong | A – Nhi | — | Schema `sample-v1` + validator; 4 mẫu hợp lệ, 11 mẫu sai báo đúng trường; ánh xạ `stmt_src` vào nút P-03 kiểm tra trên AST thật; 213 test qua, kể cả bản clone mới. Chưa mở trọn việc nào (D-05 chờ D-04, G-02; G-04 chờ G-03, D-05, S-02) |
+| 17 | D-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-01-collect-manifest` | Bắt đầu thu thập corpus |
+| 18 | D-01 | 🟦 → ✅ Xong | A – Nhi | — | 2 nguồn ghim sha256 (`sbp_dataset`, SmartBugs-wild); manifest 111.047 tệp `.sol`, 0 thiếu sha256/nguồn, chạy lại ra đúng từng byte; khảo sát đạt mọi ngưỡng P-02 (≈2.800 hàm stripped, ≈1.400 hợp đồng) → đi tiếp. Mở khóa D-02 (A – Nhi) |
