@@ -1,0 +1,386 @@
+{
+  "schema_version": "sbp-fixture-expected-v1",
+  "spec": "docs/specs/sbp-label-spec.md",
+  "conventions": {
+    "line": "Số dòng tính từ 1 trong tệp .sol. Nguồn sự thật khi chạy là byte span 'src' của solc; dòng chỉ dùng cho fixture viết tay.",
+    "outcome": "stripped | neutral | excluded | not_sample (xem mục 6–8 của đặc tả)",
+    "positives": "Câu lệnh mang nhãn 1 trong biến thể đã gỡ SBP. Mọi câu lệnh khác của hàm mang nhãn 0 (default_label).",
+    "node_part": "statement: cả câu lệnh; if-header / while-header / for-header / try-header: chỉ phần đầu của nút điều khiển (theo P-03).",
+    "zero_checks": "Câu lệnh dễ gán nhầm nhưng phải mang nhãn 0; dùng làm test âm cho D-05.",
+    "strip": "R1a: xóa lời gọi modifier 'remove' trên dòng 'line'. R1b: xóa cả câu lệnh từ start_line đến end_line.",
+    "guards": "Kết quả mong đợi của D-03 cho từng modifier hoặc khóa nội tuyến có trong tệp."
+  },
+  "fixtures": [
+    {
+      "file": "f01_r1a_oz_status.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "flag-uint", "positive", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "Vault", "name": "nonReentrant", "line": 25, "accepted": true, "pattern": "flag", "lock_var": "_status"}
+      ],
+      "functions": [
+        {"contract": "Vault", "function": "constructor", "line": 21, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Vault", "function": "deposit", "line": 32, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract",
+         "zero_checks": [{"line": 33, "text": "require(token.transferFrom(", "why": "hàm neutral: lời gọi ra ngoài vẫn nhãn 0"}]},
+        {"contract": "Vault", "function": "withdraw", "line": 37, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 37}],
+         "strip": [{"line": 37, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 39, "end_line": 39, "node_part": "statement", "text": "token.transfer(msg.sender, amount);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 38, "text": "require(balances[msg.sender] >= amount", "why": "không có lời gọi ra ngoài"},
+                         {"line": 40, "text": "balances[msg.sender] -= amount;", "why": "ghi trạng thái, không phải lời gọi"}]}
+      ]
+    },
+    {
+      "file": "f02_r1a_bool_custom_name.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "flag-bool", "custom-modifier-name", "positive", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "RewardPool", "name": "noReentrancy", "line": 23, "accepted": true, "pattern": "flag", "lock_var": "locked"}
+      ],
+      "functions": [
+        {"contract": "RewardPool", "function": "constructor", "line": 19, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "RewardPool", "function": "claim", "line": 30, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "noReentrancy", "line": 30}],
+         "strip": [{"line": 30, "remove": "noReentrancy"}],
+         "positives": [{"start_line": 32, "end_line": 32, "node_part": "statement", "text": "rewardToken.transfer(msg.sender, amount);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 33, "text": "owed[msg.sender] = 0;", "why": "ghi trạng thái sau lời gọi vẫn nhãn 0 theo L1"}]},
+        {"contract": "RewardPool", "function": "poke", "line": 36, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"}
+      ]
+    },
+    {
+      "file": "f03_r1a_name_without_lock.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a-reject", "name-without-lock", "lock-not-released", "neutral-no-sbp"],
+      "guards": [
+        {"kind": "modifier", "contract": "FakeGuard", "name": "nonReentrant", "line": 23, "accepted": false, "reject_reason": "no_lock_pattern"},
+        {"kind": "modifier", "contract": "FakeGuard", "name": "oneShot", "line": 28, "accepted": false, "reject_reason": "lock_not_released"}
+      ],
+      "functions": [
+        {"contract": "FakeGuard", "function": "constructor", "line": 18, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "FakeGuard", "function": "payout", "line": 34, "outcome": "neutral", "neutral_source": "contract_without_sbp",
+         "zero_checks": [{"line": 35, "text": "token.transfer(to, amount);", "why": "modifier tên nonReentrant nhưng không khóa: không phải SBP"}]},
+        {"contract": "FakeGuard", "function": "claimOnce", "line": 38, "outcome": "neutral", "neutral_source": "contract_without_sbp",
+         "zero_checks": [{"line": 39, "text": "token.transfer(msg.sender, 1);", "why": "khóa không được mở: không phải SBP"}]}
+      ]
+    },
+    {
+      "file": "f04_r1a_helper_functions.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "helper-call", "positive", "two-positives", "sbp-helper-excluded"],
+      "guards": [
+        {"kind": "modifier", "contract": "Swapper", "name": "nonReentrant", "line": 28, "accepted": true, "pattern": "flag-via-helpers", "lock_var": "_status",
+         "helpers": ["_nonReentrantBefore", "_nonReentrantAfter"]}
+      ],
+      "functions": [
+        {"contract": "Swapper", "function": "constructor", "line": 23, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Swapper", "function": "_nonReentrantBefore", "line": 34, "outcome": "excluded", "excluded_reason": "sbp_helper"},
+        {"contract": "Swapper", "function": "_nonReentrantAfter", "line": 39, "outcome": "excluded", "excluded_reason": "sbp_helper"},
+        {"contract": "Swapper", "function": "swap", "line": 43, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 43}],
+         "strip": [{"line": 43, "remove": "nonReentrant"}],
+         "positives": [
+           {"start_line": 45, "end_line": 45, "node_part": "statement", "text": "tokenIn.transferFrom(msg.sender, address(this), amountIn);", "call_kind": "external-call"},
+           {"start_line": 46, "end_line": 46, "node_part": "statement", "text": "tokenOut.transfer(to, amountOut);", "call_kind": "external-call"}
+         ],
+         "zero_checks": [{"line": 44, "text": "uint256 amountOut = amountIn * rate / 1000;", "why": "không có lời gọi ra ngoài"}]}
+      ]
+    },
+    {
+      "file": "f05_r1a_counter_guard.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "counter", "positive", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "ShareVault", "name": "nonReentrant", "line": 23, "accepted": true, "pattern": "counter", "lock_var": "_guardCounter"}
+      ],
+      "functions": [
+        {"contract": "ShareVault", "function": "constructor", "line": 19, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "ShareVault", "function": "previewRedeem", "line": 30, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"},
+        {"contract": "ShareVault", "function": "redeem", "line": 34, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 34}],
+         "strip": [{"line": 34, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 36, "end_line": 36, "node_part": "statement", "text": "asset.transfer(msg.sender, amount * pricePerShare);", "call_kind": "external-call"}]}
+      ]
+    },
+    {
+      "file": "f06_r1a_inherited_guard.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "inherited-modifier", "view-call-zero", "positive", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "ReentrancyGuard", "name": "nonReentrant", "line": 22, "accepted": true, "pattern": "flag", "lock_var": "_locked"}
+      ],
+      "functions": [
+        {"contract": "Bank", "function": "constructor", "line": 35, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Bank", "function": "withdrawTo", "line": 39, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 39}],
+         "strip": [{"line": 39, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 41, "end_line": 41, "node_part": "statement", "text": "vault.pay(msg.sender, amount);", "call_kind": "external-call"}]},
+        {"contract": "Bank", "function": "sweep", "line": 45, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 45}],
+         "strip": [{"line": 45, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 47, "end_line": 47, "node_part": "statement", "text": "t.transfer(owner, bal);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 46, "text": "uint256 bal = t.balanceOf(address(this));", "why": "lời gọi hàm view: không tính là lời gọi ra ngoài theo L1"}]},
+        {"contract": "Bank", "function": "totalHeld", "line": 50, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"}
+      ]
+    },
+    {
+      "file": "f07_r1b_inline_lock.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1b", "flag-bool", "positive", "neutral-unguarded"],
+      "guards": [
+        {"kind": "inline", "contract": "Pool", "function": "exit", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "locked"}
+      ],
+      "functions": [
+        {"contract": "Pool", "function": "constructor", "line": 18, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Pool", "function": "join", "line": 22, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract",
+         "zero_checks": [{"line": 23, "text": "require(token.transferFrom(", "why": "hàm neutral"}]},
+        {"contract": "Pool", "function": "exit", "line": 27, "outcome": "stripped", "variant": "strip-R1b",
+         "sbp": [{"type": "R1b", "name": "locked", "line": 28}],
+         "strip": [
+           {"start_line": 28, "end_line": 28, "remove": "statement", "text": "require(!locked, \"locked\");"},
+           {"start_line": 29, "end_line": 29, "remove": "statement", "text": "locked = true;"},
+           {"start_line": 33, "end_line": 33, "remove": "statement", "text": "locked = false;"}
+         ],
+         "positives": [{"start_line": 31, "end_line": 31, "node_part": "statement", "text": "token.transfer(msg.sender, amount);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 30, "text": "require(shares[msg.sender] >= amount", "why": "không có lời gọi ra ngoài"}]}
+      ]
+    },
+    {
+      "file": "f08_r1b_if_revert_lock.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1b", "flag-uint", "if-revert-check", "R1b-reject-no-check", "view-call-zero", "two-positives"],
+      "guards": [
+        {"kind": "inline", "contract": "FlashLender", "function": "flashLoan", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "mutex"},
+        {"kind": "inline", "contract": "FlashLender", "function": "batchPay", "line": 40, "accepted": false, "reject_reason": "no_lock_check"}
+      ],
+      "functions": [
+        {"contract": "FlashLender", "function": "constructor", "line": 23, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "FlashLender", "function": "flashLoan", "line": 27, "outcome": "stripped", "variant": "strip-R1b",
+         "sbp": [{"type": "R1b", "name": "mutex", "line": 28}],
+         "strip": [
+           {"start_line": 28, "end_line": 30, "remove": "statement", "text": "if (mutex == 1) {"},
+           {"start_line": 31, "end_line": 31, "remove": "statement", "text": "mutex = 1;"},
+           {"start_line": 36, "end_line": 36, "remove": "statement", "text": "mutex = 0;"}
+         ],
+         "positives": [
+           {"start_line": 33, "end_line": 33, "node_part": "statement", "text": "token.transfer(address(borrower), amount);", "call_kind": "external-call"},
+           {"start_line": 34, "end_line": 34, "node_part": "statement", "text": "borrower.onLoan(amount);", "call_kind": "external-call"}
+         ],
+         "zero_checks": [
+           {"line": 32, "text": "uint256 before = token.balanceOf(address(this));", "why": "lời gọi view"},
+           {"line": 35, "text": "require(token.balanceOf(address(this)) >= before", "why": "lời gọi view trong require"}
+         ]},
+        {"contract": "FlashLender", "function": "batchPay", "line": 39, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract",
+         "zero_checks": [{"line": 41, "text": "token.transfer(to, amount);", "why": "chỉ đặt/mở khóa, không kiểm tra: không phải R1b"}]}
+      ]
+    },
+    {
+      "file": "f09_edge_call_in_if_condition.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "call-in-if-condition", "call-in-while-condition"],
+      "guards": [
+        {"kind": "modifier", "contract": "Releaser", "name": "nonReentrant", "line": 28, "accepted": true, "pattern": "flag", "lock_var": "locked"}
+      ],
+      "functions": [
+        {"contract": "Releaser", "function": "constructor", "line": 24, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Releaser", "function": "release", "line": 35, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 35}],
+         "strip": [{"line": 35, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 36, "end_line": 36, "node_part": "if-header", "text": "token.transfer(to, amount)", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 37, "text": "released += amount;", "why": "thân if là nút riêng"},
+                         {"line": 39, "text": "failed += 1;", "why": "thân else là nút riêng"}]},
+        {"contract": "Releaser", "function": "drain", "line": 43, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 43}],
+         "strip": [{"line": 43, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 44, "end_line": 44, "node_part": "while-header", "text": "queue.pop()", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 45, "text": "popped += 1;", "why": "thân while là nút riêng"}]}
+      ]
+    },
+    {
+      "file": "f10_edge_call_in_require_return.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "call-in-require", "call-in-return"],
+      "guards": [
+        {"kind": "modifier", "contract": "Relay", "name": "nonReentrant", "line": 25, "accepted": true, "pattern": "flag", "lock_var": "_status"}
+      ],
+      "functions": [
+        {"contract": "Relay", "function": "constructor", "line": 21, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Relay", "function": "pull", "line": 32, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 32}],
+         "strip": [{"line": 32, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 33, "end_line": 33, "node_part": "statement", "text": "require(token.transferFrom(from, address(this), amount), \"pull failed\");", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 34, "text": "pulled[from] += amount;", "why": "không có lời gọi ra ngoài"}]},
+        {"contract": "Relay", "function": "push", "line": 37, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 37}],
+         "strip": [{"line": 37, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 39, "end_line": 39, "node_part": "statement", "text": "return token.transfer(to, amount);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 38, "text": "pushed[to] += amount;", "why": "không có lời gọi ra ngoài"}]}
+      ]
+    },
+    {
+      "file": "f11_edge_multiline_unicode.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "multiline-statement", "unicode-comment", "two-positives"],
+      "guards": [
+        {"kind": "modifier", "contract": "Distributor", "name": "nonReentrant", "line": 21, "accepted": true, "pattern": "flag", "lock_var": "locked"}
+      ],
+      "functions": [
+        {"contract": "Distributor", "function": "constructor", "line": 17, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Distributor", "function": "distribute", "line": 28, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 28}],
+         "strip": [{"line": 28, "remove": "nonReentrant"}],
+         "positives": [
+           {"start_line": 31, "end_line": 34, "node_part": "statement", "text": "bool ok = token.transfer(", "call_kind": "external-call"},
+           {"start_line": 37, "end_line": 41, "node_part": "statement", "text": "token.transferFrom(", "call_kind": "external-call"}
+         ],
+         "zero_checks": [{"line": 30, "text": "uint256 half = amount / 2;", "why": "đứng ngay sau dòng chú thích có chữ Unicode"},
+                         {"line": 35, "text": "require(ok, \"a failed\");", "why": "không có lời gọi ra ngoài"}]}
+      ]
+    },
+    {
+      "file": "f12_neutral_no_sbp.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["neutral-no-sbp"],
+      "guards": [],
+      "functions": [
+        {"contract": "Escrow", "function": "constructor", "line": 16, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Escrow", "function": "credit", "line": 20, "outcome": "neutral", "neutral_source": "contract_without_sbp"},
+        {"contract": "Escrow", "function": "release", "line": 24, "outcome": "neutral", "neutral_source": "contract_without_sbp",
+         "zero_checks": [{"line": 26, "text": "token.transfer(to, amount);", "why": "neutral không có nghĩa là an toàn, nhưng nhãn vẫn là 0"}]}
+      ]
+    },
+    {
+      "file": "f13_edge_excluded_cases.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "no-external-call", "internal-helper-call", "this-call-zero", "multiple-sbp", "constructor-call"],
+      "guards": [
+        {"kind": "modifier", "contract": "Edge", "name": "nonReentrant", "line": 30, "accepted": true, "pattern": "flag", "lock_var": "locked"},
+        {"kind": "inline", "contract": "Edge", "function": "guardedTwice", "line": 60, "accepted": true, "pattern": "flag", "lock_var": "innerLock"}
+      ],
+      "functions": [
+        {"contract": "Edge", "function": "constructor", "line": 25, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Edge", "function": "setFee", "line": 37, "outcome": "excluded", "excluded_reason": "no_external_call",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 37}]},
+        {"contract": "Edge", "function": "_pay", "line": 41, "outcome": "excluded", "excluded_reason": "reachable_from_guarded"},
+        {"contract": "Edge", "function": "claim", "line": 45, "outcome": "excluded", "excluded_reason": "no_external_call",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 45}]},
+        {"contract": "Edge", "function": "touch", "line": 50, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"},
+        {"contract": "Edge", "function": "refresh", "line": 54, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 54}],
+         "strip": [{"line": 54, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 56, "end_line": 56, "node_part": "statement", "text": "token.transfer(msg.sender, amount);", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 55, "text": "this.touch();", "why": "lời gọi tới chính hợp đồng qua this"}]},
+        {"contract": "Edge", "function": "guardedTwice", "line": 59, "outcome": "excluded", "excluded_reason": "multiple_sbp_kinds",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 59}, {"type": "R1b", "name": "innerLock", "line": 60}]}
+      ]
+    },
+    {
+      "file": "f14_edge_loop_multi_calls.sol",
+      "compile_versions": ["0.4.24", "0.8.19"],
+      "covers": ["R1a", "flag-literal", "call-in-loop-body", "two-calls-one-statement", "view-call-zero"],
+      "guards": [
+        {"kind": "modifier", "contract": "Airdropper", "name": "nonReentrant", "line": 30, "accepted": true, "pattern": "flag", "lock_var": "_status"}
+      ],
+      "functions": [
+        {"contract": "Airdropper", "function": "constructor", "line": 24, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Airdropper", "function": "airdrop", "line": 37, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 37}],
+         "strip": [{"line": 37, "remove": "nonReentrant"}],
+         "positives": [
+           {"start_line": 39, "end_line": 39, "node_part": "statement", "text": "token.transfer(recipients[i], amount);", "call_kind": "external-call"},
+           {"start_line": 41, "end_line": 41, "node_part": "statement", "text": "require(token.transfer(owner, fee) && rewardToken.transfer(owner, fee), \"fee\");", "call_kind": "external-call", "call_count": 2}
+         ],
+         "zero_checks": [{"line": 38, "text": "for (uint256 i = 0; i < recipients.length; i++) {", "why": "phần đầu for không có lời gọi"},
+                         {"line": 42, "text": "emit Airdropped(recipients.length, token.balanceOf(address(this)));", "why": "lời gọi view trong emit"}]}
+      ]
+    },
+    {
+      "file": "f15_v06_eth_calls.sol",
+      "compile_versions": ["0.6.12", "0.8.19"],
+      "version_note": "Không biên dịch được với 0.4.x: call{value: ...} có từ 0.6.2, payable(...) có từ 0.6.0, receive() có từ 0.6.0.",
+      "covers": ["R1a", "low-level-call-value", "low-level-call", "transfer", "send", "delegatecall", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "EtherBank", "name": "nonReentrant", "line": 13, "accepted": true, "pattern": "flag", "lock_var": "locked"}
+      ],
+      "functions": [
+        {"contract": "EtherBank", "function": "receive", "line": 20, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"},
+        {"contract": "EtherBank", "function": "withdrawCall", "line": 24, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 24}],
+         "strip": [{"line": 24, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 26, "end_line": 26, "node_part": "statement", "text": "(bool ok, ) = msg.sender.call{value: amount}(\"\");", "call_kind": "low-level-call-value"}],
+         "zero_checks": [{"line": 27, "text": "require(ok, \"call failed\");", "why": "chỉ kiểm tra kết quả"}]},
+        {"contract": "EtherBank", "function": "withdrawTransfer", "line": 31, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 31}],
+         "strip": [{"line": 31, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 33, "end_line": 33, "node_part": "statement", "text": "payable(msg.sender).transfer(amount);", "call_kind": "transfer"}]},
+        {"contract": "EtherBank", "function": "withdrawSend", "line": 36, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 36}],
+         "strip": [{"line": 36, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 38, "end_line": 38, "node_part": "statement", "text": "bool sent = payable(msg.sender).send(amount);", "call_kind": "send"}]},
+        {"contract": "EtherBank", "function": "execute", "line": 42, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 42}],
+         "strip": [{"line": 42, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 43, "end_line": 43, "node_part": "statement", "text": "(bool ok, ) = target.call(data);", "call_kind": "low-level-call"}]},
+        {"contract": "EtherBank", "function": "delegate", "line": 47, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 47}],
+         "strip": [{"line": 47, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 48, "end_line": 48, "node_part": "statement", "text": "(bool ok, ) = impl.delegatecall(data);", "call_kind": "delegatecall"}]}
+      ]
+    },
+    {
+      "file": "f16_v06_wrappers_try.sol",
+      "compile_versions": ["0.6.12", "0.8.19"],
+      "version_note": "Không biên dịch được với 0.4.x: try/catch và call{value: ...} có từ 0.6.",
+      "covers": ["R1a", "wrapper-sendValue", "wrapper-safeTransfer", "call-in-try-header", "library-excluded"],
+      "guards": [
+        {"kind": "modifier", "contract": "Treasury", "name": "nonReentrant", "line": 44, "accepted": true, "pattern": "flag", "lock_var": "_status"}
+      ],
+      "functions": [
+        {"contract": "Address", "function": "sendValue", "line": 16, "outcome": "not_sample", "reason": "in_library"},
+        {"contract": "SafeERC20", "function": "safeTransfer", "line": 24, "outcome": "not_sample", "reason": "in_library"},
+        {"contract": "Treasury", "function": "constructor", "line": 40, "outcome": "not_sample", "reason": "constructor"},
+        {"contract": "Treasury", "function": "payEth", "line": 51, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 51}],
+         "strip": [{"line": 51, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 52, "end_line": 52, "node_part": "statement", "text": "to.sendValue(amount);", "call_kind": "wrapper", "wrapper": "Address.sendValue"}]},
+        {"contract": "Treasury", "function": "payToken", "line": 55, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 55}],
+         "strip": [{"line": 55, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 56, "end_line": 56, "node_part": "statement", "text": "token.safeTransfer(to, amount);", "call_kind": "wrapper", "wrapper": "SafeERC20.safeTransfer"}],
+         "zero_checks": [{"line": 57, "text": "paid += amount;", "why": "không có lời gọi ra ngoài"}]},
+        {"contract": "Treasury", "function": "tryPay", "line": 60, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 60}],
+         "strip": [{"line": 60, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 61, "end_line": 61, "node_part": "try-header", "text": "token.transfer(to, amount)", "call_kind": "external-call"}],
+         "zero_checks": [{"line": 62, "text": "if (ok) {", "why": "phần đầu if trong thân try"},
+                         {"line": 63, "text": "paid += amount;", "why": "thân try là nút riêng"},
+                         {"line": 66, "text": "failures += 1;", "why": "thân catch là nút riêng"}]}
+      ]
+    },
+    {
+      "file": "f17_v04_legacy_calls.sol",
+      "compile_versions": ["0.4.24", "0.4.26"],
+      "version_note": "Chỉ biên dịch được với 0.4.x: .call.value(x)() không tham số bị bỏ từ 0.5, msg.sender.send/transfer cần address payable từ 0.5.",
+      "covers": ["R1a", "flag-bool", "legacy-call-value", "send-in-if-condition", "transfer", "neutral-unguarded"],
+      "guards": [
+        {"kind": "modifier", "contract": "LegacyBank", "name": "nonReentrant", "line": 15, "accepted": true, "pattern": "flag", "lock_var": "reentrancyLock"}
+      ],
+      "functions": [
+        {"contract": "LegacyBank", "function": "deposit", "line": 22, "outcome": "neutral", "neutral_source": "unguarded_in_sbp_contract"},
+        {"contract": "LegacyBank", "function": "withdrawAll", "line": 26, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 26}],
+         "strip": [{"line": 26, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 28, "end_line": 28, "node_part": "statement", "text": "require(msg.sender.call.value(amount)());", "call_kind": "low-level-call-value"}],
+         "zero_checks": [{"line": 29, "text": "balances[msg.sender] = 0;", "why": "không có lời gọi ra ngoài"}]},
+        {"contract": "LegacyBank", "function": "withdrawSend", "line": 32, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 32}],
+         "strip": [{"line": 32, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 34, "end_line": 34, "node_part": "if-header", "text": "!msg.sender.send(amount)", "call_kind": "send"}],
+         "zero_checks": [{"line": 35, "text": "balances[msg.sender] += amount;", "why": "thân if là nút riêng"}]},
+        {"contract": "LegacyBank", "function": "withdrawTransfer", "line": 39, "outcome": "stripped", "variant": "strip-R1a",
+         "sbp": [{"type": "R1a", "name": "nonReentrant", "line": 39}],
+         "strip": [{"line": 39, "remove": "nonReentrant"}],
+         "positives": [{"start_line": 41, "end_line": 41, "node_part": "statement", "text": "msg.sender.transfer(amount);", "call_kind": "transfer"}]}
+      ]
+    }
+  ]
+}
