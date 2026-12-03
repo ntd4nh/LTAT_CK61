@@ -1,0 +1,1203 @@
+{
+ "slither_version": "0.11.6",
+ "checks": [
+  "reentrancy-eth",
+  "reentrancy-no-eth",
+  "reentrancy-benign",
+  "reentrancy-events"
+ ],
+ "results": {
+  "tests/fixtures/sbp/f01_r1a_oz_status.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "withdraw",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1231,
+       "length": 210,
+       "lines": [
+        37,
+        38,
+        39,
+        40,
+        41
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(msg.sender,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1360,
+       "length": 34,
+       "lines": [
+        39
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "balances[msg.sender] -= amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1404,
+       "length": 30,
+       "lines": [
+        40
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "balances"
+      }
+     }
+    ]
+   },
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "deposit",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1043,
+       "length": 182,
+       "lines": [
+        32,
+        33,
+        34,
+        35
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(msg.sender,address(this),amount),transferFrom failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1093,
+       "length": 85,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(msg.sender,address(this),amount),transferFrom failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1093,
+       "length": 85,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "balances[msg.sender] += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f01_r1a_oz_status.sol",
+       "start": 1188,
+       "length": 30,
+       "lines": [
+        34
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "balances"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f02_r1a_bool_custom_name.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "claim",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f02_r1a_bool_custom_name.sol",
+       "start": 980,
+       "length": 167,
+       "lines": [
+        30,
+        31,
+        32,
+        33,
+        34
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "rewardToken.transfer(msg.sender,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f02_r1a_bool_custom_name.sol",
+       "start": 1070,
+       "length": 40,
+       "lines": [
+        32
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "owed[msg.sender] = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f02_r1a_bool_custom_name.sol",
+       "start": 1120,
+       "length": 20,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "owed"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f03_r1a_name_without_lock.sol@0.8.34": [],
+  "tests/fixtures/sbp/f04_r1a_helper_functions.sol@0.8.34": [],
+  "tests/fixtures/sbp/f05_r1a_counter_guard.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "redeem",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f05_r1a_counter_guard.sol",
+       "start": 1123,
+       "length": 214,
+       "lines": [
+        34,
+        35,
+        36,
+        37,
+        38
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "asset.transfer(msg.sender,amount * pricePerShare)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f05_r1a_counter_guard.sol",
+       "start": 1242,
+       "length": 50,
+       "lines": [
+        36
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "shares[msg.sender] -= amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f05_r1a_counter_guard.sol",
+       "start": 1302,
+       "length": 28,
+       "lines": [
+        37
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "shares"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f06_r1a_inherited_guard.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "withdrawTo",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f06_r1a_inherited_guard.sol",
+       "start": 1161,
+       "length": 213,
+       "lines": [
+        39,
+        40,
+        41,
+        42,
+        43
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "vault.pay(msg.sender,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f06_r1a_inherited_guard.sol",
+       "start": 1300,
+       "length": 29,
+       "lines": [
+        41
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "credit[msg.sender] -= amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f06_r1a_inherited_guard.sol",
+       "start": 1339,
+       "length": 28,
+       "lines": [
+        42
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "credit"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f07_r1b_inline_lock.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "exit",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 951,
+       "length": 266,
+       "lines": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(msg.sender,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 1114,
+       "length": 34,
+       "lines": [
+        31
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "locked = false",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 1196,
+       "length": 14,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "locked"
+      }
+     },
+     {
+      "type": "node",
+      "name": "shares[msg.sender] -= amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 1158,
+       "length": 28,
+       "lines": [
+        32
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "shares"
+      }
+     }
+    ]
+   },
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "join",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 776,
+       "length": 169,
+       "lines": [
+        22,
+        23,
+        24,
+        25
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(msg.sender,address(this),amount),join failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 823,
+       "length": 77,
+       "lines": [
+        23
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(msg.sender,address(this),amount),join failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 823,
+       "length": 77,
+       "lines": [
+        23
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "shares[msg.sender] += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f07_r1b_inline_lock.sol",
+       "start": 910,
+       "length": 28,
+       "lines": [
+        24
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "shares"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "flashLoan",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 903,
+       "length": 385,
+       "lines": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(address(borrower),amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1115,
+       "length": 41,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "borrower.onLoan(amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1166,
+       "length": 23,
+       "lines": [
+        34
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "mutex = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1272,
+       "length": 9,
+       "lines": [
+        36
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "mutex"
+      }
+     }
+    ]
+   },
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "batchPay",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1294,
+       "length": 134,
+       "lines": [
+        39,
+        40,
+        41,
+        42,
+        43
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1376,
+       "length": 26,
+       "lines": [
+        41
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1376,
+       "length": 26,
+       "lines": [
+        41
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "mutex = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f08_r1b_if_revert_lock.sol",
+       "start": 1412,
+       "length": 9,
+       "lines": [
+        42
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "mutex"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "drain",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1162,
+       "length": 121,
+       "lines": [
+        43,
+        44,
+        45,
+        46,
+        47
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "queue.pop()",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1228,
+       "length": 11,
+       "lines": [
+        44
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "popped += 1",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1255,
+       "length": 11,
+       "lines": [
+        45
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "popped"
+      }
+     }
+    ]
+   },
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "release",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 958,
+       "length": 198,
+       "lines": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1037,
+       "length": 26,
+       "lines": [
+        36
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1037,
+       "length": 26,
+       "lines": [
+        36
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "released += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f09_edge_call_in_if_condition.sol",
+       "start": 1079,
+       "length": 18,
+       "lines": [
+        37
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "released"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f10_edge_call_in_require_return.sol@0.8.34": [
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "pull",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f10_edge_call_in_require_return.sol",
+       "start": 1016,
+       "length": 184,
+       "lines": [
+        32,
+        33,
+        34,
+        35
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(from,address(this),amount),pull failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f10_edge_call_in_require_return.sol",
+       "start": 1090,
+       "length": 71,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "require(bool,string)(token.transferFrom(from,address(this),amount),pull failed)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f10_edge_call_in_require_return.sol",
+       "start": 1090,
+       "length": 71,
+       "lines": [
+        33
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "pulled[from] += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f10_edge_call_in_require_return.sol",
+       "start": 1171,
+       "length": 22,
+       "lines": [
+        34
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "pulled"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f11_edge_multiline_unicode.sol@0.8.34": [],
+  "tests/fixtures/sbp/f12_neutral_no_sbp.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "release",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f12_neutral_no_sbp.sol",
+       "start": 710,
+       "length": 144,
+       "lines": [
+        24,
+        25,
+        26,
+        27,
+        28
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f12_neutral_no_sbp.sol",
+       "start": 795,
+       "length": 26,
+       "lines": [
+        26
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "deposits[to] = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f12_neutral_no_sbp.sol",
+       "start": 831,
+       "length": 16,
+       "lines": [
+        27
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "deposits"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f13_edge_excluded_cases.sol@0.8.34": [
+   {
+    "check": "reentrancy-no-eth",
+    "impact": "Medium",
+    "elements": [
+     {
+      "type": "function",
+      "name": "claim",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f13_edge_excluded_cases.sol",
+       "start": 1546,
+       "length": 118,
+       "lines": [
+        45,
+        46,
+        47,
+        48
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "_pay(msg.sender,owed[msg.sender])",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f13_edge_excluded_cases.sol",
+       "start": 1593,
+       "length": 34,
+       "lines": [
+        46
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f13_edge_excluded_cases.sol",
+       "start": 1507,
+       "length": 26,
+       "lines": [
+        42
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "owed[msg.sender] = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f13_edge_excluded_cases.sol",
+       "start": 1637,
+       "length": 20,
+       "lines": [
+        47
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "owed"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f14_edge_loop_multi_calls.sol@0.8.34": [],
+  "tests/fixtures/sbp/f15_v06_eth_calls.sol@0.8.34": [
+   {
+    "check": "reentrancy-eth",
+    "impact": "High",
+    "elements": [
+     {
+      "type": "function",
+      "name": "withdrawCall",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f15_v06_eth_calls.sol",
+       "start": 751,
+       "length": 266,
+       "lines": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "(ok,None) = msg.sender.call{value: amount}()",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f15_v06_eth_calls.sol",
+       "start": 886,
+       "length": 48,
+       "lines": [
+        26
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "balances[msg.sender] -= amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f15_v06_eth_calls.sol",
+       "start": 980,
+       "length": 30,
+       "lines": [
+        28
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "balances"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f16_v06_wrappers_try.sol@0.8.34": [
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "tryPay",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 1964,
+       "length": 255,
+       "lines": [
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "ok = token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 2040,
+       "length": 173,
+       "lines": [
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "ok = token.transfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 2040,
+       "length": 173,
+       "lines": [
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "failures += 1",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 2189,
+       "length": 13,
+       "lines": [
+        66
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "failures"
+      }
+     },
+     {
+      "type": "node",
+      "name": "paid += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 2129,
+       "length": 14,
+       "lines": [
+        63
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "paid"
+      }
+     }
+    ]
+   },
+   {
+    "check": "reentrancy-benign",
+    "impact": "Low",
+    "elements": [
+     {
+      "type": "function",
+      "name": "payToken",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 1819,
+       "length": 139,
+       "lines": [
+        55,
+        56,
+        57,
+        58
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "token.safeTransfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 1897,
+       "length": 30,
+       "lines": [
+        56
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "token.safeTransfer(to,amount)",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 1897,
+       "length": 30,
+       "lines": [
+        56
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls_sending_eth"
+      }
+     },
+     {
+      "type": "node",
+      "name": "paid += amount",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f16_v06_wrappers_try.sol",
+       "start": 1937,
+       "length": 14,
+       "lines": [
+        57
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "paid"
+      }
+     }
+    ]
+   }
+  ],
+  "tests/fixtures/sbp/f17_v04_legacy_calls.sol@0.4.26": [
+   {
+    "check": "reentrancy-eth",
+    "impact": "High",
+    "elements": [
+     {
+      "type": "function",
+      "name": "withdrawAll",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f17_v04_legacy_calls.sol",
+       "start": 962,
+       "length": 181,
+       "lines": [
+        26,
+        27,
+        28,
+        29,
+        30
+       ]
+      },
+      "additional_fields": {}
+     },
+     {
+      "type": "node",
+      "name": "require(bool)(msg.sender.call.value(amount)())",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f17_v04_legacy_calls.sol",
+       "start": 1062,
+       "length": 40,
+       "lines": [
+        28
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "external_calls"
+      }
+     },
+     {
+      "type": "node",
+      "name": "balances[msg.sender] = 0",
+      "source_mapping": {
+       "filename_relative": "tests/fixtures/sbp/f17_v04_legacy_calls.sol",
+       "start": 1112,
+       "length": 24,
+       "lines": [
+        29
+       ]
+      },
+      "additional_fields": {
+       "underlying_type": "variables_written",
+       "variable_name": "balances"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
