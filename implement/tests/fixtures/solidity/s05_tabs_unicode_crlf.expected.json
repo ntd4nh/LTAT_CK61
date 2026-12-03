@@ -1,0 +1,76 @@
+{
+  "file": "s05_tabs_unicode_crlf.sol",
+  "note": "Cột đếm theo ký tự Unicode, tab là 1 ký tự; tính bằng thao tác chuỗi trên văn bản đã giải mã (không dùng byte offset).",
+  "solc": [
+    "0.4.24",
+    "0.4.26",
+    "0.5.17",
+    "0.6.12",
+    "0.7.6",
+    "0.8.34"
+  ],
+  "contract": "S05",
+  "function": "add",
+  "nodes": [
+    {
+      "kind": "ExpressionStatement",
+      "text": "total += x",
+      "span": {
+        "start_line": 10,
+        "start_col": 29,
+        "end_line": 10,
+        "end_col": 38
+      }
+    },
+    {
+      "kind": "VariableDeclarationStatement",
+      "text": "uint256 y = /* giá trị 🙂 */ x * 2",
+      "span": {
+        "start_line": 11,
+        "start_col": 3,
+        "end_line": 11,
+        "end_col": 35
+      }
+    },
+    {
+      "kind": "IfStatement",
+      "text": "y > 10",
+      "span": {
+        "start_line": 12,
+        "start_col": 7,
+        "end_line": 12,
+        "end_col": 12
+      }
+    },
+    {
+      "kind": "ExpressionStatement",
+      "text": "paid[msg.sender] = y",
+      "span": {
+        "start_line": 12,
+        "start_col": 38,
+        "end_line": 12,
+        "end_col": 57
+      }
+    },
+    {
+      "kind": "ExpressionStatement",
+      "text": "paid[msg.sender] =\r\n\t\t\tpaid[msg.sender] + /* ✓ */ 1",
+      "span": {
+        "start_line": 13,
+        "start_col": 3,
+        "end_line": 14,
+        "end_col": 31
+      }
+    },
+    {
+      "kind": "Return",
+      "text": "return total",
+      "span": {
+        "start_line": 15,
+        "start_col": 3,
+        "end_line": 15,
+        "end_col": 14
+      }
+    }
+  ]
+}

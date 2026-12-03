@@ -31,7 +31,7 @@ Nhãn nguồn:
   - `too_many_nodes`: hàm có hơn 500 nút câu lệnh [ĐX].
 - **Modifier không có đồ thị riêng và không được chèn vào đồ thị của hàm** [ĐX, theo mục A.9 của kế hoạch]. Nút ENTRY không mang tên modifier. Mã và mẫu dữ liệu của tác giả có nút ảo `v_modifier` và chèn thân modifier quanh thân hàm [NTC]; cách đó để dành cho phần mở rộng X-07.
 - **Không phân tích liên thủ tục:** lời gọi hàm nội bộ không sinh cạnh sang hàm khác.
-- **Khoảng phiên bản solc:** đặc tả được kiểm tra trên 0.4.26 và 0.8.34. G-01 và D-02 sẽ chốt khoảng hỗ trợ chính thức; mục 5.3 ghi các khác biệt giữa phiên bản cần chuẩn hóa.
+- **Khoảng phiên bản solc:** đặc tả được kiểm tra trên 0.4.26 và 0.8.34. G-01 đã kiểm tra lớp nạp AST, chuẩn hóa và ánh xạ vị trí trên một bản cho mỗi phiên bản nhỏ: 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34 (mục 5.3). D-02 chốt phiên bản dùng để biên dịch từng tệp; mục 5.3 ghi các khác biệt giữa phiên bản cần chuẩn hóa.
 
 ---
 
@@ -224,6 +224,12 @@ Mục đích: mô hình học cấu trúc và ý nghĩa, không học thuộc t�
 | Lời gọi sự kiện không có `emit` (0.4.x) | Nút `kind = EmitStatement`, gốc cây là `EmitStatement` |
 | `now` (≤ 0.6) | Cây của `block.timestamp`: `MemberAccess timestamp → Identifier block` |
 | `throw` (0.4.x) | Giữ `Throw`; cạnh `revert` giống `revert()` |
+| `x.call.value(v).gas(g)(…)`, `c.f.value(v)(…)` (≤ 0.6; chốt ở G-01) | Một nút `FunctionCallOptions` gom mọi tùy chọn theo thứ tự trong mã, giống `x.call{value: v, gas: g}(…)`, `c.f{value: v}(…)` |
+| `sha3(…)`, `suicide(…)` (0.4.x; chốt ở G-01) [ĐX] | `keccak256(…)`, `selfdestruct(…)` |
+| `block.blockhash(n)`, `msg.gas` (0.4.x; chốt ở G-01) [ĐX] | `blockhash(n)`, `gasleft()` (cùng hình dạng cây) |
+| `FunctionDefinition` 0.4.x không có `kind` (chốt ở G-01) | Thêm `kind`: `constructor` (kể cả hàm dựng trùng tên hợp đồng), `fallback`, `function` |
+
+Cài đặt: `sbpvd.solidity.ast_loader.SolidityAst` chuẩn hóa ngay khi nạp (tắt bằng `normalize=False`). `src` của mọi câu lệnh giữ nguyên sau chuẩn hóa, nên nhãn ghép theo `stmt_src` vẫn đúng. Nút tạo mới có id mới và khóa `_normalized` ghi lý do. Test: `tests/test_ast_srcmap.py` so hình dạng AST của cặp tệp cú pháp cũ/mới trong `tests/fixtures/solidity/` trên mọi cặp phiên bản.
 
 ---
 
@@ -284,6 +290,7 @@ Schema: [`schemas/graph.schema.json`](../../schemas/graph.schema.json). Validato
 ## 7. Vị trí và span hiển thị
 
 - `src` của solc là `start:length:file`, tính theo **byte UTF-8**. `src` của câu lệnh **không gồm dấu `;`**, riêng `DoWhileStatement` gồm cả `;` (đã kiểm tra trên 0.4.26 và 0.8.34).
+- Cài đặt (G-01): `sbpvd.solidity.srcmap` (`SourceText.span`, `.text`, `.lines`). Phải đưa vào **đúng các byte** đã đưa cho solc (đọc tệp ở chế độ nhị phân, không đổi xuống dòng); `src` cắt giữa một ký tự UTF-8 hoặc vượt độ dài tệp thì báo lỗi `SrcError`.
 - **`span`:**
   - `start_line`/`end_line` đánh số từ 1, tính bằng số ký tự xuống dòng `\n` đứng trước byte đầu/byte cuối của `src`; CRLF vẫn đúng vì `\n` nằm cuối;
   - `start_col`/`end_col` đánh số từ 1, đếm theo **ký tự Unicode** (không phải byte) trên dòng đó; `end_col` là cột của ký tự cuối (tính cả nó).

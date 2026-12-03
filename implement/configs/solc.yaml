@@ -1,9 +1,11 @@
 # Phiên bản solc dùng để kiểm tra môi trường (việc P-05).
 # Khoảng phiên bản hỗ trợ chính thức của dự án do G-01 và D-02 chốt sau.
+# G-01: lớp nạp AST và chuẩn hóa phiên bản đã kiểm tra trên một bản cho mỗi phiên bản nhỏ từ 0.4 tới 0.8.
 # Mỗi mục: phiên bản solc, tệp mẫu trong tests/fixtures/env/, tên hợp đồng mong đợi.
 # `env_check --install` cài mọi phiên bản ở đây, nên danh sách phải phủ mọi phiên bản mà test dùng:
-#   0.4.26, 0.8.34: env, đồ thị (P-03), SBP (P-02)
-#   0.4.24: SBP f17 (P-02);  0.6.12: SBP f15, f16 (P-02)
+#   0.4.26, 0.8.34: env, đồ thị (P-03), SBP (P-02), AST (G-01)
+#   0.4.24: SBP f17 (P-02);  0.6.12: SBP f15, f16 (P-02), AST (G-01)
+#   0.5.17, 0.7.6: AST và chuẩn hóa phiên bản (G-01)
 env_check:
   - version: "0.4.26"
     fixture: hello_v04.sol
@@ -17,3 +19,9 @@ env_check:
   - version: "0.6.12"
     fixture: hello_v06.sol
     contract: HelloV06
+  - version: "0.5.17"
+    fixture: hello_v05.sol
+    contract: HelloV05
+  - version: "0.7.6"
+    fixture: hello_v07.sol
+    contract: HelloV07

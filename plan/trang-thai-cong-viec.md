@@ -37,7 +37,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | ✅ Xong | [D-01](bao-cao-viec/D-01.md) |
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
-| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
+| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟦 Đang làm | — |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
@@ -112,3 +112,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 18 | D-01 | 🟦 → ✅ Xong | A – Nhi | — | 2 nguồn ghim sha256 (`sbp_dataset`, SmartBugs-wild); manifest 111.047 tệp `.sol`, 0 thiếu sha256/nguồn, chạy lại ra đúng từng byte; khảo sát đạt mọi ngưỡng P-02 (≈2.800 hàm stripped, ≈1.400 hợp đồng) → đi tiếp. Mở khóa D-02 (A – Nhi) |
 | 19 | S-02 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/S-02-graph-schema` | Bắt đầu schema `graph-v1`, validator và bộ sinh đồ thị giả |
 | 20 | S-02 | 🟦 → ✅ Xong | B – Trường | — | Schema `graph-v1` + validator (bắt cả bất biến CFG mục 3.2); 200 đồ thị giả qua validator, 6,25% nhãn 1; 4 đồ thị viết tay khớp AST thật (g08 ở 0.4.26); 305 test qua, kể cả bản clone mới; mock cùng sha256 trên Python 3.11 và 3.13. Mở khóa G-05 (C – Danh) |
+| 21 | G-01 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/G-01-ast-srcmap` | Bắt đầu lớp nạp AST, chuẩn hóa phiên bản, ánh xạ byte → dòng–cột |

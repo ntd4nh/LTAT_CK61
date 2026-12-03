@@ -65,7 +65,7 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | `python -m sbpvd.env_check [--install] [--inventory]` | Kiểm tra môi trường; `--install` tự tải solc còn thiếu; `--inventory` in một dòng cấu hình máy để dán vào [docs/compute-inventory.md](docs/compute-inventory.md) |
 | `python -m pytest` | Chạy toàn bộ test |
 
-Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.26 và 0.8.34). Khoảng phiên bản hỗ trợ chính thức do G-01 và D-02 chốt sau.
+Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản; D-02 chốt phiên bản dùng để biên dịch từng tệp.
 
 ## Cấu trúc thư mục
 
