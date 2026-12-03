@@ -64,8 +64,10 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | --- | --- |
 | `python -m sbpvd.env_check [--install] [--inventory]` | Kiểm tra môi trường; `--install` tự tải solc còn thiếu; `--inventory` in một dòng cấu hình máy để dán vào [docs/compute-inventory.md](docs/compute-inventory.md) |
 | `python -m pytest` | Chạy toàn bộ test |
+| `python -m sbpvd.solidity.compile batch --install` | Biên dịch cả corpus theo `data/manifest.csv` (D-02): cache ở `data/compiled/`, trạng thái từng tệp ở `data/compiled/status.csv`, thống kê ở [docs/reports/compile-stats.md](docs/reports/compile-stats.md). Chạy lại thì lấy từ cache |
+| `python -m sbpvd.solidity.compile file <tệp.sol>` | Biên dịch một tệp (tự chọn solc theo `pragma`) và in kết quả |
 
-Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản; D-02 chốt phiên bản dùng để biên dịch từng tệp.
+Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản. Bộ biên dịch D-02 được chọn mọi bản từ 0.4.24 đến 0.8.34 (mục `compile` cùng tệp) theo `pragma` của từng tệp; `batch --install` tự tải các bản cần dùng.
 
 ## Cấu trúc thư mục
 

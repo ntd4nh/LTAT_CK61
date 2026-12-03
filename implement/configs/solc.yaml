@@ -25,3 +25,26 @@ env_check:
   - version: "0.7.6"
     fixture: hello_v07.sol
     contract: HelloV07
+
+# Bộ biên dịch hàng loạt và compile_file() (việc D-02).
+# versions: mọi phiên bản được phép chọn theo pragma. Khoảng 0.4.24 … 0.8.34 theo đề xuất ở kế hoạch (mục về
+#   phạm vi phiên bản) và khoảng mà G-01 đã kiểm tra. Bản cũ hơn 0.4.24 bị loại (lỗi `unsupported_version`):
+#   AST compact của chúng chưa được G-01 kiểm tra, và solc 0.4.11 bị crash trên Windows khi thử ở D-02.
+#   Bản mới hơn 0.8.34 chưa dùng: 0.8.34 là bản 0.8 mà cả nhóm đã kiểm tra.
+# max_attempts: số phiên bản thử tối đa cho một đơn vị (thứ tự thử: xem sbpvd/solidity/compile.py).
+# timeout_seconds: thời gian tối đa cho một lần gọi solc.
+compile:
+  max_attempts: 4
+  timeout_seconds: 120
+  versions: [
+    "0.4.24", "0.4.25", "0.4.26",
+    "0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6", "0.5.7", "0.5.8", "0.5.9",
+    "0.5.10", "0.5.11", "0.5.12", "0.5.13", "0.5.14", "0.5.15", "0.5.16", "0.5.17",
+    "0.6.0", "0.6.1", "0.6.2", "0.6.3", "0.6.4", "0.6.5", "0.6.6", "0.6.7", "0.6.8", "0.6.9",
+    "0.6.10", "0.6.11", "0.6.12",
+    "0.7.0", "0.7.1", "0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.7.6",
+    "0.8.0", "0.8.1", "0.8.2", "0.8.3", "0.8.4", "0.8.5", "0.8.6", "0.8.7", "0.8.8", "0.8.9",
+    "0.8.10", "0.8.11", "0.8.12", "0.8.13", "0.8.14", "0.8.15", "0.8.16", "0.8.17", "0.8.18", "0.8.19",
+    "0.8.20", "0.8.21", "0.8.22", "0.8.23", "0.8.24", "0.8.25", "0.8.26", "0.8.27", "0.8.28", "0.8.29",
+    "0.8.30", "0.8.31", "0.8.32", "0.8.33", "0.8.34",
+  ]
