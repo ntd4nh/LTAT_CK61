@@ -12,6 +12,7 @@ Chạy trong implement/: python -m pytest tests/test_sbp_detect.py
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -462,7 +463,7 @@ contract Bank is ReentrancyGuard {
              "data/raw/smartbugs_wild/f07_r1b_inline_lock.sol", "ok"),
             ("smartbugs_wild", "sbw-b", "data/raw/smartbugs_wild/f12_neutral_no_sbp.sol", "", "error")):
         rows.append({"contract_uid": uid, "source_dataset": ds, "source_ref": local.split("/", 3)[3], "local_path": local,
-                     "sha256": local[-12:], "status": status, "unit_path": unit,
+                     "sha256": hashlib.sha256((tmp_path / local).read_bytes()).hexdigest(), "status": status, "unit_path": unit,
                      "solc_version": "0.8.34" if status == "ok" else "", "error_kind": "", "error": "", "key": "k"})
     status = tmp_path / "status.csv"
     with status.open("w", encoding="utf-8", newline="") as fh:

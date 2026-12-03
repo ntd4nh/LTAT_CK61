@@ -214,6 +214,9 @@ def validate_jsonl(path: str | Path) -> list[Issue]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):                     # Windows: tránh lỗi cp1252 khi in tiếng Việt
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Kiểm tra tệp samples theo schema sample-v1.")
     parser.add_argument("files", nargs="+", help="Tệp .jsonl (mỗi dòng một mẫu) hoặc .json (một mẫu)")
     args = parser.parse_args(argv)

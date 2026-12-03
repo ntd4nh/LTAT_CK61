@@ -24,3 +24,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 13 | [R-04](R-04.md) | Báo cáo phần bối cảnh bài toán | A – Nhi | ✅ Xong (chưa có slide) | Phần 1 của báo cáo: vì sao reentrancy nguy hiểm, hai thách thức của bài báo, và bài toán phân loại nút có ví dụ thật; mọi câu về bài báo có số trang |
 | 14 | [D-03](D-03.md) | Nhận diện SBP trên AST (R1a, R1b) | A – Nhi | ✅ Xong | Danh sách 15.640 hàm có khóa chống reentrancy trên corpus thật, kèm vị trí khóa để D-04 gỡ ra; kiểm tra tay 30/30 hàm nhận đúng |
 | 15 | [D-04](D-04.md) | Gỡ SBP, biên dịch lại, so AST trước và sau | A – Nhi | ✅ Xong | 4.673 tệp đã gỡ khóa chống reentrancy (15.640 hàm), tất cả biên dịch được và chỉ khác đúng phần đã xóa; nguồn mẫu nhãn dương cho D-05 |
+| 16 | [D-05](D-05.md) | Gán nhãn câu lệnh, xuất `samples` | A – Nhi | ✅ Xong | Tập mẫu có nhãn đầu tiên: 1,1 triệu hàm, 9.150 hàm mang 16.807 câu lệnh nhãn 1, tất cả qua bộ kiểm tra; đầu vào cho G-04 và D-06 |

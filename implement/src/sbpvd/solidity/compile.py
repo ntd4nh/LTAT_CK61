@@ -629,7 +629,15 @@ def compile_file(path: Path | str, version: str | None = None, *, hint: str | No
 def compile_for_export(file_path: str, version: str) -> tuple[dict, dict[str, bytes]]:
     """Chữ ký ``Compiler`` của G-04 (``sbpvd.graph.export``): đường dẫn tính từ ``implement/`` + phiên bản → (đầu ra
     standard JSON, {tên nguồn: byte}). Dùng cache ``data/compiled``. Lỗi → ``CompileError``."""
-    res = compile_file(ROOT / file_path, version, cache_dir=CACHE_DIR).raise_for_error()
+    from sbpvd.data.sbp_strip import variant_for_path
+
+    variant = variant_for_path(file_path)                       # tệp biến thể của D-04: biên dịch qua đơn vị gốc
+    if variant is not None:
+        overrides = {variant["file"]: (ROOT / file_path).read_bytes()}
+        res = compile_file(ROOT / variant["unit_path"], version, overrides=overrides, cache_dir=CACHE_DIR)
+    else:
+        res = compile_file(ROOT / file_path, version, cache_dir=CACHE_DIR)
+    res.raise_for_error()
     return res.output, res.contents  # type: ignore[return-value]
 
 

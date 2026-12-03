@@ -51,11 +51,11 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
-| D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | 🟩 Sẵn sàng | — |
+| D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ⬜ Chưa sẵn sàng | — |
-| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ⬜ Chưa sẵn sàng | — |
+| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | 🟩 Sẵn sàng | — |
 | I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | ⬜ Chưa sẵn sàng | — |
-| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | ⬜ Chưa sẵn sàng | — |
+| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | 🟩 Sẵn sàng | — |
 | D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ⬜ Chưa sẵn sàng | — |
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ⬜ Chưa sẵn sàng | — |
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ⬜ Chưa sẵn sàng | — |
@@ -126,3 +126,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 32 | D-03 | 🟦 → ✅ Xong | A – Nhi | — | R1a, R1b trên AST; đúng 100% trên 17 fixture P-02 × 34 phiên bản; corpus 108.082 tệp: 15.640 hàm có SBP, 0 lỗi; kiểm tra tay 30/30 nhận đúng, 23/30 từ chối đúng; 1097 test qua. Mở khóa D-04 (A – Nhi) |
 | 33 | D-04 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-04-sbp-strip` | Bắt đầu gỡ SBP theo span byte, biên dịch lại, so AST |
 | 34 | D-04 | 🟦 → ✅ Xong | A – Nhi | — | 4.673 biến thể (15.640 hàm) đều biên dịch lại được và AST chỉ khác đúng phần đã xóa; thử gây lỗi 100/100 bị bắt; fixture R1a, R1b; 1174 test qua. Mở khóa D-05 (A – Nhi) |
+| 35 | D-05 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-05-label` | Bắt đầu gán nhãn L1 và xuất `samples` theo `sample-v1` |
+| 36 | D-05 | 🟦 → ✅ Xong | A – Nhi | — | 1.101.072 mẫu `sample-v1` (9.150 stripped, 16.807 nhãn 1), 54.636 hàm bị loại có lý do; 0 lỗi validator; 16.807/16.807 nhãn đúng một nút G-02; 0 neutral có nhãn 1; bổ sung hàm bọc; 1251 test qua. Mở khóa D-10 (A – Nhi), G-04 (B – Trường) |
