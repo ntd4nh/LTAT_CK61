@@ -100,9 +100,9 @@ D có thể chứa thêm câu lệnh khác, ví dụ kiểm tra quyền. Khi g�
 
 ### 3.3. Thao tác gỡ R1a (D-04)
 
-- Xóa đúng **byte span của `ModifierInvocation`** M trong phần đầu của F, cùng khoảng trắng liền trước nó. Không xóa định nghĩa modifier và không xóa biến khóa, để các hàm khác vẫn biên dịch được.
+- Xóa đúng **byte span của `ModifierInvocation`** M trong phần đầu của F, cùng khoảng trắng liền trước nó. Khoảng trắng ở đây chỉ gồm dấu cách và tab, không gồm xuống dòng, để không kéo một chú thích `//` ở dòng trên nuốt mất phần còn lại của dòng [ĐX, bổ sung ở D-04]. Không xóa định nghĩa modifier và không xóa biến khóa, để các hàm khác vẫn biên dịch được.
 - Một biến thể `strip-R1a` của một tệp gỡ **mọi** lời gọi modifier R1a đã được nhận trong tệp đó [ĐX].
-- Kiểm chứng (D-04): biến thể phải biên dịch được với cùng phiên bản solc. So sánh AST của F trước và sau khi gỡ chỉ được khác ở danh sách `modifiers`.
+- Kiểm chứng (D-04): biến thể phải biên dịch được với cùng phiên bản solc. So sánh AST của F trước và sau khi gỡ chỉ được khác ở danh sách `modifiers`. D-04 so AST của **mọi tệp** trong đơn vị biên dịch, sau khi bỏ id, vị trí và các trường chứa id (`referencedDeclaration`, `scope`, `sourceUnit`, `superFunction`, `*Location`, …; danh sách ở `_DROP_KEYS` trong `sbp_strip.py`) [ĐX, bổ sung ở D-04].
 
 ---
 
@@ -187,6 +187,24 @@ Với R1b thì đồ thị gốc có khác, vì còn 3 câu lệnh khóa. Nhóm 
 | Không xét | Hàm trong `interface` | Không có thân. |
 
 ---
+
+### 5.1. Đầu ra của D-04: `data/variants/` (`sbp-variant-v1`) [ĐX, bổ sung ở D-04]
+
+- `data/variants/variants.jsonl`: một dòng cho mỗi biến thể, tức mỗi (đơn vị biên dịch, tệp, loại SBP) có SBP được nhận.
+- `data/variants/files/<variant_id>/<tên tệp>`: nội dung tệp sau khi gỡ.
+- Không chép cả dự án. Muốn biên dịch biến thể thì biên dịch đơn vị gốc `unit_path` và thay nội dung tệp `file` bằng tệp biến thể; hàm `compile_variant(rec)` trong `sbpvd.data.sbp_strip` làm việc này.
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `schema_version` | `sbp-variant-v1` |
+| `variant_id` | 16 ký tự hex đầu của sha256(`unit_path`, `file`, loại) |
+| `variant`, `sbp_type` | `strip-R1a` / `R1a` hoặc `strip-R1b` / `R1b` |
+| `source_dataset`, `contract_uid`, `source_ref`, `local_path`, `sha256` | Chép từ `sbp_hits.jsonl` (của tệp chứa hàm) |
+| `unit_path`, `file`, `solc_version` | Đơn vị biên dịch, tên nguồn của tệp bị sửa, phiên bản solc |
+| `removed_src` | Mọi span đã xóa, theo vị trí byte trong tệp **gốc** |
+| `functions[]` | Mỗi hàm được gỡ: `contract`, `function`, `function_src` (tệp gốc), `function_src_variant` (tệp biến thể), `names`, `removed_src` |
+| `variant_path`, `variant_sha256`, `variant_compile_key`, `removed_bytes` | Tệp biến thể, sha256 của nó, khóa cache biên dịch của D-02, số byte đã xóa |
+| `status`, `reason` | `ok`, `strip_compile_failed`, `ast_diff_mismatch` hoặc `strip_error`; `reason` mô tả lỗi. D-05 chỉ dùng `ok`; các trạng thái khác ứng với `excluded_reason` cùng tên ở mục 8 |
 
 ## 6. Luật nhãn L1
 

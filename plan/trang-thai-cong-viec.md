@@ -50,8 +50,8 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
-| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | 🟩 Sẵn sàng | — |
-| D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ⬜ Chưa sẵn sàng | — |
+| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
+| D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | 🟩 Sẵn sàng | — |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ⬜ Chưa sẵn sàng | — |
 | D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ⬜ Chưa sẵn sàng | — |
 | I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | ⬜ Chưa sẵn sàng | — |
@@ -124,3 +124,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 30 | R-04 | 🟦 → ✅ Xong | A – Nhi | — | `implement/report/01-boi-canh.md` (8 mục, có ví dụ thật F02 `claim`); 27/27 thẻ TL đúng trang, 69/69 cụm trích trong sổ khớp PDF; thêm TL-26…TL-35, NTC-15, NTC-16; bản in không nói theDAO là reentrancy nên dẫn NTC-16. Slide phần 1 chưa làm theo yêu cầu của Nhi, làm trước R-06. Chưa mở trọn việc nào: R-05, R-06 còn chờ R-01, R-02, R-03 |
 | 31 | D-03 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-03-sbp-detect` | Bắt đầu nhận diện SBP R1a, R1b trên AST |
 | 32 | D-03 | 🟦 → ✅ Xong | A – Nhi | — | R1a, R1b trên AST; đúng 100% trên 17 fixture P-02 × 34 phiên bản; corpus 108.082 tệp: 15.640 hàm có SBP, 0 lỗi; kiểm tra tay 30/30 nhận đúng, 23/30 từ chối đúng; 1097 test qua. Mở khóa D-04 (A – Nhi) |
+| 33 | D-04 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-04-sbp-strip` | Bắt đầu gỡ SBP theo span byte, biên dịch lại, so AST |
+| 34 | D-04 | 🟦 → ✅ Xong | A – Nhi | — | 4.673 biến thể (15.640 hàm) đều biên dịch lại được và AST chỉ khác đúng phần đã xóa; thử gây lỗi 100/100 bị bắt; fixture R1a, R1b; 1174 test qua. Mở khóa D-05 (A – Nhi) |
