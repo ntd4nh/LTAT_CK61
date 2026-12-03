@@ -1,0 +1,14 @@
+flowchart TD
+    t0["ExpressionStatement"]
+    t1["FunctionCall<br/><b>functionCall</b>"]
+    t2["FunctionCallOptions<br/><b>value</b>"]
+    t3["MemberAccess<br/><b>call</b>"]
+    t4["MemberAccess<br/><b>sender</b>"]
+    t5["Identifier<br/><b>msg</b>"]
+    t6["Identifier<br/><b>PARAM</b>"]
+    t0 --> t1
+    t1 --> t2
+    t2 --> t3
+    t3 --> t4
+    t4 --> t5
+    t2 --> t6

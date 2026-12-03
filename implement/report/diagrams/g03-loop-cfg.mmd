@@ -1,0 +1,25 @@
+flowchart TD
+    n0(["ENTRY"])
+    n1["1 · VariableDeclarationStatement<br/>uint256 i = 0"]
+    n2{{"2 · WhileStatement<br/>i #lt; n"}}
+    n3["3 · ExpressionStatement<br/>i++"]
+    n4{{"4 · IfStatement<br/>i == 3"}}
+    n5["5 · Continue<br/>continue"]
+    n6{{"6 · IfStatement<br/>i #gt; 7"}}
+    n7["7 · Break<br/>break"]
+    n8["8 · ExpressionStatement<br/>count += i"]
+    n9["9 · ExpressionStatement<br/>count = count * 2"]
+    n10(["EXIT"])
+    n0 -->|seq| n1
+    n1 -->|seq| n2
+    n2 -->|true| n3
+    n2 -.->|false| n9
+    n3 -->|seq| n4
+    n4 -->|true| n5
+    n4 -.->|false| n6
+    n5 -.->|continue| n2
+    n6 -->|true| n7
+    n6 -.->|false| n8
+    n7 -.->|break| n9
+    n8 ==>|loop_back| n2
+    n9 -->|seq| n10

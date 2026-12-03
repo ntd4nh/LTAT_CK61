@@ -1,0 +1,16 @@
+flowchart TD
+    t0["VariableDeclarationStatement"]
+    t1["VariableDeclaration<br/><b>bool</b>"]
+    t2["FunctionCall<br/><b>functionCall</b>"]
+    t3["FunctionCallOptions<br/><b>value</b>"]
+    t4["MemberAccess<br/><b>call</b>"]
+    t5["Identifier<br/><b>PARAM</b>"]
+    t6["Identifier<br/><b>PARAM</b>"]
+    t7["Literal<br/><b>EMPTY_STR</b>"]
+    t0 --> t1
+    t0 --> t2
+    t2 --> t3
+    t3 --> t4
+    t4 --> t5
+    t3 --> t6
+    t2 --> t7
