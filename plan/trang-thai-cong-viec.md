@@ -45,12 +45,12 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | ⬜ Chưa sẵn sàng | — |
 | G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | 🟩 Sẵn sàng | — |
-| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | 🟩 Sẵn sàng | — |
+| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
 | G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
 | M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
-| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ⬜ Chưa sẵn sàng | — |
+| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | 🟩 Sẵn sàng | — |
 | D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ⬜ Chưa sẵn sàng | — |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ⬜ Chưa sẵn sàng | — |
 | D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ⬜ Chưa sẵn sàng | — |
@@ -122,3 +122,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 28 | D-02 | 🟦 → ✅ Xong | A – Nhi | — | `compile_file()` dùng chung (chọn solc 0.4.24–0.8.34 theo pragma, cache sha256); cả corpus 108.082/111.047 tệp (97,3%) ok, mọi tệp lỗi có loại và lý do; chạy lần hai gọi solc 0 lần, kết quả giống từng byte; 921 test qua, kể cả bản clone mới. Có sẵn `compile_for_export`/`compile_for_demo` cho G-04, I-03 (B – Trường). Mở khóa D-03 (A – Nhi) |
 | 29 | R-04 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/R-04-context` | Bắt đầu phần bối cảnh của báo cáo; slide tạm bỏ qua theo yêu cầu của Nhi |
 | 30 | R-04 | 🟦 → ✅ Xong | A – Nhi | — | `implement/report/01-boi-canh.md` (8 mục, có ví dụ thật F02 `claim`); 27/27 thẻ TL đúng trang, 69/69 cụm trích trong sổ khớp PDF; thêm TL-26…TL-35, NTC-15, NTC-16; bản in không nói theDAO là reentrancy nên dẫn NTC-16. Slide phần 1 chưa làm theo yêu cầu của Nhi, làm trước R-06. Chưa mở trọn việc nào: R-05, R-06 còn chờ R-01, R-02, R-03 |
+| 31 | D-03 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-03-sbp-detect` | Bắt đầu nhận diện SBP R1a, R1b trên AST |
+| 32 | D-03 | 🟦 → ✅ Xong | A – Nhi | — | R1a, R1b trên AST; đúng 100% trên 17 fixture P-02 × 34 phiên bản; corpus 108.082 tệp: 15.640 hàm có SBP, 0 lỗi; kiểm tra tay 30/30 nhận đúng, 23/30 từ chối đúng; 1097 test qua. Mở khóa D-04 (A – Nhi) |

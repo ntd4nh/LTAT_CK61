@@ -49,7 +49,7 @@ Mỗi mẫu là **một hàm trong một biến thể của một tệp nguồn*
 | Hằng khóa | Literal (`true`, `false`, `0`, `1`, `2`, …) hoặc biến `constant` có giá trị literal. |
 | CHECK(v) | Câu lệnh chặn thực thi khi khóa đang đóng. Có các dạng: `require(E)` / `require(E, msg)`; `assert(E)`; `if (E) { revert…; }` / `if (E) revert(…);` / `if (E) throw;`. Trong đó E chỉ đọc v: `!v`, `v`, `v == c`, `v != c`, `c == v`, `c != v`, với c là hằng khóa. |
 | SET(v) | Phép gán `v = c` bằng hằng khóa, nằm ở một ExpressionStatement. |
-| RESET(v) | Phép gán `v = c'` bằng hằng khóa, với `c' ≠ c` của SET(v). |
+| RESET(v) | Phép gán `v = c'` bằng hằng khóa, với `c' ≠ c` của SET(v). `delete v` được coi là gán giá trị mặc định (`false` hoặc `0`) [ĐX, bổ sung ở D-03]. |
 | INC(v) | `v += 1`, `v++`, `++v` hoặc `v = v + 1`. |
 | Câu lệnh cấp cao | Câu lệnh là nút trong đồ thị P-03. Với `if`, `while`, `for`, `do-while`, `try`, nút chỉ gồm phần đầu (điều kiện, khởi tạo, cập nhật, lời gọi của `try`); thân là các nút riêng. |
 | Lời gọi ra ngoài | Lời gọi thuộc một trong các loại ở mục 6.1. |
@@ -70,7 +70,10 @@ Một hàm F có SBP R1a khi F có một `ModifierInvocation` M thỏa cả 4 đ
      - PRE chứa INC(v);
      - PRE chứa `uint… x = v` (biến cục bộ x);
      - POST chứa CHECK dạng `require(x == v)` hoặc `require(v == x)`.
+     - Biến thể dYdX [ĐX, bổ sung ở D-03]: PRE chứa `uint… x = v + 1` rồi `v = x`; POST giống trên.
 4. **Theo hàm trợ giúp:** nếu PRE hoặc POST chứa câu lệnh chỉ gồm một lời gọi hàm nội bộ (`private`/`internal`, cùng cây kế thừa, không đối số), thay câu lệnh đó bằng thân hàm được gọi rồi kiểm tra lại điều kiện 3. Ví dụ là `_nonReentrantBefore()` / `_nonReentrantAfter()` của OpenZeppelin 4.9/5.x. Tối đa **2 cấp** [ĐX]. Các hàm trợ giúp này được ghi lại (`helpers`) để loại khỏi tập mẫu (mục 8, `sbp_helper`).
+
+**CHECK phải chặn thật** [ĐX, bổ sung ở D-03]. Với dạng cờ, điều kiện của CHECK phải cho đi tiếp khi v mang giá trị của RESET, và phải chặn khi v mang giá trị của SET. Ví dụ `require(!locked); locked = true; … locked = false;` đạt. `require(locked); locked = true; …` không đạt, lý do `check_does_not_block`. Với `require`/`assert`, "đi tiếp" là E đúng; với `if (E) revert…`, "đi tiếp" là E sai. Cách nhận này không phụ thuộc giá trị khởi tạo của biến khóa, nên cờ ngược nghĩa kiểu OpenZeppelin 3.x (`_notEntered = true` khi chưa vào) vẫn được nhận.
 
 **Tên modifier không được dùng làm tiêu chí.**
 - `nonReentrant` không có mẫu khóa sẽ bị từ chối.
@@ -87,9 +90,13 @@ D có thể chứa thêm câu lệnh khác, ví dụ kiểm tra quyền. Khi g�
 | `unresolved_modifier` | Không giải được `referencedDeclaration` | — |
 | `placeholder_count` | Thân modifier có 0 hoặc ≥2 `_` ở cấp cao nhất | — |
 | `no_lock_pattern` | Không có CHECK/SET/INC trên biến trạng thái nào | F03 `nonReentrant` |
+| `no_lock_check` | PRE có SET, POST có RESET, nhưng không có CHECK [ĐX, bổ sung ở D-03] | — |
 | `lock_not_released` | Có CHECK và SET nhưng POST không có RESET | F03 `oneShot` |
-| `lock_var_not_state` | Biến được kiểm tra không phải biến trạng thái | — |
-| `assembly_lock` | Khóa viết bằng inline assembly hoặc transient storage | — |
+| `check_does_not_block` | Có CHECK, SET, RESET nhưng CHECK không chặn khi khóa đóng (mục 3.1) [ĐX, bổ sung ở D-03] | — |
+| `lock_var_not_state` | Biến được kiểm tra không phải biến trạng thái, ví dụ phần tử mapping (`busy[msg.sender]`) hay trường struct | — |
+| `assembly_lock` | Khóa viết bằng inline assembly có ghi storage (`sstore`/`tstore`) hoặc transient storage [ĐX, siết ở D-03] | — |
+
+**Ghi vào `sbp_hits.jsonl`** [ĐX, bổ sung ở D-03]. Modifier được nhận luôn được ghi. Modifier bị từ chối chỉ được ghi khi có dấu hiệu khóa (lý do khác `no_lock_pattern`), hoặc khi tên khớp `sbp.lock_name_pattern` trong `configs/data.yaml`. Nhờ vậy `onlyOwner` không được ghi, còn `nonReentrant` không khóa (F03) vẫn được ghi.
 
 ### 3.3. Thao tác gỡ R1a (D-04)
 
@@ -115,12 +122,47 @@ Hàm F có SBP R1b khi các **câu lệnh cấp cao nhất** trong thân F (khô
 | `no_lock_check` | Chỉ có SET/RESET, không có CHECK (không chặn gọi lại) | F08 `batchPay` |
 | `lock_not_released` | Có CHECK, SET nhưng không có RESET ở cấp cao nhất | — |
 | `nested_lock` | Khóa nằm lồng trong `if`/vòng lặp | — |
+| `reset_not_last` | Sau RESET còn câu lệnh khác ngoài `return`/`emit` (điều kiện 2) [ĐX, bổ sung ở D-03] | — |
+| `call_before_lock` | Có lời gọi ra ngoài trước SET (điều kiện 1) [ĐX, bổ sung ở D-03] | — |
+| `check_does_not_block` | CHECK không chặn khi khóa đóng, như mục 3.1 [ĐX, bổ sung ở D-03] | — |
+| `lock_var_not_state` | Biến khóa không phải biến trạng thái, ví dụ `busy[msg.sender]` (điều kiện 3) [ĐX, bổ sung ở D-03] | — |
+| `no_lock_pattern` | Có CHECK và phép gán nhưng không theo thứ tự nào ở trên [ĐX, bổ sung ở D-03] | — |
+
+Sau RESET được phép có nhiều `emit` rồi một `return` [ĐX, bổ sung ở D-03]. Cũng như R1a, CHECK phải chặn thật.
+
+**Ghi vào `sbp_hits.jsonl`** [ĐX, bổ sung ở D-03]. Một biến v là ứng viên R1b khi thân hàm, kể cả phần lồng bên trong, gán cho v hai hằng khóa khác nhau, hoặc vừa có CHECK(v) vừa có phép gán hằng khóa cho v. Ứng viên bị từ chối chỉ được ghi khi có hai phép gán khác nhau, hoặc khi tên v khớp `sbp.lock_name_pattern`. Nhờ vậy các cờ dùng một lần như `require(!initialized); initialized = true;` không làm đầy tệp kết quả.
 
 ### 4.2. Thao tác gỡ R1b (D-04)
 
 - Xóa nguyên **3 câu lệnh** CHECK, SET, RESET theo byte span. Với dạng `if (v) { revert(); }`, xóa cả câu lệnh `if`.
+- solc (0.4 đến 0.8) không tính dấu `;` cuối vào `src` của câu lệnh biểu thức. Vì vậy D-03 ghi `removed_src` đã nới thêm `;` theo sau, để xóa xong không còn sót `;`.
 - Biến thể `strip-R1b` gỡ mọi khóa R1b đã nhận trong tệp.
 - Kiểm chứng: biên dịch lại được. AST của F chỉ mất đúng 3 câu lệnh đó; mọi câu lệnh còn lại giữ nguyên thứ tự và nội dung.
+
+### 4.3. Đầu ra của D-03: `data/sbp_hits.jsonl` (`sbp-hits-v1`) [ĐX, bổ sung ở D-03]
+
+Lệnh `python -m sbpvd.data.sbp_detect batch` sinh tệp này. Mỗi dòng ứng với một hàm được xét (mục 5) có ít nhất một ứng viên được ghi. Tệp sắp theo (`source_dataset`, `source_ref`, hợp đồng, vị trí hàm).
+
+| Trường | Nghĩa |
+| --- | --- |
+| `schema_version` | `"sbp-hits-v1"` |
+| `source_dataset`, `contract_uid`, `source_ref`, `local_path`, `sha256` | Tệp chứa hàm, lấy theo `data/compiled/status.csv` (D-02) |
+| `unit_path`, `solc_version`, `compile_key` | Đơn vị biên dịch, phiên bản và khóa cache của D-02 đã dùng. Mọi `src` dưới đây tính theo chỉ số tệp của đơn vị này |
+| `file` | Tên nguồn của tệp trong đơn vị biên dịch |
+| `contract`, `contract_abstract`, `function`, `function_src`, `function_line`, `visibility`, `state_mutability` | Hàm. `function` theo quy ước P-03 mục 1 |
+| `sbp[]` | Các ứng viên, xem bảng dưới |
+
+| Trường của `sbp[]` | R1a | R1b |
+| --- | --- | --- |
+| `type`, `name` | `"R1a"`, tên modifier | `"R1b"`, tên biến khóa |
+| `accepted`, `pattern`, `reject_reason` | `pattern` ∈ `flag`, `flag-via-helpers`, `counter` khi được nhận; `reject_reason` theo mục 3.2 khi bị từ chối | `pattern` = `flag`; `reject_reason` theo mục 4.1 |
+| `removed_src` | `src` của `ModifierInvocation`, dùng làm `sbp[].removed_src` của `sample-v1` | Mảng 3 `src` (CHECK, SET, RESET), đã gồm `;`; `null` nếu bị từ chối |
+| `line` | Dòng của lời gọi modifier | Dòng của CHECK, hoặc của câu lệnh khóa đầu tiên nếu bị từ chối (`anchor_src`) |
+| `lock_var`, `lock_var_src` | Biến khóa và `src` khai báo của nó | như R1a |
+| Riêng R1a | `modifier_src`, `modifier_line`, `modifier_file`, `modifier_contract`; `helpers[]` gồm `{contract, function, src}`; `overridden: true` khi bản ghi đè ở hợp đồng dẫn xuất khác với khai báo tĩnh | — |
+| Riêng R1b | — | `external_call_inside`: có lời gọi ra ngoài giữa SET và RESET không. `false` thì D-05 loại hàm với lý do `no_external_call` |
+
+Một hàm có thể có nhiều ứng viên được nhận, ví dụ cả R1a và R1b (F13 `guardedTwice`). D-05 quyết định loại hàm ở mục 8.
 
 ---
 
