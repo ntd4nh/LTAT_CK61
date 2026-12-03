@@ -288,13 +288,20 @@ Nhãn luôn đặt ở **nút câu lệnh chứa lời gọi**, tính theo đị
 | `unguarded_in_sbp_contract` | Hàm không có SBP, nhưng hợp đồng dẫn xuất cuối cùng chứa nó có ≥1 hàm có SBP được nhận (kể cả SBP kế thừa). Nhà phát triển biết về reentrancy nhưng không khóa hàm này. | F01, F02, F05–F08, F13, F15, F17 |
 | `contract_without_sbp` | Hợp đồng không có SBP nào được nhận. Bao gồm hợp đồng chỉ có modifier "tên giống khóa" bị từ chối. | F03, F12 |
 
+Cách tính trong D-05 [ĐX]: gọi S là tập hợp đồng khai báo ít nhất một hàm có SBP được nhận, trong cùng đơn vị biên dịch. Một hợp đồng D "có SBP" nếu `linearizedBaseContracts` của D giao với S khác rỗng. Hàm khai báo ở hợp đồng C mang `unguarded_in_sbp_contract` nếu có một hợp đồng D có SBP mà C nằm trong `linearizedBaseContracts` của D (kể cả D = C). Hợp đồng dẫn xuất nằm ở đơn vị biên dịch khác không được xét.
+
 Trường này dùng để phân tích nhiễu nhãn trong D-08, ví dụ tỷ lệ câu lệnh có lời gọi ra ngoài trong từng nhóm neutral.
 
 ---
 
 ## 8. Ca bị loại
 
-D-05 ghi các ca bị loại vào log, kèm `excluded_reason`. Chúng không vào `samples`.
+D-05 ghi các ca bị loại vào log, kèm `excluded_reason`. Chúng không vào `samples`. Log là `data/samples/excluded.jsonl`, mỗi dòng gồm `contract_uid`, `source_dataset`, `source_ref`, `unit_path`, `file`, `contract`, `function`, `function_src` (tệp gốc), `sbp_types`, `excluded_reason`, `detail` [ĐX, bổ sung ở D-05].
+
+Thứ tự xét [ĐX, bổ sung ở D-05]:
+- Hàm có SBP được nhận: `multiple_sbp_kinds`, rồi trạng thái biến thể của D-04, rồi các bước chung.
+- Hàm không có SBP: `sbp_helper`, rồi `reachable_from_guarded`, rồi các bước chung.
+- Các bước chung: `assembly_external_call`, rồi lý do bỏ qua của G-02, rồi `no_external_call` (chỉ với `stripped`).
 
 | `excluded_reason` | Khi nào | Fixture |
 | --- | --- | --- |
@@ -306,6 +313,10 @@ D-05 ghi các ca bị loại vào log, kèm `excluded_reason`. Chúng không và
 | `strip_compile_failed` | Biến thể không biên dịch được (D-04) | — |
 | `ast_diff_mismatch` | So sánh AST trước và sau khi gỡ thấy khác ngoài phần đã gỡ (D-04) | — |
 | `unsupported_construct` | Hàm chứa cấu trúc mà P-03 không hỗ trợ và đánh dấu bỏ | — |
+| `empty_body`, `too_many_nodes` | G-02 bỏ qua hàm (thân rỗng, hoặc nhiều hơn `max_statements` nút) nên không có nút để gán nhãn [ĐX, bổ sung ở D-05] | — |
+| `variant_missing` | Không tìm thấy biến thể hoặc không tìm lại được hàm trong biến thể (lỗi nội bộ; mong đợi bằng 0) [ĐX, bổ sung ở D-05] | — |
+| `duplicate_sample_id` | Hai hàm cho cùng `sample_id` kể cả khi đã thêm `@<byte đầu>` (cùng tên hợp đồng, cùng vị trí, ở hai tệp của một `contract_uid`) [ĐX, bổ sung ở D-05] | — |
+| `function_named_constructor` | solc 0.4.x: hàm thường đặt tên `constructor` (không phải hàm dựng; ai cũng gọi được). `sample-v1` không cho `function = constructor` [ĐX, bổ sung ở D-05] | — |
 
 ---
 
@@ -442,6 +453,7 @@ Kết quả mong đợi: `85 passed`, không có skip. Nếu thiếu một phiê
 | `statement_labels[].call_kind` | enum ở mục 6.1 | Phải trùng `call_kind` của cùng câu lệnh trong `statement_calls` |
 | `statement_calls[]` | `{stmt_src, call_kind, call_count}` | **Bắt buộc**, theo P-04 mục 8.1. Một phần tử cho **mỗi** câu lệnh có ≥1 lời gọi ra ngoài, ở mọi mẫu, kể cả `original_unguarded` và câu lệnh nhãn 0. Câu lệnh không có trong danh sách có `call_kind = null`. `stmt_src` theo mục 6.3 |
 | `neutral_source` | `"unguarded_in_sbp_contract"` \| `"contract_without_sbp"` \| `null` | `null` khi `variant = stripped` |
+| `file_path` | đường dẫn từ `implement/` | [ĐX, bổ sung ở D-05] `original_unguarded`: đơn vị biên dịch gốc (`unit_path` của D-02), vì hàm có thể nằm trong một tệp được import. `stripped`: tệp biến thể `data/variants/files/<variant_id>/<tên>`; `compile_for_export` của D-02 biên dịch tệp này trong đơn vị gốc của nó. `function_src` và `stmt_src` tính trên AST của đúng lần biên dịch đó |
 
 ---
 

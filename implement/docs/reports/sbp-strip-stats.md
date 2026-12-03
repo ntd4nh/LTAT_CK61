@@ -21,4 +21,4 @@ Sinh bằng `python -m sbpvd.data.sbp_strip batch` từ `data/sbp_hits.jsonl` (D
 
 Không có.
 
-Thời gian chạy: 105.5 giây.
+Thời gian chạy: 82.8 giây.

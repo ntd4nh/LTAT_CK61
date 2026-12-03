@@ -42,5 +42,11 @@ sbp:
     SafeTransferLib: [safeTransferETH, safeTransfer, safeTransferFrom, safeApprove]
     TransferHelper: [safeTransferETH, safeTransfer, safeTransferFrom, safeApprove]
     ERC721: [_safeMint, _safeTransfer]
+    # Bổ sung ở D-05 sau khảo sát 400 hàm có khóa bị loại với lý do no_external_call (P-02 mục 6.2) [ĐX]
+    AddressUpgradeable: [sendValue, functionCall, functionCallWithValue, functionDelegateCall]
+    SafeERC20Upgradeable: [safeTransfer, safeTransferFrom, safeApprove, safeIncreaseAllowance, safeDecreaseAllowance, forceApprove]
+    ERC721Upgradeable: [_safeMint, _safeTransfer]
+    ERC721A: [_safeMint]
+    UniERC20: [uniTransfer, uniTransferFrom]
   lock_name_pattern: "reentr|mutex|lock|entered"
   helper_depth: 2

@@ -36,6 +36,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Iterable
 
@@ -267,6 +268,21 @@ def strip_group(group: dict[str, Any], base: Path = ROOT, cache_dir: Path | None
     diff = ast_diff(orig.output, res.output, file, {parse_src(s)[0] for s in srcs}, kind)
     rec.update(status="ast_diff_mismatch" if diff else "ok", reason=diff[:300] if diff else None)
     return rec
+
+
+@lru_cache(maxsize=2)
+def _variant_index(path: Path) -> dict[str, dict[str, Any]]:
+    if not path.exists():
+        return {}
+    return {r["variant_path"]: {"unit_path": r["unit_path"], "file": r["file"], "solc_version": r["solc_version"]}
+            for r in read_variants(path) if r.get("variant_path")}
+
+
+def variant_for_path(file_path: str, path: Path = VARIANTS_PATH) -> dict[str, Any] | None:
+    """Bản ghi rút gọn (``unit_path``, ``file``, ``solc_version``) nếu ``file_path`` là một tệp biến thể; không thì None."""
+    if not file_path.startswith("data/variants/"):
+        return None
+    return _variant_index(path).get(file_path)
 
 
 def compile_variant(rec: dict[str, Any], base: Path = ROOT, cache_dir: Path | None = None):
