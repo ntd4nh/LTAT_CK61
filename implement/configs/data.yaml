@@ -26,3 +26,21 @@ sources:
     keep: [".sol"]
     license: "Apache-2.0"           # giấy phép của repo; mã hợp đồng gốc lấy từ Etherscan, xem cột spdx
     homepage: https://github.com/smartbugs/smartbugs-wild
+
+# Mục `sbp` thuộc D-03 (nhận diện SBP) và D-05 (gán nhãn). Đặc tả: docs/specs/sbp-label-spec.md (P-02).
+#
+# wrappers: hàm bọc tính là lời gọi ra ngoài, call_kind = "wrapper" (P-02 mục 6.2). So khớp theo tên thư viện
+#           hoặc hợp đồng chứa hàm và tên hàm, sau khi giải referencedDeclaration. Đổi danh sách này thì đồng bộ
+#           tokens.keep_member_names trong configs/graph.yaml (B – Trường) và ghi vào báo cáo D-05.
+# lock_name_pattern: biểu thức chính quy (không phân biệt hoa thường) cho tên "giống khóa". KHÔNG dùng để nhận
+#           SBP; chỉ dùng để quyết định có ghi khóa bị từ chối vào sbp_hits.jsonl hay không và để thống kê (P-02 mục 3.1).
+# helper_depth: số cấp tối đa khi thay lời gọi hàm trợ giúp bằng thân hàm (P-02 mục 3.1, điều kiện 4).
+sbp:
+  wrappers:
+    Address: [sendValue, functionCall, functionCallWithValue, functionDelegateCall]
+    SafeERC20: [safeTransfer, safeTransferFrom, safeApprove, safeIncreaseAllowance, safeDecreaseAllowance, forceApprove]
+    SafeTransferLib: [safeTransferETH, safeTransfer, safeTransferFrom, safeApprove]
+    TransferHelper: [safeTransferETH, safeTransfer, safeTransferFrom, safeApprove]
+    ERC721: [_safeMint, _safeTransfer]
+  lock_name_pattern: "reentr|mutex|lock|entered"
+  helper_depth: 2

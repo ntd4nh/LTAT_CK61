@@ -22,3 +22,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 11 | [G-03](G-03.md) | Dựng CFG cấp câu lệnh | B – Trường | ✅ Xong | Phần cạnh của đồ thị (câu lệnh nào chạy sau câu lệnh nào); từ hợp đồng ra được đồ thị `graph-v1` hoàn chỉnh, đã so với Slither |
 | 12 | [D-02](D-02.md) | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A – Nhi | ✅ Xong | Một hàm biên dịch chung tự chọn đúng bản solc, và 97,3% trong 111 nghìn tệp hợp đồng đã có AST sẵn trong cache; tệp lỗi nào cũng ghi lý do |
 | 13 | [R-04](R-04.md) | Báo cáo phần bối cảnh bài toán | A – Nhi | ✅ Xong (chưa có slide) | Phần 1 của báo cáo: vì sao reentrancy nguy hiểm, hai thách thức của bài báo, và bài toán phân loại nút có ví dụ thật; mọi câu về bài báo có số trang |
+| 14 | [D-03](D-03.md) | Nhận diện SBP trên AST (R1a, R1b) | A – Nhi | ✅ Xong | Danh sách 15.640 hàm có khóa chống reentrancy trên corpus thật, kèm vị trí khóa để D-04 gỡ ra; kiểm tra tay 30/30 hàm nhận đúng |

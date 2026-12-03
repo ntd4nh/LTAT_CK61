@@ -1,6 +1,6 @@
 """Kiểm tra bộ fixture SBP của P-02 (tests/fixtures/sbp).
 
-Test này KHÔNG kiểm tra mã D-03/D-04/D-05 (chưa có). Nó kiểm tra chính bộ fixture:
+Test này kiểm tra chính bộ fixture; mã D-03 được kiểm tra trên cùng bộ fixture ở tests/test_sbp_detect.py:
   1. expected_labels.json khớp với các tệp .sol (đủ tệp, đoạn mã nằm đúng dòng);
   2. mỗi fixture biên dịch được với các phiên bản solc đã ghi;
   3. dòng của hàm, modifier và câu lệnh nhãn 1 khớp đúng nút AST thật của solc;
