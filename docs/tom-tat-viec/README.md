@@ -16,3 +16,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 5 | [P-01](P-01.md) | Sổ căn cứ, căn cứ chọn nhánh rubric | A – Nhi | ✅ Xong | Một chỗ duy nhất để tra điều gì có trong bài báo (kèm trang) và điều gì nhóm tự đặt; lập luận chọn nhánh rubric "không có mã" |
 | 6 | [S-01](S-01.md) | Schema `sample-v1` và bộ kiểm tra | A – Nhi | ✅ Xong | Định dạng mẫu dữ liệu chung giữa phần dữ liệu và phần đồ thị, kèm lệnh kiểm tra chỉ ra đúng trường sai |
 | 7 | [D-01](D-01.md) | Thu thập hợp đồng, lập manifest, khảo sát đủ dữ liệu chưa | A – Nhi | ✅ Xong | 111.047 tệp hợp đồng thật từ 2 nguồn, có sổ ghi mã băm; khảo sát cho thấy đủ dữ liệu để đi tiếp |
+| 8 | [S-02](S-02.md) | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B – Trường | ✅ Xong | Định dạng đồ thị chung giữa phần đồ thị và phần mô hình, lệnh kiểm tra chỉ ra đúng chỗ sai, và 200 đồ thị giả để Danh viết mô hình ngay |
