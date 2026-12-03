@@ -131,6 +131,18 @@ Cạnh có dạng `[nguồn, đích, loại]`. Cạnh là tập hợp: không c�
 - EXIT đến được;
 - số cạnh theo loại đúng như mục 3.2 cho từng loại nút.
 
+### 3.3. Đã chốt ở G-03
+
+Cài đặt: `sbpvd.graph.cfg` (`build_cfg`, `to_graph`, `check_invariants`). Kiểm tra bất biến dùng chính validator `graph-v1` của S-02. Các quy ước dưới đây bổ sung cho mục 3.2 [ĐX]:
+
+| Điểm | Quy ước |
+| --- | --- |
+| Khối lồng | `Block`/`UncheckedBlock` được làm phẳng ở mọi chỗ, kể cả khi là thân của `if`/vòng lặp hay khối đứng riêng trong thân |
+| `revert(...)` | Chỉ lời gọi tới hàm **dựng sẵn** `revert` mới có cạnh `revert`; hàm do người dùng đặt tên `revert` (0.4.x cho phép) là câu lệnh thường |
+| `try` | Mệnh đề đầu tiên là khối thành công (`true`); mỗi mệnh đề `catch` sau đó một cạnh `false`, theo thứ tự trong mã. Hai `catch` rỗng cùng đi tới nút kế thì chỉ còn một cạnh `false` (cạnh là tập hợp) |
+| EXIT không đến được | Chỉ xảy ra với `for(;;)` không có `break`/`return`/`revert` thoát ra. CFG không tính giá trị hằng của điều kiện, nên `while (true)` vẫn có cạnh `false`. `build_cfg` vẫn dựng (`exit_reachable = False`), nhưng đồ thị không qua validator. G-04 bỏ hàm với lý do `exit_unreachable` |
+| Đối chiếu với Slither | [`docs/reports/cfg-crosscheck.md`](../reports/cfg-crosscheck.md) (`python -m sbpvd.graph.cfg_crosscheck`, cần nhóm `eval`). Khác biệt đã biết: Slither không cắt luồng sau `revert`; Slither nối `continue` của `while`/`do-while` tới câu lệnh cuối thân; Slither thêm cạnh từ `try` tới câu lệnh sau; Slither không có nút cho phần đầu `for(;;)` |
+
 ---
 
 ## 4. Cây AST con của nút

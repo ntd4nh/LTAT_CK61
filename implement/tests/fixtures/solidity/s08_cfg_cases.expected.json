@@ -1,0 +1,443 @@
+{
+  "file": "s08_cfg_cases.sol",
+  "note": "Đáp án viết tay theo đặc tả P-03 mục 3. nodes: id, kind, đoạn mã của src (nút phần đầu: điều kiện; for không phần nào: 3 byte 'for').",
+  "solc": [
+    "0.6.12",
+    "0.7.6",
+    "0.8.34"
+  ],
+  "functions": [
+    {
+      "contract": "S08",
+      "function": "nested",
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "VariableDeclarationStatement",
+          "text": "uint256 i = 0"
+        },
+        {
+          "id": 2,
+          "kind": "WhileStatement",
+          "text": "i < n"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "text": "i++"
+        },
+        {
+          "id": 4,
+          "kind": "IfStatement",
+          "text": "i == 5"
+        },
+        {
+          "id": 5,
+          "kind": "Continue",
+          "text": "continue"
+        },
+        {
+          "id": 6,
+          "kind": "IfStatement",
+          "text": "i > 9"
+        },
+        {
+          "id": 7,
+          "kind": "Break",
+          "text": "break"
+        },
+        {
+          "id": 8,
+          "kind": "DoWhileStatement",
+          "text": "i % 3 != 0"
+        },
+        {
+          "id": 9,
+          "kind": "ExpressionStatement",
+          "text": "total += i"
+        },
+        {
+          "id": 10,
+          "kind": "ExpressionStatement",
+          "text": "total = 0"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "true"
+        ],
+        [
+          2,
+          10,
+          "false"
+        ],
+        [
+          3,
+          4,
+          "seq"
+        ],
+        [
+          4,
+          5,
+          "true"
+        ],
+        [
+          4,
+          6,
+          "false"
+        ],
+        [
+          5,
+          8,
+          "continue"
+        ],
+        [
+          6,
+          7,
+          "true"
+        ],
+        [
+          6,
+          8,
+          "false"
+        ],
+        [
+          7,
+          9,
+          "break"
+        ],
+        [
+          8,
+          3,
+          "loop_back"
+        ],
+        [
+          8,
+          9,
+          "false"
+        ],
+        [
+          9,
+          2,
+          "loop_back"
+        ],
+        [
+          10,
+          11,
+          "seq"
+        ]
+      ],
+      "unreachable": [],
+      "exit_reachable": true
+    },
+    {
+      "contract": "S08",
+      "function": "tryCases",
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "TryStatement",
+          "text": "feed.read()"
+        },
+        {
+          "id": 2,
+          "kind": "Return",
+          "text": "return 0"
+        },
+        {
+          "id": 3,
+          "kind": "IfStatement",
+          "text": "total > 1"
+        },
+        {
+          "id": 4,
+          "kind": "Return",
+          "text": "return 1"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "text": "revert(\"no\")"
+        },
+        {
+          "id": 6,
+          "kind": "ExpressionStatement",
+          "text": "total = 7"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          3,
+          "true"
+        ],
+        [
+          1,
+          2,
+          "false"
+        ],
+        [
+          2,
+          7,
+          "return"
+        ],
+        [
+          3,
+          4,
+          "true"
+        ],
+        [
+          3,
+          5,
+          "false"
+        ],
+        [
+          4,
+          7,
+          "return"
+        ],
+        [
+          5,
+          7,
+          "revert"
+        ],
+        [
+          6,
+          7,
+          "seq"
+        ]
+      ],
+      "unreachable": [
+        6
+      ],
+      "exit_reachable": true
+    },
+    {
+      "contract": "S08",
+      "function": "loops",
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "ForStatement",
+          "text": "i < n"
+        },
+        {
+          "id": 2,
+          "kind": "IfStatement",
+          "text": "i == 2"
+        },
+        {
+          "id": 3,
+          "kind": "Continue",
+          "text": "continue"
+        },
+        {
+          "id": 4,
+          "kind": "IfStatement",
+          "text": "i % 2 == 0"
+        },
+        {
+          "id": 5,
+          "kind": "ExpressionStatement",
+          "text": "total += 1"
+        },
+        {
+          "id": 6,
+          "kind": "ExpressionStatement",
+          "text": "total += 2"
+        },
+        {
+          "id": 7,
+          "kind": "VariableDeclarationStatement",
+          "text": "uint256 k = 0"
+        },
+        {
+          "id": 8,
+          "kind": "WhileStatement",
+          "text": "k < 3"
+        },
+        {
+          "id": 9,
+          "kind": "ExpressionStatement",
+          "text": "k++"
+        },
+        {
+          "id": 10,
+          "kind": "DoWhileStatement",
+          "text": "k > 100"
+        },
+        {
+          "id": 11,
+          "kind": "IfStatement",
+          "text": "n == 0"
+        },
+        {
+          "id": 12,
+          "kind": "ExpressionStatement",
+          "text": "revert()"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "true"
+        ],
+        [
+          1,
+          7,
+          "false"
+        ],
+        [
+          2,
+          3,
+          "true"
+        ],
+        [
+          2,
+          4,
+          "false"
+        ],
+        [
+          3,
+          1,
+          "continue"
+        ],
+        [
+          4,
+          5,
+          "true"
+        ],
+        [
+          4,
+          6,
+          "false"
+        ],
+        [
+          5,
+          1,
+          "loop_back"
+        ],
+        [
+          6,
+          1,
+          "loop_back"
+        ],
+        [
+          7,
+          8,
+          "seq"
+        ],
+        [
+          8,
+          9,
+          "true"
+        ],
+        [
+          8,
+          10,
+          "false"
+        ],
+        [
+          9,
+          8,
+          "loop_back"
+        ],
+        [
+          10,
+          10,
+          "loop_back"
+        ],
+        [
+          10,
+          11,
+          "false"
+        ],
+        [
+          11,
+          12,
+          "true"
+        ],
+        [
+          11,
+          13,
+          "false"
+        ],
+        [
+          12,
+          13,
+          "revert"
+        ]
+      ],
+      "unreachable": [],
+      "exit_reachable": true
+    },
+    {
+      "contract": "S08",
+      "function": "spin",
+      "nodes": [
+        {
+          "id": 1,
+          "kind": "ExpressionStatement",
+          "text": "total = n"
+        },
+        {
+          "id": 2,
+          "kind": "ForStatement",
+          "text": "for"
+        },
+        {
+          "id": 3,
+          "kind": "ExpressionStatement",
+          "text": "total += 1"
+        }
+      ],
+      "edges": [
+        [
+          0,
+          1,
+          "seq"
+        ],
+        [
+          1,
+          2,
+          "seq"
+        ],
+        [
+          2,
+          3,
+          "true"
+        ],
+        [
+          3,
+          2,
+          "loop_back"
+        ]
+      ],
+      "unreachable": [],
+      "exit_reachable": false
+    }
+  ]
+}

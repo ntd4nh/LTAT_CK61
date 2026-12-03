@@ -111,6 +111,8 @@ class FunctionStatements:
     function_src: str
     definition: Node = field(repr=False)
     nodes: list[StatementNode]
+    ast: SolidityAst | None = field(default=None, repr=False, compare=False)
+    """AST đã nạp (G-01) mà các nút trỏ vào; G-03 dùng để tra khai báo."""
 
     @property
     def unsupported(self) -> list[str]:
@@ -369,7 +371,7 @@ def extract_function(ast: SolidityAst, contract: Node, fn: Node, *, limits: dict
         return skip("empty_body")
     if len(stmts) > limits["max_statements"]:
         return skip("too_many_nodes", f"{len(stmts)} nút câu lệnh")
-    return FunctionStatements(contract["name"], name, fn["src"], fn, builder.build())
+    return FunctionStatements(contract["name"], name, fn["src"], fn, builder.build(), ast)
 
 
 def extract_all(ast: SolidityAst, *, limits: dict[str, int] | None = None,
