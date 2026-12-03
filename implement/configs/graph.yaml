@@ -1,0 +1,20 @@
+# Cấu hình đồ thị mã (B). Đặc tả: docs/specs/code-graph-spec.md (P-03).
+#
+# limits: giới hạn kích thước (đặc tả mục 1 và 4) — validator graph-v1 (S-02) kiểm tra theo đây,
+#         G-02 cắt cây theo đây.
+#   max_statements  hàm có nhiều nút câu lệnh hơn thì bỏ qua, lý do too_many_nodes
+#   max_tree_nodes  số nút tối đa của một cây AST con (kể cả nút TRUNC)
+#   max_tree_depth  số tầng nút thật tối đa của cây (gốc là tầng 1); tầng ngay dưới chỉ có lá TRUNC
+limits:
+  max_statements: 500
+  max_tree_nodes: 256
+  max_tree_depth: 32
+
+# mock: bộ sinh đồ thị giả (S-02). Lệnh: python -m sbpvd.graph.mock
+#   stripped_rate  tỷ lệ đồ thị giả lập hàm đã gỡ SBP (có nhãn 1 ở câu lệnh gọi ra ngoài);
+#                  phần còn lại giả lập hàm neutral (mọi nhãn là 0)
+mock:
+  count: 200
+  seed: 0
+  out: data/mock/graphs.jsonl
+  stripped_rate: 0.3

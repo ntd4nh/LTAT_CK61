@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/graph.schema.json",
+  "title": "graph-v1",
+  "description": "Đồ thị của một hàm (việc S-02). Nhà cung cấp: G-04 (dữ liệu thật), sbpvd.graph.mock (đồ thị giả). Người dùng: G-05, M-01…M-04, E-01, E-02, E-03, I-03. Đặc tả: implement/docs/specs/code-graph-spec.md mục 6. Các luật liên trường (thứ tự nút, nút ảo, chỉ số cạnh và cây, bất biến CFG) nằm ở src/sbpvd/graph/validate.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "graph_id", "sample_id", "file_path", "solc_version", "contract", "function",
+    "function_src", "nodes", "edges", "unsupported"
+  ],
+  "properties": {
+    "schema_version": {"const": "graph-v1"},
+    "graph_id": {
+      "description": "Khóa của đồ thị; (graph_id, id của nút) là khóa duy nhất của một nút (P-04 mục 8.1). Quy ước: graph_id = sample_id khi đồ thị dựng từ một mẫu sample-v1.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.@$-]+$"
+    },
+    "sample_id": {
+      "description": "Nối với sample-v1, cùng quy ước <contract_uid>__<contract>__<function>[@<byte đầu của function_src>]__<strip-R1a|strip-R1b|orig>.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+__[A-Za-z_$][A-Za-z0-9_$]*__[A-Za-z_$][A-Za-z0-9_$]*(@[0-9]+)?__(strip-R1a|strip-R1b|orig)$"
+    },
+    "file_path": {
+      "description": "Đường dẫn tương đối tới tệp .sol, tính từ implement/, dùng dấu /.",
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*\\\\)(?!(.*/)?\\.\\./).+\\.sol$"
+    },
+    "solc_version": {"type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$"},
+    "contract": {"$ref": "#/$defs/identifier"},
+    "function": {
+      "description": "name của FunctionDefinition; constructor, receive, fallback cho ba loại đặc biệt (đặc tả mục 1).",
+      "$ref": "#/$defs/identifier"
+    },
+    "function_src": {"$ref": "#/$defs/src"},
+    "nodes": {
+      "description": "Sắp theo id: ENTRY (id 0), các nút câu lệnh 1…n theo byte đầu của src, EXIT (id n+1).",
+      "type": "array",
+      "minItems": 3,
+      "items": {"$ref": "#/$defs/node"}
+    },
+    "edges": {
+      "description": "Cạnh CFG [nguồn, đích, loại] (đặc tả mục 3). Là tập hợp: không có hai cạnh trùng cả ba thành phần.",
+      "type": "array",
+      "minItems": 2,
+      "items": {"$ref": "#/$defs/edge"}
+    },
+    "unsupported": {
+      "description": "Cấu trúc không hỗ trợ có trong hàm (đặc tả mục 8). Có InlineAssembly khi và chỉ khi có nút InlineAssembly.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["InlineAssembly"]}
+    }
+  },
+  "$defs": {
+    "src": {
+      "description": "Byte span của solc: start:length:file_index (đơn vị byte UTF-8).",
+      "type": "string",
+      "pattern": "^[0-9]+:[0-9]+:[0-9]+$"
+    },
+    "identifier": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"},
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "kind", "virtual", "src", "span", "label", "call_kind", "writes_state", "unreachable",
+        "truncated", "ast"
+      ],
+      "properties": {
+        "id": {"type": "integer", "minimum": 0},
+        "kind": {
+          "description": "nodeType của câu lệnh theo đặc tả mục 2.1, hoặc ENTRY/EXIT.",
+          "enum": [
+            "ENTRY", "EXIT", "ExpressionStatement", "VariableDeclarationStatement", "Return", "EmitStatement",
+            "RevertStatement", "Throw", "Break", "Continue", "InlineAssembly", "IfStatement", "WhileStatement",
+            "DoWhileStatement", "ForStatement", "TryStatement"
+          ]
+        },
+        "virtual": {"type": "boolean"},
+        "src": {
+          "description": "src của nút theo đặc tả mục 2.1 (nút phần đầu: src của điều kiện hoặc lời gọi sau try). null với nút ảo.",
+          "anyOf": [{"$ref": "#/$defs/src"}, {"type": "null"}]
+        },
+        "span": {
+          "description": "Vị trí hiển thị theo đặc tả mục 7. null với nút ảo.",
+          "anyOf": [{"$ref": "#/$defs/span"}, {"type": "null"}]
+        },
+        "label": {"description": "1/0 do G-04 ghép từ sample-v1; -1 với nút ảo.", "enum": [-1, 0, 1]},
+        "call_kind": {
+          "description": "Loại lời gọi ra ngoài trong cây con của nút (P-02 mục 6.1), null nếu không có. Có ở mọi nút câu lệnh.",
+          "enum": [
+            "external-call", "low-level-call", "low-level-call-value", "delegatecall", "send", "transfer",
+            "wrapper", null
+          ]
+        },
+        "writes_state": {"type": "boolean"},
+        "unreachable": {"description": "Mã chết: không đến được từ ENTRY (đặc tả mục 3.2).", "type": "boolean"},
+        "truncated": {"description": "Cây AST con bị cắt theo giới hạn (đặc tả mục 4).", "type": "boolean"},
+        "ast": {"$ref": "#/$defs/ast"}
+      }
+    },
+    "span": {
+      "description": "Dòng và cột đánh số từ 1; cột đếm theo ký tự Unicode; end_col là cột của ký tự cuối (tính cả nó).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_line", "start_col", "end_line", "end_col"],
+      "properties": {
+        "start_line": {"type": "integer", "minimum": 1},
+        "start_col": {"type": "integer", "minimum": 1},
+        "end_line": {"type": "integer", "minimum": 1},
+        "end_col": {"type": "integer", "minimum": 1}
+      }
+    },
+    "ast": {
+      "description": "Cây AST con tuần tự hóa theo duyệt trước (đặc tả mục 4): ba mảng cùng độ dài; parent = -1 ở gốc (chỉ số 0).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["types", "values", "parent"],
+      "properties": {
+        "types": {
+          "description": "nodeType của solc; ENTRY/EXIT với nút ảo; TRUNC với nút thay cho phần bị cắt.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^[A-Za-z]+$"}
+        },
+        "values": {
+          "description": "Token đã chuẩn hóa (đặc tả mục 5); chuỗi rỗng nếu nodeType không có token.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"}
+        },
+        "parent": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "integer", "minimum": -1}
+        }
+      }
+    },
+    "edge": {
+      "type": "array",
+      "prefixItems": [
+        {"type": "integer", "minimum": 0},
+        {"type": "integer", "minimum": 0},
+        {"enum": ["seq", "true", "false", "loop_back", "break", "continue", "return", "revert"]}
+      ],
+      "minItems": 3,
+      "items": false
+    }
+  }
+}

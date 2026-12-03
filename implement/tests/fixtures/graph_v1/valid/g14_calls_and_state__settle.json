@@ -1,0 +1,303 @@
+{
+  "schema_version": "graph-v1",
+  "graph_id": "p03-g14_calls_and_state__G14__settle__orig",
+  "sample_id": "p03-g14_calls_and_state__G14__settle__orig",
+  "file_path": "tests/fixtures/graph/g14_calls_and_state.sol",
+  "solc_version": "0.8.34",
+  "contract": "G14",
+  "function": "settle",
+  "function_src": "465:574:0",
+  "nodes": [
+    {
+      "id": 0,
+      "kind": "ENTRY",
+      "virtual": true,
+      "src": null,
+      "span": null,
+      "label": -1,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ENTRY"],
+        "values": ["ENTRY"],
+        "parent": [-1]
+      }
+    },
+    {
+      "id": 1,
+      "kind": "VariableDeclarationStatement",
+      "virtual": false,
+      "src": "559:44:0",
+      "span": {"start_line": 17, "start_col": 9, "end_line": 17, "end_col": 52},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["VariableDeclarationStatement", "VariableDeclaration", "FunctionCall", "MemberAccess", "Identifier", "FunctionCall", "ElementaryTypeNameExpression", "Identifier"],
+        "values": ["", "uint", "functionCall", "balanceOf", "PARAM", "typeConversion", "address", "this"],
+        "parent": [-1, 0, 0, 2, 3, 2, 5, 5]
+      }
+    },
+    {
+      "id": 2,
+      "kind": "VariableDeclarationStatement",
+      "virtual": false,
+      "src": "613:34:0",
+      "span": {"start_line": 18, "start_col": 9, "end_line": 18, "end_col": 42},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["VariableDeclarationStatement", "VariableDeclaration", "IndexAccess", "Identifier", "Identifier"],
+        "values": ["", "struct", "", "STATE_VAR", "PARAM"],
+        "parent": [-1, 0, 0, 2, 2]
+      }
+    },
+    {
+      "id": 3,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "657:16:0",
+      "span": {"start_line": 19, "start_col": 9, "end_line": 19, "end_col": 24},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": true,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "Assignment", "MemberAccess", "Identifier", "Identifier"],
+        "values": ["", "=", "FIELD", "LOCAL_VAR", "LOCAL_VAR"],
+        "parent": [-1, 0, 1, 2, 1]
+      }
+    },
+    {
+      "id": 4,
+      "kind": "VariableDeclarationStatement",
+      "virtual": false,
+      "src": "683:37:0",
+      "span": {"start_line": 20, "start_col": 9, "end_line": 20, "end_col": 45},
+      "label": 0,
+      "call_kind": "low-level-call-value",
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["VariableDeclarationStatement", "VariableDeclaration", "FunctionCall", "FunctionCallOptions", "MemberAccess", "Identifier", "Identifier", "Literal"],
+        "values": ["", "bool", "functionCall", "value", "call", "PARAM", "PARAM", "EMPTY_STR"],
+        "parent": [-1, 0, 0, 2, 3, 4, 3, 2]
+      }
+    },
+    {
+      "id": 5,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "730:26:0",
+      "span": {"start_line": 21, "start_col": 9, "end_line": 21, "end_col": 34},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "Identifier", "Identifier", "Literal"],
+        "values": ["", "functionCall", "require", "LOCAL_VAR", "STR"],
+        "parent": [-1, 0, 1, 1, 1]
+      }
+    },
+    {
+      "id": 6,
+      "kind": "IfStatement",
+      "virtual": false,
+      "src": "770:24:0",
+      "span": {"start_line": 22, "start_col": 13, "end_line": 22, "end_col": 36},
+      "label": 0,
+      "call_kind": "external-call",
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["IfStatement", "UnaryOperation", "FunctionCall", "MemberAccess", "Identifier", "Identifier", "Identifier"],
+        "values": ["", "!", "functionCall", "transfer", "PARAM", "PARAM", "PARAM"],
+        "parent": [-1, 0, 1, 2, 3, 2, 2]
+      }
+    },
+    {
+      "id": 7,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "810:17:0",
+      "span": {"start_line": 23, "start_col": 13, "end_line": 23, "end_col": 29},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": true,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "MemberAccess", "Identifier", "Identifier"],
+        "values": ["", "functionCall", "push", "STATE_VAR", "PARAM"],
+        "parent": [-1, 0, 1, 2, 1]
+      }
+    },
+    {
+      "id": 8,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "847:21:0",
+      "span": {"start_line": 25, "start_col": 9, "end_line": 25, "end_col": 29},
+      "label": 0,
+      "call_kind": "delegatecall",
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "MemberAccess", "Identifier", "Literal"],
+        "values": ["", "functionCall", "delegatecall", "PARAM", "EMPTY_STR"],
+        "parent": [-1, 0, 1, 2, 1]
+      }
+    },
+    {
+      "id": 9,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "878:14:0",
+      "span": {"start_line": 26, "start_col": 9, "end_line": 26, "end_col": 22},
+      "label": 0,
+      "call_kind": "transfer",
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "MemberAccess", "Identifier", "Literal"],
+        "values": ["", "functionCall", "transfer", "PARAM", "1"],
+        "parent": [-1, 0, 1, 2, 1]
+      }
+    },
+    {
+      "id": 10,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "902:27:0",
+      "span": {"start_line": 27, "start_col": 9, "end_line": 27, "end_col": 35},
+      "label": 0,
+      "call_kind": "send",
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "Identifier", "FunctionCall", "MemberAccess", "Identifier", "Literal", "Literal"],
+        "values": ["", "functionCall", "require", "functionCall", "send", "PARAM", "1", "STR"],
+        "parent": [-1, 0, 1, 1, 3, 4, 3, 1]
+      }
+    },
+    {
+      "id": 11,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "939:19:0",
+      "span": {"start_line": 28, "start_col": 9, "end_line": 28, "end_col": 27},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": true,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "UnaryOperation", "IndexAccess", "Identifier", "Identifier"],
+        "values": ["", "delete", "", "STATE_VAR", "PARAM"],
+        "parent": [-1, 0, 1, 2, 2]
+      }
+    },
+    {
+      "id": 12,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "968:13:0",
+      "span": {"start_line": 29, "start_col": 9, "end_line": 29, "end_col": 21},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": true,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "FunctionCall", "MemberAccess", "Identifier"],
+        "values": ["", "functionCall", "pop", "STATE_VAR"],
+        "parent": [-1, 0, 1, 2]
+      }
+    },
+    {
+      "id": 13,
+      "kind": "VariableDeclarationStatement",
+      "virtual": false,
+      "src": "991:21:0",
+      "span": {"start_line": 30, "start_col": 9, "end_line": 30, "end_col": 29},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["VariableDeclarationStatement", "VariableDeclaration", "Identifier"],
+        "values": ["", "uint", "STATE_VAR"],
+        "parent": [-1, 0, 0]
+      }
+    },
+    {
+      "id": 14,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "1022:10:0",
+      "span": {"start_line": 31, "start_col": 9, "end_line": 31, "end_col": 18},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "Assignment", "Identifier", "Literal"],
+        "values": ["", "+=", "LOCAL_VAR", "1"],
+        "parent": [-1, 0, 1, 1]
+      }
+    },
+    {
+      "id": 15,
+      "kind": "EXIT",
+      "virtual": true,
+      "src": null,
+      "span": null,
+      "label": -1,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["EXIT"],
+        "values": ["EXIT"],
+        "parent": [-1]
+      }
+    }
+  ],
+  "edges": [
+    [0, 1, "seq"],
+    [1, 2, "seq"],
+    [2, 3, "seq"],
+    [3, 4, "seq"],
+    [4, 5, "seq"],
+    [5, 6, "seq"],
+    [6, 7, "true"],
+    [6, 8, "false"],
+    [7, 8, "seq"],
+    [8, 9, "seq"],
+    [9, 10, "seq"],
+    [10, 11, "seq"],
+    [11, 12, "seq"],
+    [12, 13, "seq"],
+    [13, 14, "seq"],
+    [14, 15, "seq"]
+  ],
+  "unsupported": []
+}

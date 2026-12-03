@@ -1,0 +1,122 @@
+{
+  "schema_version": "graph-v1",
+  "graph_id": "p03-g01_seq_basic__G01__add__orig",
+  "sample_id": "p03-g01_seq_basic__G01__add__orig",
+  "file_path": "tests/fixtures/graph/g01_seq_basic.sol",
+  "solc_version": "0.8.34",
+  "contract": "G01",
+  "function": "add",
+  "function_src": "193:148:0",
+  "nodes": [
+    {
+      "id": 0,
+      "kind": "ENTRY",
+      "virtual": true,
+      "src": null,
+      "span": null,
+      "label": -1,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ENTRY"],
+        "values": ["ENTRY"],
+        "parent": [-1]
+      }
+    },
+    {
+      "id": 1,
+      "kind": "VariableDeclarationStatement",
+      "virtual": false,
+      "src": "252:17:0",
+      "span": {"start_line": 10, "start_col": 9, "end_line": 10, "end_col": 25},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["VariableDeclarationStatement", "VariableDeclaration", "BinaryOperation", "Identifier", "Literal"],
+        "values": ["", "uint", "+", "PARAM", "1"],
+        "parent": [-1, 0, 0, 2, 2]
+      }
+    },
+    {
+      "id": 2,
+      "kind": "ExpressionStatement",
+      "virtual": false,
+      "src": "279:10:0",
+      "span": {"start_line": 11, "start_col": 9, "end_line": 11, "end_col": 18},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": true,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["ExpressionStatement", "Assignment", "Identifier", "Identifier"],
+        "values": ["", "+=", "STATE_VAR", "LOCAL_VAR"],
+        "parent": [-1, 0, 1, 1]
+      }
+    },
+    {
+      "id": 3,
+      "kind": "EmitStatement",
+      "virtual": false,
+      "src": "299:13:0",
+      "span": {"start_line": 12, "start_col": 9, "end_line": 12, "end_col": 21},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["EmitStatement", "FunctionCall", "Identifier", "Identifier"],
+        "values": ["", "functionCall", "EVENT", "LOCAL_VAR"],
+        "parent": [-1, 0, 1, 1]
+      }
+    },
+    {
+      "id": 4,
+      "kind": "Return",
+      "virtual": false,
+      "src": "322:12:0",
+      "span": {"start_line": 13, "start_col": 9, "end_line": 13, "end_col": 20},
+      "label": 0,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["Return", "Identifier"],
+        "values": ["", "STATE_VAR"],
+        "parent": [-1, 0]
+      }
+    },
+    {
+      "id": 5,
+      "kind": "EXIT",
+      "virtual": true,
+      "src": null,
+      "span": null,
+      "label": -1,
+      "call_kind": null,
+      "writes_state": false,
+      "unreachable": false,
+      "truncated": false,
+      "ast": {
+        "types": ["EXIT"],
+        "values": ["EXIT"],
+        "parent": [-1]
+      }
+    }
+  ],
+  "edges": [
+    [0, 1, "seq"],
+    [1, 2, "seq"],
+    [2, 3, "seq"],
+    [3, 4, "seq"],
+    [4, 5, "return"]
+  ],
+  "unsupported": []
+}

@@ -38,7 +38,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
-| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟩 Sẵn sàng | — |
+| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | 🟦 Đang làm | — |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | 🟩 Sẵn sàng | — |
@@ -110,3 +110,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 16 | S-01 | 🟦 → ✅ Xong | A – Nhi | — | Schema `sample-v1` + validator; 4 mẫu hợp lệ, 11 mẫu sai báo đúng trường; ánh xạ `stmt_src` vào nút P-03 kiểm tra trên AST thật; 213 test qua, kể cả bản clone mới. Chưa mở trọn việc nào (D-05 chờ D-04, G-02; G-04 chờ G-03, D-05, S-02) |
 | 17 | D-01 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-01-collect-manifest` | Bắt đầu thu thập corpus |
 | 18 | D-01 | 🟦 → ✅ Xong | A – Nhi | — | 2 nguồn ghim sha256 (`sbp_dataset`, SmartBugs-wild); manifest 111.047 tệp `.sol`, 0 thiếu sha256/nguồn, chạy lại ra đúng từng byte; khảo sát đạt mọi ngưỡng P-02 (≈2.800 hàm stripped, ≈1.400 hợp đồng) → đi tiếp. Mở khóa D-02 (A – Nhi) |
+| 19 | S-02 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/S-02-graph-schema` | Bắt đầu schema `graph-v1`, validator và bộ sinh đồ thị giả |

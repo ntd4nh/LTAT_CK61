@@ -264,6 +264,21 @@ Mục đích: mô hình học cấu trúc và ý nghĩa, không học thuộc t�
 
 Không xét lời gọi hàm nội bộ có ghi trạng thái [ĐX]. Khai báo con trỏ `T storage p = x;` **chưa** phải là ghi.
 
+### 6.3. Đã chốt ở S-02
+
+Schema: [`schemas/graph.schema.json`](../../schemas/graph.schema.json). Validator: `python -m sbpvd.graph.validate <tệp>`. Đồ thị viết tay từ fixture: `tests/fixtures/graph_v1/valid/`. Đồ thị giả: `python -m sbpvd.graph.mock`. Các quy ước dưới đây bổ sung cho mục 4 và 6 [ĐX]:
+
+| Điểm | Quy ước |
+| --- | --- |
+| `graph_id` | Bằng `sample_id` khi đồ thị dựng từ một mẫu `sample-v1`; không trùng trong một tệp |
+| `sample_id` | Cùng quy ước với `sample-v1`. Validator kiểm tra phần `contract`, `function` (và `@<byte đầu>`) khớp các trường của đồ thị. Đồ thị không lấy từ `samples` (fixture, demo) vẫn đặt một `sample_id` đúng dạng, ví dụ `p03-g01_seq_basic__G01__add__orig` |
+| Nút ảo | Cây `types = values = ["ENTRY"]` (hoặc `["EXIT"]`), `parent = [-1]`; `call_kind = null`; `writes_state`, `unreachable`, `truncated` là `false` |
+| Nút cây không có token | `values[i] = ""`; P-04 đổi thành `<NONE>` khi tạo embedding |
+| Cắt cây (mục 4) | Gốc ở tầng 1. Giữ tối đa `max_tree_depth` (32) tầng nút thật; mỗi cây con bắt đầu ở tầng 33 được thay bằng **một** lá `TRUNC` (`types = values = "TRUNC"`). Sau đó, nếu còn quá `max_tree_nodes` (256) nút thì giữ 256 nút đầu theo duyệt trước. `truncated = true` khi xảy ra một trong hai việc. G-02 dùng hàm `sbpvd.graph.tree.truncate` |
+| `unsupported` | Chỉ nhận `"InlineAssembly"`; thêm loại nút mờ mới phải lên `graph-v2` |
+| `label` | Luôn là `-1`/`0`/`1`, không có giá trị "chưa gán". Đồ thị dựng từ fixture P-03 (không có SBP) mang nhãn 0 |
+| Validator kiểm tra thêm | Mục 2.2–2.3 (nút ảo, đánh số theo byte đầu); mục 3.2 (số cạnh theo loại nút, đích của `return`/`revert`/`continue`/`loop_back`, `unreachable`, EXIT đến được); mục 4 (cây duyệt trước, giới hạn kích thước); nhãn 1 chỉ ở nút có `call_kind` |
+
 ---
 
 ## 7. Vị trí và span hiển thị
