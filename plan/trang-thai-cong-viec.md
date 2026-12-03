@@ -35,7 +35,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
 | P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
 | D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | ✅ Xong | [D-01](bao-cao-viec/D-01.md) |
-| R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | 🟩 Sẵn sàng | — |
+| R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | ✅ Xong | [R-04](bao-cao-viec/R-04.md) |
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | ✅ Xong | [G-01](bao-cao-viec/G-01.md) |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
@@ -120,3 +120,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 26 | G-03 | 🟦 → ✅ Xong | B – Trường | — | Cạnh khớp đáp án 16 fixture P-03 × 6 bản solc và fixture mới s08 (ca khó); bất biến kiểm tra bằng validator S-02; đối chiếu Slither trên 95 hàm: 82 trùng hoàn toàn, 40 cạnh khác nhau đều đã giải thích (`docs/reports/cfg-crosscheck.md`); 828 test qua, kể cả bản clone mới không có Slither. Chưa mở trọn việc nào: G-04 còn chờ D-05 |
 | 27 | D-02 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-02-batch-compile` | Bắt đầu bộ biên dịch hàng loạt và `compile_file()` |
 | 28 | D-02 | 🟦 → ✅ Xong | A – Nhi | — | `compile_file()` dùng chung (chọn solc 0.4.24–0.8.34 theo pragma, cache sha256); cả corpus 108.082/111.047 tệp (97,3%) ok, mọi tệp lỗi có loại và lý do; chạy lần hai gọi solc 0 lần, kết quả giống từng byte; 921 test qua, kể cả bản clone mới. Có sẵn `compile_for_export`/`compile_for_demo` cho G-04, I-03 (B – Trường). Mở khóa D-03 (A – Nhi) |
+| 29 | R-04 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/R-04-context` | Bắt đầu phần bối cảnh của báo cáo; slide tạm bỏ qua theo yêu cầu của Nhi |
+| 30 | R-04 | 🟦 → ✅ Xong | A – Nhi | — | `implement/report/01-boi-canh.md` (8 mục, có ví dụ thật F02 `claim`); 27/27 thẻ TL đúng trang, 69/69 cụm trích trong sổ khớp PDF; thêm TL-26…TL-35, NTC-15, NTC-16; bản in không nói theDAO là reentrancy nên dẫn NTC-16. Slide phần 1 chưa làm theo yêu cầu của Nhi, làm trước R-06. Chưa mở trọn việc nào: R-05, R-06 còn chờ R-01, R-02, R-03 |
