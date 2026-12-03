@@ -892,13 +892,14 @@ def render_report(units: list[dict[str, str]], statuses: list[dict[str, str]], c
         L.append(f"| {name} | {len(us)} | {uo} | {_pct(uo, len(us))} | {len(fs)} | {fo} | {_pct(fo, len(fs))} |")
 
     L += ["", "## 2. Tỷ lệ biên dịch theo phiên bản", "",
-          "Đơn vị ok: theo phiên bản đã dùng. Đơn vị lỗi: theo phiên bản thử đầu tiên (cột `tried`); lỗi "
-          "`unsupported_version` không có phiên bản nên ghi riêng.", "",
+          "Đơn vị ok: theo phiên bản đã dùng. Đơn vị lỗi: theo phiên bản thử đầu tiên (cột `tried`). Đơn vị lỗi trước "
+          "khi gọi solc (`unsupported_version`, `etherscan_json`, `missing_import`, `not_solidity`, …) ghi ở dòng "
+          "cuối.", "",
           "| Phiên bản nhỏ | Đơn vị | Ok | Tỷ lệ ok | Lỗi |", "| --- | ---: | ---: | ---: | ---: |"]
     by_minor: dict[str, Counter] = defaultdict(Counter)
     for u in units:
         v = u["solc_version"] or (u["tried"].split()[0] if u["tried"] else "")
-        by_minor[_minor(v) or "(không chọn được)"][u["status"]] += 1
+        by_minor[_minor(v) or "(chưa gọi solc)"][u["status"]] += 1
     for m in sorted(by_minor, key=lambda m: (m.startswith("("), tuple(int(x) for x in m.split(".")) if m[0].isdigit() else ())):
         c = by_minor[m]
         n = c["ok"] + c["error"]
