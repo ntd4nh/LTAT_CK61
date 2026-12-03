@@ -285,6 +285,20 @@ Schema: [`schemas/graph.schema.json`](../../schemas/graph.schema.json). Validato
 | `label` | Luôn là `-1`/`0`/`1`, không có giá trị "chưa gán". Đồ thị dựng từ fixture P-03 (không có SBP) mang nhãn 0 |
 | Validator kiểm tra thêm | Mục 2.2–2.3 (nút ảo, đánh số theo byte đầu); mục 3.2 (số cạnh theo loại nút, đích của `return`/`revert`/`continue`/`loop_back`, `unreachable`, EXIT đến được); mục 4 (cây duyệt trước, giới hạn kích thước); nhãn 1 chỉ ở nút có `call_kind` |
 
+### 6.4. Đã chốt ở G-02
+
+Cài đặt: `sbpvd.graph.statements` (`extract_all`, `extract_function`, `enclosing_statement`). Đầu vào là AST đã chuẩn hóa của G-01. Các quy ước dưới đây bổ sung cho mục 1, 2.4, 5 và 6.2 [ĐX]:
+
+| Điểm | Quy ước |
+| --- | --- |
+| Phạm vi hàm | Mọi `FunctionDefinition` trong hợp đồng, interface, library. Hàm tự do (ngoài hợp đồng, từ 0.7.1) không có đồ thị. Thêm lý do bỏ qua `unsupported_construct` khi thân hàm có loại câu lệnh ngoài mục 2.1 (chưa gặp ở 0.4–0.8) |
+| `enclosing_statement(src)` | Trả về nút có **vùng** chứa trọn `src`. Vùng của câu lệnh thường là cả câu lệnh; vùng của nút phần đầu chỉ gồm các phần đầu (điều kiện; khởi tạo, điều kiện, cập nhật của `for`; lời gọi sau `try`), không gồm thân. `src` nằm ngoài mọi vùng (trong modifier, đầu hàm, cả câu lệnh điều khiển) cho `None`. Tra ngược `stmt_src` của `sample-v1` (= `src` của nút) cũng ra đúng nút |
+| Token bổ sung (mục 5.1) | `UserDefinedTypeName` (ví dụ dưới `new C(…)`): một nút, token vai trò của khai báo được trỏ tới (bỏ nút con `IdentifierPath` của 0.8 để mọi phiên bản cùng hình dạng). `ElementaryTypeName` (dưới `new uint256[](n)`): nhóm kiểu. `ArrayTypeName`: rỗng. `ElementaryTypeNameExpression` lấy nhóm kiểu từ `typeDescriptions` (`type(address payable)` → `address_payable`). Literal kiểu số mà `typeDescriptions` là `address` → `ADDR`. Đơn vị (`1 ether`) bị bỏ qua |
+| Token vai trò (mục 5.2) | Biến `constant`/`immutable` ở bất kỳ đâu (kể cả hằng mức tệp) → `CONST`. Tham số của mệnh đề `catch`, biến trả về có tên → `LOCAL_VAR` |
+| Danh sách giữ tên | `configs/graph.yaml`, khóa `tokens.keep_member_names`; phải đồng bộ khi D-05 đổi danh sách hàm bọc của P-02 mục 6.2 |
+| `writes_state` (mục 6.2) | Nút phần đầu chỉ xét các phần đầu (ví dụ `while (counter++ < 3)`, phần cập nhật `a++` của `for`). Vế trái dạng tuple `(a, b) = …` xét từng thành phần. Biến gốc là biến trạng thái, hoặc biến `storage` (con trỏ cục bộ, tham số `storage` của hàm internal). `push`/`pop` xét biến gốc của mảng. Không xét bên trong assembly |
+| Cắt cây | Dựng cây chỉ tới tầng 33 (phần sâu hơn thành `TRUNC` ngay khi dựng, nên biểu thức rất sâu không làm tràn đệ quy), rồi `tree.truncate` như mục 6.3 |
+
 ---
 
 ## 7. Vị trí và span hiển thị

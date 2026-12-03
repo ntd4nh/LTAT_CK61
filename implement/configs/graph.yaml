@@ -10,6 +10,34 @@ limits:
   max_tree_nodes: 256
   max_tree_depth: 32
 
+# tokens: chuẩn hóa token của cây AST con (đặc tả mục 5.2) — G-02.
+#   keep_member_names  tên hàm của MemberAccess được giữ nguyên thay vì đổi thành token vai trò:
+#                      hàm bọc của P-02 mục 6.2 (đồng bộ khi D-05 đổi danh sách hàm bọc) và hàm chuẩn ERC20/ERC721
+tokens:
+  keep_member_names:
+    # P-02 mục 6.2: Address, SafeERC20, SafeTransferLib/TransferHelper, ERC721 nội bộ
+    - sendValue
+    - functionCall
+    - functionCallWithValue
+    - functionDelegateCall
+    - safeTransfer
+    - safeTransferFrom
+    - safeApprove
+    - safeIncreaseAllowance
+    - safeDecreaseAllowance
+    - forceApprove
+    - safeTransferETH
+    - _safeMint
+    - _safeTransfer
+    # ERC20 / ERC721
+    - transfer
+    - transferFrom
+    - approve
+    - balanceOf
+    - allowance
+    - totalSupply
+    - ownerOf
+
 # mock: bộ sinh đồ thị giả (S-02). Lệnh: python -m sbpvd.graph.mock
 #   stripped_rate  tỷ lệ đồ thị giả lập hàm đã gỡ SBP (có nhãn 1 ở câu lệnh gọi ra ngoài);
 #                  phần còn lại giả lập hàm neutral (mọi nhãn là 0)
