@@ -17,3 +17,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 6 | [S-01](S-01.md) | Schema `sample-v1` và bộ kiểm tra | A – Nhi | ✅ Xong | Định dạng mẫu dữ liệu chung giữa phần dữ liệu và phần đồ thị, kèm lệnh kiểm tra chỉ ra đúng trường sai |
 | 7 | [D-01](D-01.md) | Thu thập hợp đồng, lập manifest, khảo sát đủ dữ liệu chưa | A – Nhi | ✅ Xong | 111.047 tệp hợp đồng thật từ 2 nguồn, có sổ ghi mã băm; khảo sát cho thấy đủ dữ liệu để đi tiếp |
 | 8 | [S-02](S-02.md) | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B – Trường | ✅ Xong | Định dạng đồ thị chung giữa phần đồ thị và phần mô hình, lệnh kiểm tra chỉ ra đúng chỗ sai, và 200 đồ thị giả để Danh viết mô hình ngay |
+| 9 | [G-01](G-01.md) | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B – Trường | ✅ Xong | Một cách chung để đọc AST của mọi bản solc 0.4–0.8 và chỉ đúng dòng–cột của câu lệnh, kể cả khi có tiếng Việt, emoji, CRLF |
