@@ -43,10 +43,10 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | 🟩 Sẵn sàng | — |
 | E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | ⬜ Chưa sẵn sàng | — |
-| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | 🟦 Đang làm | — |
+| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | 🟩 Sẵn sàng | — |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ⬜ Chưa sẵn sàng | — |
-| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ⬜ Chưa sẵn sàng | — |
+| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | 🟩 Sẵn sàng | — |
 | M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
@@ -115,3 +115,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 21 | G-01 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/G-01-ast-srcmap` | Bắt đầu lớp nạp AST, chuẩn hóa phiên bản, ánh xạ byte → dòng–cột |
 | 22 | G-01 | 🟦 → ✅ Xong | B – Trường | — | `srcmap` + `SolidityAst`; chuẩn hóa cú pháp 0.4–0.6 về cú pháp mới; kiểm tra trên 6 bản solc (thêm 0.5.17, 0.7.6 vào `configs/solc.yaml`): 485 câu lệnh của 16 fixture P-03 trích đúng đoạn mã và dòng–cột, kể cả Unicode trước câu lệnh và CRLF; bản nháp D-03 trên mọi fixture P-02 dùng được API; 446 test qua, kể cả bản clone mới. Mở khóa G-02 (B – Trường); D-03 còn chờ D-02 |
 | 23 | G-02 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/G-02-statements` | Bắt đầu tách nút câu lệnh, cây AST con, `enclosing_statement` |
+| 24 | G-02 | 🟦 → ✅ Xong | B – Trường | — | Nút câu lệnh + cây AST con khớp đáp án 16 fixture P-03 × 6 bản solc và 4 đồ thị viết tay S-02; đổi tên mọi định danh thì cây không đổi; `enclosing_statement` đúng 60 nhãn dương và 62 câu lệnh nhãn 0 của P-02 (if, while, try, require); 717 test qua, kể cả bản clone mới. Mở khóa G-03 (B – Trường); D-05 còn chờ D-04, `enclosing_statement` dùng được ngay |
