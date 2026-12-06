@@ -66,6 +66,9 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | `python -m pytest` | Chạy toàn bộ test |
 | `python -m sbpvd.solidity.compile batch --install` | Biên dịch cả corpus theo `data/manifest.csv` (D-02): cache ở `data/compiled/`, trạng thái từng tệp ở `data/compiled/status.csv`, thống kê ở [docs/reports/compile-stats.md](docs/reports/compile-stats.md). Chạy lại thì lấy từ cache |
 | `python -m sbpvd.solidity.compile file <tệp.sol>` | Biên dịch một tệp (tự chọn solc theo `pragma`) và in kết quả |
+| `python -m sbpvd.eval.mock_predictions [--method ssgnn] [--seed 0]` | Sinh dự đoán giả `prediction-v1` cho đồ thị giả `data/mock/graphs.jsonl` (S-03), ghi vào `data/mock/predictions.jsonl` |
+| `python -m sbpvd.eval.validate predictions <tệp.jsonl> [--graphs <đồ thị.jsonl>]` | Kiểm tra tệp dự đoán theo `prediction-v1`; có `--graphs` thì kiểm tra thêm việc phủ đủ nút câu lệnh (S-03) |
+| `python -m sbpvd.eval.validate metrics <tệp.json>` | Kiểm tra bản ghi chỉ số theo `metrics-v1` (S-03) |
 
 Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản. Bộ biên dịch D-02 được chọn mọi bản từ 0.4.24 đến 0.8.34 (mục `compile` cùng tệp) theo `pragma` của từng tệp; `batch --install` tự tải các bản cần dùng.
 

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/prediction.schema.json",
+  "title": "prediction-v1",
+  "description": "Một dòng JSONL là dự đoán cho một nút câu lệnh (không ảo) của một đồ thị graph-v1. Đặc tả P-04 mục 8.2. Tệp dự đoán KHÔNG chứa nhãn gốc: bộ đánh giá lấy nhãn từ đồ thị theo (graph_id, node_id). Luật liên trường (pred khớp score và threshold, seed theo method, một lần chạy mỗi tệp, không trùng nút) do sbpvd.eval.validate kiểm tra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "method", "seed", "graph_id", "node_id", "file_path", "contract", "span", "score", "pred", "threshold"],
+  "properties": {
+    "schema_version": {
+      "description": "Tùy chọn. Nếu có thì phải là prediction-v1.",
+      "const": "prediction-v1"
+    },
+    "run_id": {
+      "description": "Mã lần chạy, trùng với cột run_id trong results/registry.csv.",
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "description": "Phương pháp (P-04 mục 3.2): ssgnn, b2, b3 cho điểm liên tục; b0a, b0b, b1 cho điểm 0/1.",
+      "enum": ["ssgnn", "b2", "b3", "b0a", "b0b", "b1"]
+    },
+    "seed": {
+      "description": "Seed của lần chạy: số nguyên với ssgnn, b2, b3; null với b0a, b0b, b1.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "graph_id": {"type": "string", "minLength": 1},
+    "node_id": {
+      "description": "id của nút câu lệnh trong đồ thị; nút ảo (ENTRY = 0, EXIT) không được dự đoán.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "file_path": {"type": "string", "minLength": 1},
+    "contract": {"type": "string", "minLength": 1},
+    "span": {"$ref": "#/$defs/span"},
+    "score": {
+      "description": "Điểm p(v) ∈ [0, 1] của lớp dương. b0a, b0b, b1 chỉ dùng 0 hoặc 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "pred": {
+      "description": "Nhãn dự đoán, phải bằng 1[score ≥ threshold].",
+      "type": "integer",
+      "enum": [0, 1]
+    },
+    "threshold": {
+      "description": "Ngưỡng τ đã dùng (chọn trên validation, P-04 mục 4.3). b0a, b0b, b1 dùng 0,5 danh nghĩa.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "$defs": {
+    "span": {
+      "description": "Giống span của graph-v1: dòng và cột đánh số từ 1; cột đếm theo ký tự Unicode; end_col là cột của ký tự cuối (tính cả nó).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_line", "start_col", "end_line", "end_col"],
+      "properties": {
+        "start_line": {"type": "integer", "minimum": 1},
+        "start_col": {"type": "integer", "minimum": 1},
+        "end_line": {"type": "integer", "minimum": 1},
+        "end_col": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

@@ -40,9 +40,9 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | ✅ Xong | [G-01](bao-cao-viec/G-01.md) |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
-| S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | 🟩 Sẵn sàng | — |
+| S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | ✅ Xong | [S-03](bao-cao-viec/S-03.md) |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
-| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | ⬜ Chưa sẵn sàng | — |
+| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | 🟩 Sẵn sàng | — |
 | G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | 🟩 Sẵn sàng | — |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
@@ -128,3 +128,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 34 | D-04 | 🟦 → ✅ Xong | A – Nhi | — | 4.673 biến thể (15.640 hàm) đều biên dịch lại được và AST chỉ khác đúng phần đã xóa; thử gây lỗi 100/100 bị bắt; fixture R1a, R1b; 1174 test qua. Mở khóa D-05 (A – Nhi) |
 | 35 | D-05 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-05-label` | Bắt đầu gán nhãn L1 và xuất `samples` theo `sample-v1` |
 | 36 | D-05 | 🟦 → ✅ Xong | A – Nhi | — | 1.101.072 mẫu `sample-v1` (9.150 stripped, 16.807 nhãn 1), 54.636 hàm bị loại có lý do; 0 lỗi validator; 16.807/16.807 nhãn đúng một nút G-02; 0 neutral có nhãn 1; bổ sung hàm bọc; 1251 test qua. Mở khóa D-10 (A – Nhi), G-04 (B – Trường) |
+| 37 | S-03 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/S-03-pred-metrics-schema` | Bắt đầu schema `prediction-v1`, `metrics-v1`, validator, dự đoán giả; khớp với `metrics.py` (E-01) và `slither_baseline.py` (E-03) Trường đã làm trước |
+| 38 | S-03 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: schema, validator, dự đoán giả; đầu ra thật của E-01, E-03 qua validator; 25 test. Mở khóa E-01 (B – Trường). Báo Nhi: test D-02 `too_deep` hỏng trên Windows/Python 3.12 |

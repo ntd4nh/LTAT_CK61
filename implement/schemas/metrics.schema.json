@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/metrics.schema.json",
+  "title": "metrics-v1",
+  "description": "Kết quả đánh giá của một lần chạy (một phương pháp, một seed, một split). Đặc tả P-04 mục 7 (công thức) và 8.2 (trường). Giá trị không xác định ghi null, không bao giờ chia cho 0. Luật liên trường (support = tp + fn…, precision/recall/F1/FPR khớp công thức, pr_auc chỉ cho phương pháp có điểm liên tục, tổng by_call_kind bằng tập ứng viên) do sbpvd.eval.validate kiểm tra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "method", "split", "seed", "threshold", "threshold_contract", "statement", "statement_candidates", "contract"],
+  "properties": {
+    "schema_version": {
+      "description": "Tùy chọn. Nếu có thì phải là metrics-v1.",
+      "const": "metrics-v1"
+    },
+    "run_id": {"type": "string", "minLength": 1},
+    "method": {"enum": ["ssgnn", "b2", "b3", "b0a", "b0b", "b1"]},
+    "split": {
+      "description": "Tập được đánh giá. Tập test chỉ dùng với cấu hình final (P-04 mục 5.2).",
+      "enum": ["train", "val", "test"]
+    },
+    "seed": {"type": ["integer", "null"], "minimum": 0},
+    "threshold": {
+      "description": "τ mức câu lệnh.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "threshold_contract": {
+      "description": "τ_c mức hợp đồng; null với b0a, b0b, b1 (mức hợp đồng của chúng là OR của pred).",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "statement": {"$ref": "#/$defs/block", "description": "Mục 7.1: mọi nút câu lệnh không ảo."},
+    "statement_candidates": {"$ref": "#/$defs/block", "description": "Mục 7.2: nút có call_kind khác null."},
+    "contract": {"$ref": "#/$defs/block", "description": "Mục 7.3: đơn vị là cặp (file_path, contract)."},
+    "by_call_kind": {
+      "description": "Tùy chọn: khối chỉ số của tập ứng viên theo từng call_kind (P-02 mục 6.1).",
+      "type": "object",
+      "propertyNames": {
+        "enum": ["external-call", "low-level-call", "low-level-call-value", "delegatecall", "send", "transfer", "wrapper"]
+      },
+      "additionalProperties": {"$ref": "#/$defs/block"}
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tp", "fp", "fn", "tn", "precision", "recall", "f1", "fpr", "pr_auc", "support_pos", "support_neg"],
+      "properties": {
+        "tp": {"$ref": "#/$defs/count"},
+        "fp": {"$ref": "#/$defs/count"},
+        "fn": {"$ref": "#/$defs/count"},
+        "tn": {"$ref": "#/$defs/count"},
+        "precision": {"$ref": "#/$defs/rate", "description": "TP / (TP + FP); null khi TP + FP = 0."},
+        "recall": {"$ref": "#/$defs/rate", "description": "TP / (TP + FN); null khi TP + FN = 0."},
+        "f1": {"$ref": "#/$defs/rate", "description": "null khi recall null; 0 khi precision null hoặc P + R = 0."},
+        "fpr": {"$ref": "#/$defs/rate", "description": "FP / (FP + TN); null khi FP + TN = 0."},
+        "pr_auc": {"$ref": "#/$defs/rate", "description": "Average precision; null với b0a, b0b, b1 hoặc khi không có nhãn dương."},
+        "support_pos": {"$ref": "#/$defs/count", "description": "= TP + FN."},
+        "support_neg": {"$ref": "#/$defs/count", "description": "= FP + TN."}
+      }
+    }
+  }
+}
