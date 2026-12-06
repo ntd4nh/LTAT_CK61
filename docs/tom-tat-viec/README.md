@@ -28,3 +28,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 17 | [S-03](S-03.md) | Schema `prediction-v1` và `metrics-v1` | C – Danh | ✅ Xong | Định dạng chung cho tệp dự đoán và tệp chỉ số, kèm bộ kiểm tra và dự đoán giả để chạy thử bộ tính chỉ số |
 | 18 | [G-05](G-05.md) | Từ vựng và chuyển đồ thị sang tensor PyG | C – Danh | ✅ Xong | Đồ thị đổi được sang dạng số cho mô hình; từ vựng chỉ xây từ tập train |
 | 19 | [M-01](M-01.md) | Child-sum Tree-LSTM xử lý theo tầng | C – Danh | ✅ Xong | Phần đọc cú pháp của mô hình, khớp bản đệ quy độc lập trên 120 cây |
+| 20 | [M-02](M-02.md) | SS-GNN và hai biến thể so sánh B2, B3 | C – Danh | ✅ Xong | Mô hình hoàn chỉnh của đề tài, kèm hai biến thể để chứng minh từng khối có ích |

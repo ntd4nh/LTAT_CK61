@@ -47,8 +47,8 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
 | G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
-| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | 🟩 Sẵn sàng | — |
-| M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
+| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ✅ Xong | [M-02](bao-cao-viec/M-02.md) |
+| M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | 🟩 Sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
 | D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
@@ -134,3 +134,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 40 | G-05 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: từ chối từ vựng ngoài train; batch k = 1, 2, 7, 32 khớp từng đồ thị; 200 đồ thị mock và 4 đồ thị viết tay; 20 test. Chưa mở trọn việc nào (M-02 chờ M-01) |
 | 41 | M-01 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-01-treelstm` | Bắt đầu child-sum Tree-LSTM theo tầng (P-04 mục 3.1) |
 | 42 | M-01 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: khớp bản đệ quy trên 120 cây (float64 2e-16, float32 1e-7); đổi thứ tự con không đổi kết quả; gradient tới lá; 9 test. Mở khóa M-02 (C – Danh) |
+| 43 | M-02 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-02-ssgnn` | Bắt đầu ghép SS-GNN và biến thể B2, B3 theo P-04 mục 3 |
+| 44 | M-02 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: 3 biến thể × 4 loại GNN forward/backward; số tham số in ra; B2, B3 chỉ khác đúng một khối (cấu hình, tham số, hành vi); 28 test. Mở khóa M-03 (C – Danh) |

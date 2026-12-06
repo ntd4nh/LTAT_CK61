@@ -1,0 +1,20 @@
+# SS-GNN: Tree-LSTM -> GNN trên CFG -> MLP.
+# Mẫu theo đặc tả P-04 mục 6.1. Phần `model` do M-02 đọc; phần `train` do M-03 đọc.
+# Mô hình chính.
+model:
+  variant: ssgnn          # ssgnn | b2 | b3
+  d_x: 100                 # embedding token (P-04: theo BSP_SC [NTC])
+  d_h: 150                 # Tree-LSTM và GNN
+  tree_readout: root       # root | mean
+  gnn_type: ggnn           # ggnn | gcn | gat | gatv2 (X-01 thay đổi khóa này)
+  num_layers: 3            # số bước GNN
+  bidirectional_edges: true
+  dropout: 0.1
+train:
+  lr: 0.001
+  batch_size: 32
+  max_epochs: 100
+  patience: 10
+  pos_weight_cap: 50
+  grad_clip: 1.0
+  seed: 0
