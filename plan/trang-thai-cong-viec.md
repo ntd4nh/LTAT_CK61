@@ -48,8 +48,8 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
 | G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
 | M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ✅ Xong | [M-02](bao-cao-viec/M-02.md) |
-| M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | 🟩 Sẵn sàng | — |
-| M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
+| M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ✅ Xong | [M-03](bao-cao-viec/M-03.md) |
+| M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | 🟩 Sẵn sàng | — |
 | D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
 | D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ⬜ Chưa sẵn sàng | — |
@@ -139,3 +139,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 45 | D-02 | sửa lỗi | A – Nhi | nhánh `fix/D-02-too-deep-portable` | Không có issue; lỗi Danh báo ở dòng 38. `output_too_deep` phụ thuộc phiên bản Python (3.12+ đọc được JSON sâu nên trả `ok`). Thêm ngưỡng cố định `MAX_OUTPUT_DEPTH = 1000` và `json_depth()` không đệ quy; corpus trên 3.11 không đổi kết quả; test giả lập 3.12+; 1281 test qua trên 3.11. Chưa chạy trên Python 3.12 thật: nhờ C – Danh chạy lại `pytest` |
 | 46 | D-10 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-10-author-dataset` | Bắt đầu kiểm kê `sbp_dataset_src_6K.tar.gz` (đã tải ở D-01) và đối chiếu nhãn của tác giả với L1 |
 | 47 | D-10 | 🟦 → ✅ Xong | A – Nhi | — | Tệp nén có cả nhãn (4.328 thư mục, 76.769 hàm, 13.807 hợp đồng); id của tác giả là id AST solc, dựng lại 4.319/4.328 thư mục; 12.013 hàm `nonReentrant`: nhóm nhận SBP 96,4%, có mẫu 58,9% (37,5% không gọi ra ngoài); nhãn ở `ModifierInvocation`; 99,4% câu lệnh lời gọi trùng nhãn 1 của nhóm; 15 dạng lệch; 1292 test qua. Chưa mở trọn việc nào: R-01 còn chờ D-08, E-02; X-07 còn chờ E-04 |
+| 48 | M-03 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-03-train-checkpoint` | Bắt đầu vòng huấn luyện, chọn ngưỡng trên validation, lưu và nạp checkpoint (P-04 mục 4, 5.2) |
+| 49 | M-03 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: SS-GNN, B2, B3 học thuộc 2 đồ thị giả; lưu → nạp → logit giống từng bit; từ vựng khác hash báo lỗi; split manifest chặn đồ thị test; 8 lỗi cố ý đều bị test bắt; 35 test, cả repo 1384 qua trên Python 3.12 (xác nhận bản sửa D-02 ở dòng 45). Báo B – Trường: `best_threshold` (E-01) chọn ngưỡng nhỏ hơn khi F1 hòa (báo cáo M-03 mục 6). Mở khóa M-04 (C – Danh) |
