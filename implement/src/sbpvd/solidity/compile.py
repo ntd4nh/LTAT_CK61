@@ -75,6 +75,10 @@ CACHE_DIR = DATA_DIR / "compiled"
 REPORT_PATH = ROOT / "docs" / "reports" / "compile-stats.md"
 
 CACHE_FORMAT = 1
+# Độ lồng tối đa của JSON đầu ra solc mà pipeline nhận. Cố định để kết quả không phụ thuộc phiên bản
+# Python: Python 3.11 tự hỏng khi đọc JSON sâu ~1.000 tầng, còn 3.12+ đọc được sâu hơn nhiều nhưng các
+# bước sau (G-01, G-02) vẫn duyệt AST bằng đệ quy. Biểu thức cộng n số hạng cho độ sâu n + 12.
+MAX_OUTPUT_DEPTH = 1000
 SETTINGS: dict[str, Any] = {"outputSelection": {"*": {"": ["ast"]}}}
 
 ERROR_KINDS = {
@@ -84,7 +88,7 @@ ERROR_KINDS = {
     "type_error": "solc báo lỗi khai báo hoặc kiểu (DeclarationError, TypeError)",
     "version_mismatch": "solc từ chối vì pragma không khớp phiên bản đã chọn",
     "compiler_error": "lỗi khác của solc (lỗi nội bộ, không ra JSON, …)",
-    "output_too_deep": "AST lồng quá sâu, Python không đọc được JSON (ví dụ biểu thức cộng ~1.500 số hạng)",
+    "output_too_deep": "JSON đầu ra của solc lồng sâu hơn MAX_OUTPUT_DEPTH (ví dụ biểu thức cộng ~1.500 số hạng)",
     "encoding_error": "tệp không phải UTF-8 hợp lệ",
     "etherscan_json": "tệp .sol thực ra là JSON nhiều tệp (định dạng Etherscan), không phải mã Solidity",
     "not_solidity": "tệp không phải Solidity (có dòng bắt đầu bằng #, thường là Vyper)",
@@ -502,6 +506,22 @@ def classify_errors(errors: list[dict]) -> tuple[str, str] | None:
     return "compiler_error", text
 
 
+def json_depth(obj: Any, limit: int | None = None) -> int:
+    """Độ lồng của dict/list (giá trị đơn = 0), tính không đệ quy. Dừng sớm khi vượt `limit`."""
+    best = 0
+    stack: list[tuple[Any, int]] = [(obj, 1)]
+    while stack:
+        node, d = stack.pop()
+        if not isinstance(node, (dict, list)):
+            continue
+        if d > best:
+            best = d
+            if limit is not None and best > limit:
+                return best
+        stack.extend((v, d + 1) for v in (node.values() if isinstance(node, dict) else node))
+    return best
+
+
 def _compile_once(unit: Unit, version: str, cache_dir: Path | None, timeout: float,
                   runner: Runner) -> CompileResult:
     key = cache_key(version, unit.sources)
@@ -520,6 +540,9 @@ def _compile_once(unit: Unit, version: str, cache_dir: Path | None, timeout: flo
     try:
         stdout = runner(version, standard_input, timeout)
         output = json.loads(stdout)
+        depth = json_depth(output, limit=MAX_OUTPUT_DEPTH)
+        if depth > MAX_OUTPUT_DEPTH:
+            raise RecursionError(f"độ sâu > {MAX_OUTPUT_DEPTH}")
         problem = classify_errors(output.get("errors") or [])
         if problem is None and not output.get("sources"):
             problem = ("compiler_error", "đầu ra của solc không có 'sources'")
