@@ -27,3 +27,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 16 | [D-05](D-05.md) | Gán nhãn câu lệnh, xuất `samples` | A – Nhi | ✅ Xong | Tập mẫu có nhãn đầu tiên: 1,1 triệu hàm, 9.150 hàm mang 16.807 câu lệnh nhãn 1, tất cả qua bộ kiểm tra; đầu vào cho G-04 và D-06 |
 | 17 | [S-03](S-03.md) | Schema `prediction-v1` và `metrics-v1` | C – Danh | ✅ Xong | Định dạng chung cho tệp dự đoán và tệp chỉ số, kèm bộ kiểm tra và dự đoán giả để chạy thử bộ tính chỉ số |
 | 18 | [G-05](G-05.md) | Từ vựng và chuyển đồ thị sang tensor PyG | C – Danh | ✅ Xong | Đồ thị đổi được sang dạng số cho mô hình; từ vựng chỉ xây từ tập train |
+| 19 | [M-01](M-01.md) | Child-sum Tree-LSTM xử lý theo tầng | C – Danh | ✅ Xong | Phần đọc cú pháp của mô hình, khớp bản đệ quy độc lập trên 120 cây |

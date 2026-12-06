@@ -39,7 +39,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
 | G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | ✅ Xong | [G-01](bao-cao-viec/G-01.md) |
 | S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
-| M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | 🟩 Sẵn sàng | — |
+| M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | ✅ Xong | [M-01](bao-cao-viec/M-01.md) |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | ✅ Xong | [S-03](bao-cao-viec/S-03.md) |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
 | E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | 🟩 Sẵn sàng | — |
@@ -47,7 +47,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
 | G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
-| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ⬜ Chưa sẵn sàng | — |
+| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | 🟩 Sẵn sàng | — |
 | M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ⬜ Chưa sẵn sàng | — |
 | D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
@@ -132,3 +132,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 38 | S-03 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: schema, validator, dự đoán giả; đầu ra thật của E-01, E-03 qua validator; 25 test. Mở khóa E-01 (B – Trường). Báo Nhi: test D-02 `too_deep` hỏng trên Windows/Python 3.12 |
 | 39 | G-05 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/G-05-vocab-tensorize` | Bắt đầu từ vựng (chỉ từ train) và chuyển đồ thị graph-v1 sang tensor PyG |
 | 40 | G-05 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: từ chối từ vựng ngoài train; batch k = 1, 2, 7, 32 khớp từng đồ thị; 200 đồ thị mock và 4 đồ thị viết tay; 20 test. Chưa mở trọn việc nào (M-02 chờ M-01) |
+| 41 | M-01 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-01-treelstm` | Bắt đầu child-sum Tree-LSTM theo tầng (P-04 mục 3.1) |
+| 42 | M-01 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: khớp bản đệ quy trên 120 cây (float64 2e-16, float32 1e-7); đổi thứ tự con không đổi kết quả; gradient tới lá; 9 test. Mở khóa M-02 (C – Danh) |
