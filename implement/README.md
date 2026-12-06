@@ -72,6 +72,7 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | `python -m sbpvd.features.vocab --graphs <train.jsonl> --split train --out <vocab.json>` | Xây từ vựng token AST, **chỉ từ tập train** (G-05; `--split` khác `train` bị từ chối) |
 | `python -m sbpvd.features.tensorize --graphs <đồ thị.jsonl> --vocab <vocab.json>` | Chuyển đồ thị sang tensor PyG, có cache ở `data/cache/tensors/` (G-05; cần nhóm `ml`) |
 | `python -m sbpvd.train.train --config configs/model/ssgnn.yaml --train <train.jsonl> --val <val.jsonl> --split-manifest <manifest.json>` | Huấn luyện SS-GNN/B2/B3, dừng sớm và chọn τ, τ_c trên validation; ghi `runs/<run_id>/` gồm `checkpoint.pt`, `vocab.json`, `config.yaml`, `train_log.jsonl`, `summary.json` (M-03; cần nhóm `ml`). Dữ liệu giả không có manifest thì thay `--split-manifest` bằng `--no-split-check` |
+| `python -m sbpvd.train.predict --checkpoint runs/<run_id>/checkpoint.pt --graphs <đồ thị.jsonl> [--out <tệp.jsonl>]` | Xuất dự đoán `prediction-v1` cho mọi nút câu lệnh, dùng τ lưu trong checkpoint; tự chạy validator S-03 trước khi ghi, mặc định ghi vào `runs/<run_id>/predictions/` (M-04; cần nhóm `ml`) |
 
 Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản. Bộ biên dịch D-02 được chọn mọi bản từ 0.4.24 đến 0.8.34 (mục `compile` cùng tệp) theo `pragma` của từng tệp; `batch --install` tự tải các bản cần dùng.
 

@@ -315,7 +315,7 @@ def evaluate(model: nn.Module, data: GraphSet, batch_size: int, device: str | to
     for d, x, key in zip(data.items, all_logits, data.contracts):
         y = d.y[d.stmt_mask]
         logit = x[d.stmt_mask]
-        s = torch.sigmoid(logit)
+        s = torch.sigmoid(x)[d.stmt_mask]  # cùng phép tính với score_items (M-04): điểm trùng từng bit
         labels += y.tolist()
         scores += s.tolist()
         per_graph.append((key, y.tolist(), s.tolist()))
