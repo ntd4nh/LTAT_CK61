@@ -29,3 +29,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 18 | [G-05](G-05.md) | Từ vựng và chuyển đồ thị sang tensor PyG | C – Danh | ✅ Xong | Đồ thị đổi được sang dạng số cho mô hình; từ vựng chỉ xây từ tập train |
 | 19 | [M-01](M-01.md) | Child-sum Tree-LSTM xử lý theo tầng | C – Danh | ✅ Xong | Phần đọc cú pháp của mô hình, khớp bản đệ quy độc lập trên 120 cây |
 | 20 | [M-02](M-02.md) | SS-GNN và hai biến thể so sánh B2, B3 | C – Danh | ✅ Xong | Mô hình hoàn chỉnh của đề tài, kèm hai biến thể để chứng minh từng khối có ích |
+| 21 | [D-10](D-10.md) | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A – Nhi | ✅ Xong | Biết dữ liệu nhóm giống và khác bài báo ở đâu: trùng 96,4% hàm có khóa, 99,4% câu lệnh lời gọi; khác chỗ đặt nhãn (modifier so với câu lệnh) |

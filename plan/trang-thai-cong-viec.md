@@ -53,7 +53,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
 | D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ⬜ Chưa sẵn sàng | — |
-| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | 🟩 Sẵn sàng | — |
+| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ✅ Xong | [D-10](bao-cao-viec/D-10.md) |
 | I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | ⬜ Chưa sẵn sàng | — |
 | G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | 🟩 Sẵn sàng | — |
 | D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ⬜ Chưa sẵn sàng | — |
@@ -137,3 +137,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 43 | M-02 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-02-ssgnn` | Bắt đầu ghép SS-GNN và biến thể B2, B3 theo P-04 mục 3 |
 | 44 | M-02 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: 3 biến thể × 4 loại GNN forward/backward; số tham số in ra; B2, B3 chỉ khác đúng một khối (cấu hình, tham số, hành vi); 28 test. Mở khóa M-03 (C – Danh) |
 | 45 | D-02 | sửa lỗi | A – Nhi | nhánh `fix/D-02-too-deep-portable` | Không có issue; lỗi Danh báo ở dòng 38. `output_too_deep` phụ thuộc phiên bản Python (3.12+ đọc được JSON sâu nên trả `ok`). Thêm ngưỡng cố định `MAX_OUTPUT_DEPTH = 1000` và `json_depth()` không đệ quy; corpus trên 3.11 không đổi kết quả; test giả lập 3.12+; 1281 test qua trên 3.11. Chưa chạy trên Python 3.12 thật: nhờ C – Danh chạy lại `pytest` |
+| 46 | D-10 | 🟩 → 🟦 Đang làm | A – Nhi | nhánh `task/D-10-author-dataset` | Bắt đầu kiểm kê `sbp_dataset_src_6K.tar.gz` (đã tải ở D-01) và đối chiếu nhãn của tác giả với L1 |
+| 47 | D-10 | 🟦 → ✅ Xong | A – Nhi | — | Tệp nén có cả nhãn (4.328 thư mục, 76.769 hàm, 13.807 hợp đồng); id của tác giả là id AST solc, dựng lại 4.319/4.328 thư mục; 12.013 hàm `nonReentrant`: nhóm nhận SBP 96,4%, có mẫu 58,9% (37,5% không gọi ra ngoài); nhãn ở `ModifierInvocation`; 99,4% câu lệnh lời gọi trùng nhãn 1 của nhóm; 15 dạng lệch; 1292 test qua. Chưa mở trọn việc nào: R-01 còn chờ D-08, E-02; X-07 còn chờ E-04 |
