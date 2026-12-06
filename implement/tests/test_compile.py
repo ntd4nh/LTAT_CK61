@@ -279,6 +279,47 @@ def test_deep_expression_becomes_output_too_deep(tmp_path):
     assert res.error_kind == "output_too_deep" and res.tried == ["0.8.34"]
 
 
+def test_deep_expression_too_deep_even_when_json_can_read_it(tmp_path):
+    """Giả lập Python 3.12+ (json đọc được JSON rất sâu) bằng cách nâng giới hạn đệ quy: vẫn phải là output_too_deep."""
+    import sys
+    old = sys.getrecursionlimit()
+    sys.setrecursionlimit(20_000)
+    try:
+        expr = " + ".join(["a"] * 1500)
+        write(tmp_path, {"D.sol": f"pragma solidity ^0.8.0;\ncontract D {{ function f(uint a) public pure "
+                                  f"returns (uint) {{ return {expr}; }} }}\n"})
+        res = C.compile_file(tmp_path / "D.sol", config=CFG)
+    finally:
+        sys.setrecursionlimit(old)
+    assert res.error_kind == "output_too_deep" and res.tried == ["0.8.34"]
+
+
+def _nested_output(depth):
+    """JSON giống đầu ra solc, có độ lồng đúng `depth` (sources + 1 dict nguồn + chuỗi list lồng nhau)."""
+    return '{"sources": {"D.sol": ' + "[" * (depth - 2) + "]" * (depth - 2) + "}}"
+
+
+@pytest.mark.parametrize("depth, kind", [(500, None), (C.MAX_OUTPUT_DEPTH + 1, "output_too_deep"),
+                                         (3000, "output_too_deep")])
+def test_output_depth_limit_does_not_depend_on_python(tmp_path, depth, kind):
+    """Ngưỡng độ sâu cố định: cùng kết quả trên Python 3.11 (json tự hỏng) và 3.12+ (json đọc được)."""
+    write(tmp_path, {"D.sol": "pragma solidity ^0.8.0;\ncontract D {}\n"})
+    runner = lambda version, standard_input, timeout: _nested_output(depth)
+    res = C.compile_file(tmp_path / "D.sol", config=CFG, runner=runner)
+    assert res.error_kind == kind and res.tried == ["0.8.34"]
+
+
+def test_json_depth_is_iterative_and_stops_early():
+    deep = []
+    for _ in range(50_000):
+        deep = [deep]
+    assert C.json_depth(deep) == 50_001
+    assert C.json_depth(deep, limit=10) == 11
+    assert C.json_depth({"a": [1, {"b": "x"}], "c": 2}) == 3
+    assert C.json_depth("x") == 0 and C.json_depth({}) == 1
+    assert C.json_depth(json.loads(_nested_output(700))) == 700
+
+
 def test_missing_import_in_dependency_keeps_files_read(tmp_path):
     write(tmp_path, {"A.sol": 'pragma solidity ^0.8.0;\nimport "B.sol";\ncontract A is B {}\n',
                      "B.sol": 'pragma solidity ^0.8.0;\nimport "C.sol";\ncontract B {}\n'})
