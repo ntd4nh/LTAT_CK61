@@ -44,7 +44,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
 | E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | 🟩 Sẵn sàng | — |
 | G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
-| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | 🟩 Sẵn sàng | — |
+| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
 | G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
 | M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ⬜ Chưa sẵn sàng | — |
@@ -130,3 +130,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 36 | D-05 | 🟦 → ✅ Xong | A – Nhi | — | 1.101.072 mẫu `sample-v1` (9.150 stripped, 16.807 nhãn 1), 54.636 hàm bị loại có lý do; 0 lỗi validator; 16.807/16.807 nhãn đúng một nút G-02; 0 neutral có nhãn 1; bổ sung hàm bọc; 1251 test qua. Mở khóa D-10 (A – Nhi), G-04 (B – Trường) |
 | 37 | S-03 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/S-03-pred-metrics-schema` | Bắt đầu schema `prediction-v1`, `metrics-v1`, validator, dự đoán giả; khớp với `metrics.py` (E-01) và `slither_baseline.py` (E-03) Trường đã làm trước |
 | 38 | S-03 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: schema, validator, dự đoán giả; đầu ra thật của E-01, E-03 qua validator; 25 test. Mở khóa E-01 (B – Trường). Báo Nhi: test D-02 `too_deep` hỏng trên Windows/Python 3.12 |
+| 39 | G-05 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/G-05-vocab-tensorize` | Bắt đầu từ vựng (chỉ từ train) và chuyển đồ thị graph-v1 sang tensor PyG |
+| 40 | G-05 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: từ chối từ vựng ngoài train; batch k = 1, 2, 7, 32 khớp từng đồ thị; 200 đồ thị mock và 4 đồ thị viết tay; 20 test. Chưa mở trọn việc nào (M-02 chờ M-01) |

@@ -1,0 +1,33 @@
+# Tệp khóa phiên bản cho nhóm thư viện ml (G-05, M-01…M-04, E-04). Cài SAU requirements-lock.txt.
+#
+# PyTorch phụ thuộc loại máy, nên cài torch trước, từ đúng chỉ mục:
+#   CPU (mọi máy, đủ để chạy test):
+#     pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+#   GPU NVIDIA: lấy lệnh trên https://pytorch.org/get-started/locally/ cho torch 2.15.0.
+#     GPU RTX 50xx (ví dụ máy làm P-05) cần bản dựng với CUDA 12.8 trở lên.
+# Sau đó:
+#   pip install -r requirements-ml.txt
+#
+# Đã kiểm tra: Windows 11, Python 3.12.10, torch 2.15.0+cpu, torch_geometric 2.8.1 (G-05).
+# Sinh bằng: pip freeze, trừ các gói đã có trong requirements-lock.txt.
+torch==2.15.0
+torch_geometric==2.8.1
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+filelock==4.2.4
+frozenlist==1.8.0
+fsspec==2026.9.0
+jinja2==3.1.6
+markupsafe==3.0.3
+mpmath==1.3.0
+multidict==7.2.1
+networkx==3.7
+numpy==2.5.5
+propcache==0.5.4
+psutil==7.2.2
+pyparsing==3.3.3
+sympy==1.14.0
+tqdm==4.70.1
+xxhash==4.1.0
+yarl==1.25.1

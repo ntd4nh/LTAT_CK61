@@ -51,7 +51,7 @@ Phần lõi chỉ gồm thư viện để biên dịch Solidity và kiểm thử
 
 | Nhóm | Ai cài, khi nào | Lệnh |
 | --- | --- | --- |
-| `ml` (PyTorch, PyTorch Geometric) | C, khi bắt đầu M-01 | Cài `torch` theo hướng dẫn ở [pytorch.org](https://pytorch.org/get-started/locally/) cho đúng máy (CPU hoặc CUDA), rồi `pip install -e ".[ml]"` |
+| `ml` (PyTorch, PyTorch Geometric) | Ai chạy G-05, M-01…M-04 hoặc test của chúng | Cài `torch==2.15.0` từ đúng chỉ mục cho máy (CPU: `--index-url https://download.pytorch.org/whl/cpu`; GPU: theo [pytorch.org](https://pytorch.org/get-started/locally/)), rồi `pip install -r requirements-ml.txt`. Chi tiết ở đầu [requirements-ml.txt](requirements-ml.txt). Thiếu nhóm này thì test của G-05, M-01… tự bỏ qua |
 | `eval` (scikit-learn, datasketch, Slither) | B khi làm E-01/E-03; C khi làm D-06 | `pip install -e ".[eval]"` |
 
 GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên; bản cũ hơn không chạy được trên các GPU này. Hãy kiểm tra lại trên pytorch.org khi cài.
@@ -69,6 +69,8 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | `python -m sbpvd.eval.mock_predictions [--method ssgnn] [--seed 0]` | Sinh dự đoán giả `prediction-v1` cho đồ thị giả `data/mock/graphs.jsonl` (S-03), ghi vào `data/mock/predictions.jsonl` |
 | `python -m sbpvd.eval.validate predictions <tệp.jsonl> [--graphs <đồ thị.jsonl>]` | Kiểm tra tệp dự đoán theo `prediction-v1`; có `--graphs` thì kiểm tra thêm việc phủ đủ nút câu lệnh (S-03) |
 | `python -m sbpvd.eval.validate metrics <tệp.json>` | Kiểm tra bản ghi chỉ số theo `metrics-v1` (S-03) |
+| `python -m sbpvd.features.vocab --graphs <train.jsonl> --split train --out <vocab.json>` | Xây từ vựng token AST, **chỉ từ tập train** (G-05; `--split` khác `train` bị từ chối) |
+| `python -m sbpvd.features.tensorize --graphs <đồ thị.jsonl> --vocab <vocab.json>` | Chuyển đồ thị sang tensor PyG, có cache ở `data/cache/tensors/` (G-05; cần nhóm `ml`) |
 
 Phiên bản solc dùng để kiểm tra môi trường nằm ở [configs/solc.yaml](configs/solc.yaml) (hiện là 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34: một bản cho mỗi phiên bản nhỏ mà test dùng). Lớp nạp AST (G-01) đã kiểm tra trên cả 6 bản. Bộ biên dịch D-02 được chọn mọi bản từ 0.4.24 đến 0.8.34 (mục `compile` cùng tệp) theo `pragma` của từng tệp; `batch --install` tự tải các bản cần dùng.
 
