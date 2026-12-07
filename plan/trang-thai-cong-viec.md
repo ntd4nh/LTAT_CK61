@@ -42,7 +42,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | ✅ Xong | [M-01](bao-cao-viec/M-01.md) |
 | S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | ✅ Xong | [S-03](bao-cao-viec/S-03.md) |
 | D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
-| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | 🟩 Sẵn sàng | — |
+| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | 🟦 Đang làm | — |
 | G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
 | G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
 | D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
@@ -143,3 +143,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 49 | M-03 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: SS-GNN, B2, B3 học thuộc 2 đồ thị giả; lưu → nạp → logit giống từng bit; từ vựng khác hash báo lỗi; split manifest chặn đồ thị test; 8 lỗi cố ý đều bị test bắt; 35 test, cả repo 1384 qua trên Python 3.12 (xác nhận bản sửa D-02 ở dòng 45). Báo B – Trường: `best_threshold` (E-01) chọn ngưỡng nhỏ hơn khi F1 hòa (báo cáo M-03 mục 6). Mở khóa M-04 (C – Danh) |
 | 50 | M-04 | 🟩 → 🟦 Đang làm | C – Danh | nhánh `task/M-04-predict` | Bắt đầu xuất dự đoán `prediction-v1` từ checkpoint M-03 và tệp đồ thị |
 | 51 | M-04 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: đầu ra qua validator (kể cả phủ đủ nút); số dòng = số nút không ảo (308/308 trên 20 đồ thị giả); hai lần chạy cùng sha256; dự đoán lại validation ra đúng F1 của checkpoint; 7 lỗi cố ý đều bị test bắt; 15 test, cả repo 1399 qua. Chưa mở trọn việc nào: I-01 còn chờ E-01; I-02 còn chờ G-04, E-01; I-03 còn chờ G-04, I-01; E-04 còn chờ D-06, E-01, E-02, E-03, I-02 |
+| 52 | E-01 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/E-01-metrics` | Bản làm trước đã có trên `main`; nối validator S-03 vào đầu vào và đầu ra, sửa lỗi hòa ngưỡng `best_threshold` Danh báo ở dòng 49 |
