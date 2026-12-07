@@ -1,6 +1,6 @@
 # 3. Biểu diễn mã, demo, baseline Slither và phân tích lỗi
 
-> **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.7 không cần kết quả thực nghiệm và đã viết xong ở mức nháp. Các mục 3.8–3.10 còn chờ E-03, I-03, E-05. Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay.
+> **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần chạy chính thức `run_full`: kết quả của B1 trên test (mục 3.8) và đầu ra demo với checkpoint final (mục 3.9). Mục 3.10 chờ E-05. Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay.
 >
 > Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh.
 
@@ -165,28 +165,69 @@ CFG của nhóm được so với CFG của Slither 0.11.6 trên 95 hàm (`imple
 2. **Không phân tích liên thủ tục.** Lời gọi ra ngoài nằm trong hàm nội bộ không hiện ra ở hàm gọi.
 3. **Không có cạnh ngoại lệ** cho `require`, `assert` hay lời gọi có thể revert.
 4. **`assembly` là một nút mờ:** không đọc bên trong.
-5. **Bỏ qua một số hàm,** có ghi lý do: hàm quá lớn (hơn 500 câu lệnh), và hàm có vòng lặp không thoát được (`for(;;)` không có lối ra). Tỷ lệ bị bỏ trên dữ liệu thật sẽ có ở `docs/reports/graph-stats.md` (chờ G-04).
+5. **Bỏ qua một số hàm,** có ghi lý do: hàm quá lớn (hơn 500 câu lệnh), và hàm có vòng lặp không thoát được (`for(;;)` không có lối ra). Trên dữ liệu thật, chỉ 9 hàm bị bỏ vì quá lớn. Lý do bỏ nhiều nhất là thân rỗng: 34.742 hàm, 3,01% số hàm đã xét (`docs/reports/graph-stats.md` mục 5).
 
-## 3.8. Baseline Slither (B1) — chờ E-03
+## 3.8. Baseline Slither (B1)
 
-Phương pháp: chạy hai detector `reentrancy-eth` và `reentrancy-no-eth` với đúng phiên bản solc. Câu lệnh bị báo khi các dòng của nó giao với dòng của lời gọi ra ngoài nêu trong cảnh báo [ĐX, P-04 mục 3.2]. Khác biệt cần nêu khi đọc kết quả:
+**Cách chạy [ĐX, P-04 mục 3.2; E-03].**
+- Slither 0.11.6 chạy hai detector `reentrancy-eth` và `reentrancy-no-eth`, với đúng phiên bản solc của từng tệp.
+- Slither không chạy thẳng trên tệp của đồ thị. Bộ chạy dựng lại đúng đơn vị biên dịch của D-02 vào thư mục tạm, vì tệp biến thể import các tệp cùng dự án không nằm cạnh nó.
+- Một câu lệnh bị báo khi các dòng của nó giao với dòng của lời gọi ra ngoài nêu trong cảnh báo. Cảnh báo ở tệp khác của đơn vị biên dịch không được tính.
 
-- Slither phân tích xuyên hàm, nên có thể báo cả câu lệnh gọi hàm nội bộ.
-- Slither không nhận ra khóa tự viết.
+**Độ phủ trên tập test** (`plan/bao-cao-viec/E-03.md`). Đây là số tệp Slither chạy được, không phải chỉ số phát hiện:
+- Slither chạy được 2.321/2.327 tệp (99,74%), tức 3.336/3.347 hợp đồng có đồ thị (99,67%).
+- 6 tệp lỗi: 3 tệp quá 600 giây, 3 tệp Slither báo lỗi khi phân tích (`SlitherError`, `AssertionError`, `NotConstant`). Các tệp này được loại khỏi phép so sánh và ghi trong `failures.jsonl`.
 
-*(Kết quả, tỷ lệ hợp đồng Slither chạy được và kiểm tra tay 10 cảnh báo: chờ E-03.)*
+**Ánh xạ cảnh báo về câu lệnh** được kiểm tra trên 10 cảnh báo chọn ngẫu nhiên (seed 0, trong 1.814 cảnh báo). Cả 10 đều rơi đúng nút câu lệnh chứa dòng lời gọi. Người kiểm tra là tác tử AI.
 
-## 3.9. Demo — chờ I-03
+**Khác biệt cần nhớ khi đọc kết quả:**
+- Slither phân tích xuyên hàm, nên có thể báo cả câu lệnh gọi hàm nội bộ. Mô hình của nhóm chỉ thấy một hàm.
+- Slither không nhận ra khóa tự viết, và không dùng nhãn SBP. Nó đo một điều khác với nhãn của dữ liệu: dạng "gọi ra ngoài rồi mới ghi trạng thái".
+- Trên 499 hàm neutral lấy từ train, Slither cảnh báo 91 hàm (18,2%); trên 199 hàm nhãn 1 là 58 hàm (29,1%) (`docs/reports/data-stats.md` mục 6). Vì vậy F1 của B1 trên nhãn SBP sẽ thấp, dù Slither không hẳn sai.
 
-Lệnh: `python -m sbpvd.demo <tệp.sol> --checkpoint <…> --format text|json|html`. Đầu ra là danh sách câu lệnh nghi ngờ (hợp đồng, hàm, dòng–cột, đoạn mã, điểm) và trang HTML tô sáng dòng. Kịch bản trình bày dự kiến dùng 4 tệp ở `demo/samples/`:
+*(Kết quả B1 trên test: lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
 
-1. Reentrancy kinh điển: gửi tiền rồi mới trừ số dư.
-2. Bản sửa theo checks-effects-interactions.
-3. Bản có `nonReentrant`, để nói về hạn chế 1.
-4. Câu lệnh nhiều dòng có chú thích tiếng Việt, để thấy tô sáng đúng dòng.
+## 3.9. Demo
 
-Phương án dự phòng là mở trang HTML đã sinh sẵn. *(Chờ checkpoint của I-01/E-04.)*
+**Lệnh** (`docs/demo-guide.md`):
+
+```bash
+python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|json|html] [--out <tệp>]
+```
+
+- Không có `--checkpoint` thì demo dùng checkpoint final do `run_full` chọn (`results/final-checkpoint.json`). Chưa có checkpoint final thì dùng checkpoint mock và in cảnh báo.
+- Demo tự chọn solc theo dòng `pragma`, dựng đồ thị như mục 3.1, rồi dự đoán với ngưỡng τ đã chọn trên validation.
+- Đầu ra là danh sách câu lệnh nghi ngờ: hợp đồng, hàm, dòng–cột, đoạn mã, điểm. Bản HTML tô sáng dòng và mở được không cần mạng.
+- Mỗi loại lỗi có mã thoát riêng, ví dụ 4 khi phiên bản solc không được hỗ trợ, 5 khi lỗi biên dịch, 6 khi tệp không có hàm nào có thân.
+
+**Kịch bản demo trực tiếp** (khoảng 3 phút; chạy trong `implement/`):
+
+| Bước | Lệnh | Điều cần nói |
+| --- | --- | --- |
+| 1 | `python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol` | Hàm `withdraw` gửi tiền rồi mới trừ số dư: câu lệnh gọi ra ngoài phải có điểm cao |
+| 2 | `python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol` | Cùng hợp đồng, trừ số dư trước khi gửi. So điểm của câu lệnh gửi tiền với bước 1 |
+| 3 | `python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol` | Hàm đã có `nonReentrant` vẫn có thể bị báo, vì mô hình không thấy modifier (hạn chế 1, mục 3.7) |
+| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng |
+
+Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu này chỉ chạy được trên máy có `data/`, nên không nằm trong kịch bản trực tiếp.
+
+**Phương án dự phòng.** Nếu máy trình bày không chạy được demo:
+1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`).
+2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
+
+*(Điểm của từng câu lệnh với checkpoint final: lấy từ `results/demo/` sau khi `run_full` xong.)*
 
 ## 3.10. Phân tích lỗi — chờ E-05
 
-*(Phân loại cảnh báo nhầm và bỏ sót theo nguyên nhân: nhiễu nhãn, thiếu ngữ cảnh giữa các hàm, cấu trúc không hỗ trợ, lỗi ánh xạ, lỗi mô hình.)*
+**Cách làm** (`docs/specs/error-analysis-protocol.md`; viết trước khi có kết quả):
+- Lấy tối đa 30 cảnh báo nhầm (FP) và 30 bỏ sót (FN) trên test, của SS-GNN (seed 0) và của luật B0b.
+- Mỗi mẫu được gán đúng một nguyên nhân, xét theo thứ tự:
+  1. lỗi ánh xạ;
+  2. nhiễu nhãn;
+  3. cấu trúc không hỗ trợ;
+  4. thiếu ngữ cảnh ngoài hàm;
+  5. lỗi mô hình.
+- Nhiễu nhãn được xác định theo cùng tiêu chí với đợt kiểm tra nhãn của D-07.
+- Bảng tổng hợp và chỉ số trên 150 câu lệnh đã kiểm tra tay do `python -m sbpvd.eval.error_analysis report` sinh ra.
+
+*(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*
