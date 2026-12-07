@@ -193,3 +193,45 @@ def test_real_slither_in_subprocess_matches_recorded_lines():
     fp = "tests/fixtures/sbp/f12_neutral_no_sbp.sol"
     results = sb.run_slither(fp, "0.8.34", sb.B1_CHECKS, timeout=300)
     assert sb.call_lines(results, fp) == sb.call_lines(RECORDED["results"][f"{fp}@0.8.34"], fp) == {26}
+
+
+def test_function_in_imported_file_is_mapped_with_lines_of_that_file(tmp_path):
+    """Hàm nằm trong tệp được import (lỗi phát hiện ở D-07): ``span`` tính trên tệp đó, nên B1 phải so với dòng lời
+    gọi của tệp đó, không so với dòng của ``file_path`` (tệp chính của đơn vị)."""
+    from sbpvd.eval.graph_source import SourceResolver
+    from sbpvd.solidity.compile import compile_file
+
+    unit = tmp_path / "u"
+    unit.mkdir()
+    (unit / "Lib.sol").write_text(
+        'pragma solidity 0.8.34;\ncontract Lib {\n    mapping(address => uint) b;\n    function pay() public {\n'
+        '        (bool ok, ) = msg.sender.call{value: b[msg.sender]}("");\n        require(ok);\n'
+        '        b[msg.sender] = 0;\n    }\n}\n', encoding="utf-8")
+    (unit / "Main.sol").write_text(
+        'pragma solidity 0.8.34;\nimport "./Lib.sol";\ncontract Main is Lib {\n    function noop() public {\n'
+        '        uint x = 1;\n        x += 1;\n    }\n}\n', encoding="utf-8")
+    res = compile_file(unit / "Main.sol", "0.8.34").raise_for_error()
+    fns, _ = extract_all(SolidityAst(res.output, res.contents, res.version))
+    fp = "u/Main.sol"
+    graphs = {fs.function: to_graph(fs, build_cfg(fs), sample_id=f"u__{fs.contract}__{fs.function}__orig", file_path=fp,
+                                    solc_version="0.8.34") for fs in fns}
+    assert set(graphs) == {"pay", "noop"}
+    resolver = SourceResolver(tmp_path)
+    pay, noop = resolver(graphs["pay"]), resolver(graphs["noop"])
+    assert (pay.name, pay.is_main, pay.path) == ("Lib.sol", False, unit / "Lib.sol")  # chỉ số nguồn 0 < Main.sol
+    assert (noop.name, noop.is_main) == ("Main.sol", True)
+    line5 = {g: [n["id"] for n in graphs[g]["nodes"] if not n["virtual"] and n["span"]["start_line"] == 5]
+             for g in graphs}
+    assert all(len(v) == 1 for v in line5.values())  # dòng 5 của mỗi tệp có đúng một câu lệnh
+
+    def hits(lines_by_file, other):
+        rows = sb.predict(graphs.values(), lines_by_file, run_id="b1", other_lines=other, resolver=resolver)
+        return {(r["graph_id"].split("__")[2],
+                 r["span"]["start_line"]) for r in rows if r["pred"]}
+
+    assert hits({fp: {5}}, {}) == {("noop", 5)}                       # trước khi sửa: ("pay", 5) cũng bị báo
+    assert hits({fp: set()}, {fp: {"Lib.sol": {5}}}) == {("pay", 5)}  # cảnh báo trong Lib.sol về đúng nút của pay
+    relabelled = sb.relabel([{"check": "reentrancy-eth", "elements": [
+        {"type": "node", "additional_fields": {"underlying_type": "external_calls_sending_eth"},
+         "source_mapping": {"filename_relative": "Lib.sol", "lines": [5]}}]}], "Main.sol", fp)
+    assert sb.other_call_lines(relabelled) == {"Lib.sol": {5}} and sb.call_lines(relabelled, fp) == set()
