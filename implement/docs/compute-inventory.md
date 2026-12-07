@@ -11,7 +11,7 @@ python -m sbpvd.env_check --inventory
 | Vai | Hệ điều hành | Python | CPU | RAM | GPU | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- |
 | Máy làm P-05 | Windows 11 | 3.12.10 | AMD Ryzen 7 H 255 (8 nhân, 16 luồng) | 15,3 GB | NVIDIA GeForce RTX 5060 Laptop GPU, 8 GB; Radeon 780M tích hợp | Môi trường P-05 đã chạy được trên máy này |
-| | | | | | | |
+| B – Trường | Windows 11 | 3.11.9 | Intel64 Family 6 Model 141 (11th Gen Core, 16 luồng) | 15,7 GB | NVIDIA GeForce RTX 3050 Ti Laptop GPU, 4 GB (driver 592.00, CUDA 13.1) | torch 2.15.0+cu132 chạy forward/backward SS-GNN, B2, B3 trên GPU. Ổ C: gần đầy nên pagefile không nới được: bộ nhớ ảo dùng 29,4/30,2 GB khi đang mở VS Code, trình duyệt. Dữ liệu, tệp tạm, cache để ở ổ D: |
 | | | | | | | |
 
 ## Phương án GPU khi máy không đủ
