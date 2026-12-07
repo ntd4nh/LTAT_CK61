@@ -322,7 +322,7 @@ def function_hash(g: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()[:32]
 
 
-@dataclass
+@dataclass(slots=True)  # 1,1 triệu bản ghi trên dữ liệu thật: slots giảm bộ nhớ
 class GraphInfo:
     fhash: str
     statements: int
@@ -401,7 +401,10 @@ def near_dup_pairs(sigs: np.ndarray, valid: np.ndarray, bands: int, threshold: f
                    uf: UnionFind | None = None) -> list[tuple[int, int, int]]:
     """Các cặp (i, j, số vị trí trùng) có Jaccard ước lượng ≥ ngưỡng, trong số ứng viên LSH.
 
-    Có ``uf`` thì hợp nhóm ngay và bỏ qua dải mà mọi phần tử đã cùng nhóm (cặp trong cùng nhóm không cần xét nữa)."""
+    Không có ``uf``: trả về mọi cặp như vậy. Có ``uf``: hợp nhóm ngay và chỉ ghi các cặp **nối hai nhóm còn khác
+    nhau** lúc được xét, tức các cạnh của một rừng khung; bỏ qua dải mà mọi phần tử đã cùng nhóm. Nhóm thu được giống
+    hệt khi ghi mọi cặp, vì cặp có hai đầu đã cùng nhóm không làm đổi nhóm. Cách này giữ bộ nhớ nhỏ trên dữ liệu thật:
+    một cụm vài nghìn hợp đồng gần giống nhau (ví dụ token ERC20) có hàng triệu cặp nhưng chỉ cần vài nghìn cạnh."""
     need = min_agree(threshold, sigs.shape[1])
     found: dict[tuple[int, int], int] = {}
     for members in _candidate_buckets(sigs, valid, bands):
@@ -411,12 +414,16 @@ def near_dup_pairs(sigs: np.ndarray, valid: np.ndarray, bands: int, threshold: f
         sub = sigs[idx]
         for lo in range(0, len(idx), 64):
             agree = (sub[lo:lo + 64, None, :] == sub[None, :, :]).sum(axis=2)
-            for a, b in zip(*np.nonzero(agree >= need)):
+            hit = (agree >= need) & (idx[lo:lo + 64, None] < idx[None, :])
+            if uf is not None:  # bỏ trước các cặp đã cùng nhóm (tính theo nhóm ở đầu khối 64 dòng)
+                comp = np.fromiter((uf.find(int(m)) for m in idx), dtype=np.int64, count=len(idx))
+                hit &= comp[lo:lo + 64, None] != comp[None, :]
+            for a, b in zip(*np.nonzero(hit)):
                 i, j = int(idx[lo + a]), int(idx[b])
-                if i < j and (i, j) not in found:
+                if (i, j) in found:
+                    continue
+                if uf is None or uf.union(i, j):
                     found[(i, j)] = int(agree[a, b])
-                    if uf is not None:
-                        uf.union(i, j)
     return sorted((i, j, c) for (i, j), c in found.items())
 
 
@@ -677,17 +684,35 @@ def check_split(manifest: dict[str, Any], graph_paths: list[Path], fps: dict[str
             for j, c in zip(other[agree >= need], agree[agree >= need]):
                 leaks.append((uids[i], uids[int(j)], round(int(c) / nd["num_perm"], 4)))
     else:
-        pairs_seen: set[tuple[int, int]] = set()
+        # Mọi cặp ứng viên LSH nằm ở hai tập khác nhau, mỗi cặp tính một lần. Tính theo khối bằng numpy (vòng lặp
+        # Python từng cặp quá chậm khi một dải có vài nghìn hợp đồng); khóa cặp là số nguyên a·n + b.
+        n = len(uids)
+        keys: list[np.ndarray] = []
+        leak_keys: dict[int, int] = {}
+        pending = 0
         for members in _candidate_buckets(sigs, valid, nd["bands"]):
-            for a in members:
-                for b in members:
-                    if a < b and split_idx[a] != split_idx[b] and (a, b) not in pairs_seen:
-                        pairs_seen.add((a, b))
-                        c = int((sigs[a] == sigs[b]).sum())
-                        best = max(best, c)
-                        if c >= need:
-                            leaks.append((uids[a], uids[b], round(c / nd["num_perm"], 4)))
-        checked = len(pairs_seen)
+            idx = np.array(members, dtype=np.int64)
+            sp = split_idx[idx]
+            if (sp == sp[0]).all():
+                continue
+            sub = sigs[idx]
+            for lo in range(0, len(idx), 64):
+                cross = (sp[lo:lo + 64, None] != sp[None, :]) & (idx[lo:lo + 64, None] < idx[None, :])
+                aa, bb = np.nonzero(cross)
+                if not len(aa):
+                    continue
+                agree = (sub[lo + aa] == sub[bb]).sum(axis=1)
+                best = max(best, int(agree.max()))
+                k = idx[lo + aa] * n + idx[bb]
+                keys.append(k)
+                pending += len(k)
+                for key, c in zip(k[agree >= need].tolist(), agree[agree >= need].tolist()):
+                    leak_keys[key] = int(c)
+                if pending > 20_000_000:  # gộp định kỳ để bộ nhớ không phình theo số lần một cặp lặp lại
+                    keys = [np.unique(np.concatenate(keys))]
+                    pending = len(keys[0])
+        checked = int(len(np.unique(np.concatenate(keys)))) if keys else 0
+        leaks = [(uids[key // n], uids[key % n], round(c / nd["num_perm"], 4)) for key, c in leak_keys.items()]
     return CheckResult(group_leaks, function_leaks, sorted(leaks), round(best / nd["num_perm"], 4), checked,
                        exhaustive, split_summary(groups))
 
@@ -696,8 +721,18 @@ def check_split(manifest: dict[str, Any], graph_paths: list[Path], fps: dict[str
 # Báo cáo
 # ---------------------------------------------------------------------------
 
+def _n(x: int) -> str:
+    """Số nguyên kiểu Việt Nam: dấu chấm ngăn hàng nghìn."""
+    return f"{x:,}".replace(",", ".")
+
+
+def _dec(x: float, digits: int) -> str:
+    """Số thập phân kiểu Việt Nam: dấu phẩy thập phân."""
+    return f"{x:.{digits}f}".replace(".", ",")
+
+
 def _pct(a: int, b: int) -> str:
-    return f"{100 * a / b:.1f}%" if b else "—"
+    return f"{_dec(100 * a / b, 1)}%" if b else "—"
 
 
 def render_report(manifest: dict[str, Any], check: CheckResult, manifest_sha256: str) -> str:
@@ -716,39 +751,39 @@ def render_report(manifest: dict[str, Any], check: CheckResult, manifest_sha256:
     ]
     for kind in ("samples", "graphs"):
         for f in manifest["inputs"][kind]:
-            lines.append(f"| {kind}: `{f['name']}` | `{f['sha256'][:16]}…` | {f['records']:,} |")
+            lines.append(f"| {kind}: `{f['name']}` | `{f['sha256'][:16]}…` | {_n(f['records'])} |")
     src = manifest["inputs"]["sources"]
     lines += [
-        f"| manifest nguồn: `{src['name']}` | `{src['sha256'][:16]}…` | {src['records']:,} |",
+        f"| manifest nguồn: `{src['name']}` | `{src['sha256'][:16]}…` | {_n(src['records'])} |",
         "",
         f"- seed {cfg['seed']}; tỷ lệ {'/'.join(str(round(cfg['ratios'][s] * 100)) for s in SPLITS)} theo nhóm, "
         "phân tầng theo nhóm có/không có nhãn 1.",
         f"- Gần trùng: MinHash {cfg['near_dup']['num_perm']} hoán vị, {cfg['near_dup']['shingle']}-gram token, "
-        f"LSH {cfg['near_dup']['bands']} dải, ngưỡng Jaccard ước lượng ≥ {cfg['near_dup']['threshold']}.",
+        f"LSH {cfg['near_dup']['bands']} dải, ngưỡng Jaccard ước lượng ≥ {_dec(cfg['near_dup']['threshold'], 1)}.",
         f"- `config_hash` {manifest['config_hash']}; sha256 của `manifest.json`: `{manifest_sha256}`.",
         "",
         "## 2. Lọc trùng",
         "",
         "| Bước | Số mẫu |",
         "| --- | --- |",
-        f"| Mẫu đầu vào | {c['samples_in']:,} |",
-        f"| Loại: hợp đồng trùng tuyệt đối (`dup_contract`; {c['exact_dup_clusters']:,} cụm) "
-        f"| {c['removed']['dup_contract']:,} |",
-        f"| Loại: không có đồ thị (`no_graph`) | {c['removed']['no_graph']:,} |",
-        f"| Loại: hàm trùng (`dup_function`; {c['function_dup_clusters']:,} cụm) | {c['removed']['dup_function']:,} |",
-        f"| **Còn lại** | **{c['samples_kept']:,}** |",
+        f"| Mẫu đầu vào | {_n(c['samples_in'])} |",
+        f"| Loại: hợp đồng trùng tuyệt đối (`dup_contract`; {_n(c['exact_dup_clusters'])} cụm) "
+        f"| {_n(c['removed']['dup_contract'])} |",
+        f"| Loại: không có đồ thị (`no_graph`) | {_n(c['removed']['no_graph'])} |",
+        f"| Loại: hàm trùng (`dup_function`; {_n(c['function_dup_clusters'])} cụm) | {_n(c['removed']['dup_function'])} |",
+        f"| **Còn lại** | **{_n(c['samples_kept'])}** |",
         "",
-        f"Xung đột nhãn (cùng một hàm, các bản có nhãn khác nhau): {c['label_conflicts']:,} cụm. Mỗi cụm giữ bản có "
+        f"Xung đột nhãn (cùng một hàm, các bản có nhãn khác nhau): {_n(c['label_conflicts'])} cụm. Mỗi cụm giữ bản có "
         "nhiều nhãn 1 nhất; danh sách ở khóa `label_conflicts` của manifest (D-08 phân tích tiếp).",
         "",
         "## 3. Nhóm",
         "",
-        f"- {c['contracts_kept']:,} hợp đồng còn mẫu, gom thành {c['groups']:,} nhóm; {c['near_dup_pairs']:,} cặp gần "
-        "trùng đã gộp.",
+        f"- {_n(c['contracts_kept'])} hợp đồng còn mẫu, gom thành {_n(c['groups'])} nhóm; {_n(c['near_dup_pairs'])} cặp gần "
+        "trùng đã dùng để gộp nhóm (mỗi cặp nối hai nhóm còn khác nhau lúc được xét; số cặp = số hợp đồng − số nhóm).",
     ]
     if biggest:
         g, v = biggest
-        lines.append(f"- Nhóm lớn nhất `{g}`: {len(v['contracts']):,} hợp đồng, {v['statements']:,} câu lệnh "
+        lines.append(f"- Nhóm lớn nhất `{g}`: {_n(len(v['contracts']))} hợp đồng, {_n(v['statements'])} câu lệnh "
                      f"({_pct(v['statements'], tot['statements'])} số câu lệnh), ở tập `{v['split']}`.")
     lines += [
         "",
@@ -759,11 +794,11 @@ def render_report(manifest: dict[str, Any], check: CheckResult, manifest_sha256:
     ]
     for s in SPLITS:
         v = sp[s]
-        lines.append(f"| {s} | {v['groups']:,} | {v['contracts']:,} | {v['samples']:,} | {v['statements']:,} | "
-                     f"{v['positives']:,} | {100 * v['positive_rate']:.2f}% | {_pct(v['statements'], tot['statements'])} "
+        lines.append(f"| {s} | {_n(v['groups'])} | {_n(v['contracts'])} | {_n(v['samples'])} | {_n(v['statements'])} | "
+                     f"{_n(v['positives'])} | {_dec(100 * v['positive_rate'], 2)}% | {_pct(v['statements'], tot['statements'])} "
                      f"| {_pct(v['positives'], tot['positives'])} |")
-    lines.append(f"| **Tổng** | {tot['groups']:,} | {tot['contracts']:,} | {tot['samples']:,} | {tot['statements']:,} "
-                 f"| {tot['positives']:,} | {_pct(tot['positives'], tot['statements'])} | | |")
+    lines.append(f"| **Tổng** | {_n(tot['groups'])} | {_n(tot['contracts'])} | {_n(tot['samples'])} | {_n(tot['statements'])} "
+                 f"| {_n(tot['positives'])} | {_pct(tot['positives'], tot['statements'])} | | |")
     mode = "mọi cặp" if check.exhaustive else "các cặp ứng viên LSH"
     lines += [
         "",
@@ -773,8 +808,8 @@ def render_report(manifest: dict[str, Any], check: CheckResult, manifest_sha256:
         "| --- | --- |",
         f"| Không nhóm, không hợp đồng nào có mẫu ở hơn một tập | {'Đạt' if not check.group_leaks else 'KHÔNG ĐẠT: ' + str(len(check.group_leaks))} |",
         f"| Không hash hàm nào ở hơn một tập | {'Đạt' if not check.function_leaks else 'KHÔNG ĐẠT: ' + str(len(check.function_leaks))} |",
-        f"| Gần trùng chéo tập dưới ngưỡng ({mode}: {check.cross_pairs_checked:,} cặp; Jaccard ước lượng lớn nhất "
-        f"{check.max_cross_jaccard}) | {'Đạt' if not check.near_dup_leaks else 'KHÔNG ĐẠT: ' + str(len(check.near_dup_leaks))} |",
+        f"| Gần trùng chéo tập dưới ngưỡng ({mode}: {_n(check.cross_pairs_checked)} cặp; Jaccard ước lượng lớn nhất "
+        f"{_dec(check.max_cross_jaccard, 4)}) | {'Đạt' if not check.near_dup_leaks else 'KHÔNG ĐẠT: ' + str(len(check.near_dup_leaks))} |",
         "",
         "## 6. Chạy lại",
         "",
@@ -832,6 +867,47 @@ def run(samples: list[str], graphs: list[str], sources: str, out: str, *, base: 
     return result.manifest, check
 
 
+# ---------------------------------------------------------------------------
+# Khóa phiên bản dữ liệu (tag data-v1): sha256 của manifest và ba tệp đồ thị theo tập
+# ---------------------------------------------------------------------------
+
+LOCK_FORMAT = "data-lock-v1"
+
+
+def make_lock(splits_dir: Path, tag: str) -> dict[str, Any]:
+    """Bản khóa của một lần chia: sha256 và số bản ghi của ``manifest.json``, ``train/val/test.jsonl``, kèm hash
+    đầu vào và thống kê lấy từ manifest. Tệp khóa nằm trong Git; dữ liệu thì không (chỉ so được bằng hash)."""
+    manifest_path = splits_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    files = {}
+    for s in SPLITS:
+        path = splits_dir / f"{s}.jsonl"
+        with open(path, "rb") as f:
+            records = sum(1 for line in f if line.strip())
+        files[s] = {"name": path.name, **file_info(path, records)}
+    return {"format": LOCK_FORMAT, "tag": tag,
+            "manifest": file_info(manifest_path, len(manifest["samples"])),
+            "files": files, "config_hash": manifest["config_hash"], "inputs": manifest["inputs"],
+            "splits": manifest["splits"], "counts": manifest["counts"]}
+
+
+def verify_lock(lock: dict[str, Any], splits_dir: Path) -> list[str]:
+    """Danh sách chỗ khác bản khóa (rỗng nếu dữ liệu đúng là phiên bản đã khóa)."""
+    if lock.get("format") != LOCK_FORMAT:
+        return [f"tệp khóa không phải {LOCK_FORMAT}"]
+    problems = []
+    targets = [("manifest.json", lock["manifest"])] + [(f"{s}.jsonl", lock["files"][s]) for s in SPLITS]
+    for name, want in targets:
+        path = splits_dir / name
+        if not path.exists():
+            problems.append(f"thiếu {path}")
+            continue
+        got = file_info(path, 0)["sha256"]
+        if got != want["sha256"]:
+            problems.append(f"{path}: sha256 {got[:16]}… khác bản khóa {want['sha256'][:16]}…")
+    return problems
+
+
 def _print_check(check: CheckResult) -> None:
     for title, items in (("nhóm/hợp đồng ở hơn một tập", check.group_leaks),
                          ("hash hàm ở hơn một tập", check.function_leaks),
@@ -864,7 +940,27 @@ def main(argv: list[str] | None = None) -> int:
     p_chk.add_argument("--graphs", nargs="+", required=True)
     p_chk.add_argument("--sources", required=True)
     p_chk.add_argument("--base")
+    p_lock = sub.add_parser("lock", help="ghi tệp khóa (sha256) của một lần chia, ví dụ configs/data-v1.lock.json")
+    p_lock.add_argument("--splits", default="data/splits")
+    p_lock.add_argument("--tag", default="data-v1")
+    p_lock.add_argument("--out", default="configs/data-v1.lock.json")
+    p_ver = sub.add_parser("verify-lock", help="kiểm tra data/splits có đúng là phiên bản trong tệp khóa")
+    p_ver.add_argument("--splits", default="data/splits")
+    p_ver.add_argument("--lock", default="configs/data-v1.lock.json")
     args = parser.parse_args(argv)
+    if args.cmd == "lock":
+        lock = make_lock(_abs(args.splits), args.tag)
+        _abs(args.out).write_text(json.dumps(lock, ensure_ascii=False, indent=1) + "\n", encoding="utf-8",
+                                  newline="\n")
+        print(f"Đã ghi {_abs(args.out)}: manifest {lock['manifest']['sha256'][:16]}…, "
+              + ", ".join(f"{s} {lock['files'][s]['records']}" for s in SPLITS))
+        return 0
+    if args.cmd == "verify-lock":
+        problems = verify_lock(json.loads(_abs(args.lock).read_text(encoding="utf-8")), _abs(args.splits))
+        for p in problems:
+            print(f"  KHÁC: {p}")
+        print("Khớp bản khóa." if not problems else f"KHÔNG khớp bản khóa ({len(problems)} chỗ).")
+        return 0 if not problems else 1
     try:
         if args.cmd == "run":
             manifest, check = run(args.samples, args.graphs, args.sources, args.out, base=args.base,

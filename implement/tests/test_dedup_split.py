@@ -407,3 +407,83 @@ def test_cli_check_fails_on_corrupted_manifest(result, corpus, tmp_path, capsys)
     assert "KHÔNG ĐẠT" in capsys.readouterr().out
     path.write_text(D.dumps_manifest(result.manifest), encoding="utf-8")
     assert D.main(args) == 0
+
+
+# ---------------------------------------------------------------------------
+# Tối ưu cho dữ liệu thật: nhóm và kiểm tra rò rỉ không đổi so với cách làm đơn giản
+# ---------------------------------------------------------------------------
+
+def _clustered_signatures(seed=0, n=300, num_perm=128):
+    """Chữ ký giả có các cụm gần trùng lớn (như token ERC20 lặp lại) lẫn hợp đồng khác xa."""
+    rng = np.random.default_rng(seed)
+    base = rng.integers(0, 2**32, size=(12, num_perm), dtype=np.uint64)
+    sigs = np.empty((n, num_perm), dtype=np.uint64)
+    for i in range(n):
+        s = base[i % 12].copy()
+        flip = rng.random(num_perm) < rng.choice([0.02, 0.1, 0.3, 0.9])
+        s[flip] = rng.integers(0, 2**32, size=int(flip.sum()), dtype=np.uint64)
+        sigs[i] = s
+    return sigs, np.ones(n, dtype=bool)
+
+
+def _components(n, pairs):
+    uf = D.UnionFind(n)
+    for i, j, _ in pairs:
+        uf.union(i, j)
+    return [uf.find(i) for i in range(n)]
+
+
+def test_spanning_forest_pairs_give_same_groups_as_all_pairs():
+    sigs, valid = _clustered_signatures()
+    all_pairs = D.near_dup_pairs(sigs, valid, 32, 0.8)
+    uf = D.UnionFind(len(sigs))
+    forest = D.near_dup_pairs(sigs, valid, 32, 0.8, uf)
+    assert [uf.find(i) for i in range(len(sigs))] == _components(len(sigs), all_pairs)
+    assert len(forest) < len(all_pairs)  # có cụm lớn: rừng khung ít cạnh hơn hẳn
+    assert set((i, j) for i, j, _ in forest) <= set((i, j) for i, j, _ in all_pairs)
+    assert len(forest) == len(sigs) - len(set(_components(len(sigs), all_pairs)))
+
+
+def test_lsh_leak_check_matches_pairwise_reference():
+    sigs, valid = _clustered_signatures(seed=1, n=200)
+    uids = [f"c{i:03d}" for i in range(len(sigs))]
+    rng = np.random.default_rng(5)
+    split_of = {u: D.SPLITS[int(rng.integers(0, 3))] for u in uids}
+    fps = {u: D.Fingerprint("d" + u, sigs[i], 10) for i, u in enumerate(uids)}
+    cfg = D.check_config({"seed": 0, "ratios": {"train": 0.8, "val": 0.1, "test": 0.1},
+                          "near_dup": {"num_perm": 128, "shingle": 5, "bands": 32, "threshold": 0.8},
+                          "large_group": 0.05})
+    groups = {f"g-{u}": {"split": split_of[u], "contracts": [u], "samples": 1, "statements": 1, "positives": 0}
+              for u in uids}
+    manifest = {"config": cfg, "samples": {f"{u}__C__f__orig": split_of[u] for u in uids},
+                "contracts": {u: f"g-{u}" for u in uids}, "groups": groups}
+    c = D.check_split(manifest, [], fps, exhaustive_limit=0)
+    # Bản tham chiếu: vòng lặp từng cặp như trước khi tối ưu.
+    idx = {u: D.SPLITS.index(split_of[u]) for u in uids}
+    seen, best, leaks = set(), 0, []
+    for members in D._candidate_buckets(sigs, valid, 32):
+        for a in members:
+            for b in members:
+                if a < b and idx[uids[a]] != idx[uids[b]] and (a, b) not in seen:
+                    seen.add((a, b))
+                    agree = int((sigs[a] == sigs[b]).sum())
+                    best = max(best, agree)
+                    if agree >= D.min_agree(0.8, 128):
+                        leaks.append((uids[a], uids[b], round(agree / 128, 4)))
+    assert c.cross_pairs_checked == len(seen) > 0
+    assert c.max_cross_jaccard == round(best / 128, 4)
+    assert c.near_dup_leaks == sorted(leaks) and leaks  # dữ liệu cố ý có cặp gần trùng ở hai tập
+
+
+def test_lock_and_verify_lock(tmp_path, result, corpus):
+    out = tmp_path / "splits"
+    out.mkdir()
+    text = D.dumps_manifest(result.manifest)
+    (out / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
+    D.write_split_graphs(result.manifest, [corpus.graphs], out)
+    lock = D.make_lock(out, "data-test")
+    assert lock["manifest"]["sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+    assert D.verify_lock(lock, out) == []
+    with open(out / "val.jsonl", "a", encoding="utf-8") as f:
+        f.write("\n")  # một byte thừa cũng bị phát hiện
+    assert any("val.jsonl" in p for p in D.verify_lock(lock, out))
