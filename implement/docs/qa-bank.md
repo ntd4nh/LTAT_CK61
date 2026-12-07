@@ -1,0 +1,273 @@
+# Ngân hàng câu hỏi phản biện (R-06)
+
+> **NHÁP (R-06, chuẩn bị trước).** 24 câu hỏi, chia theo phần trình bày. Mỗi câu có người trả lời chính, ý trả lời và nguồn để mở ra khi bị hỏi sâu. Các câu đánh dấu ⏳ cần số liệu của lần chạy chính thức `run_full`; ý trả lời của chúng được bổ sung sau khi chạy. Câu trả lời không được nêu bất kỳ số nào trên tập test trước khi có kết quả chính thức.
+
+**Quy ước khi trả lời**
+
+- Người trả lời chính nói trước; người khác chỉ bổ sung khi được mời.
+- Mỗi ý nói rõ nguồn: theo bài báo (kèm trang), mã/dữ liệu của tác giả, hay nhóm đề xuất. Không trình bày ý của nhóm như ý của bài báo.
+- Không mô tả Fig. 11 hay Table 4 của bài báo: nhóm chưa xem được.
+- Không biết thì nói không biết và nói cách nhóm sẽ kiểm tra.
+
+| Phần | Người trình bày | Câu hỏi |
+| --- | --- | --- |
+| 1. Bối cảnh và bài toán | A – Nhi | Q01–Q04 |
+| 2. Xây dữ liệu dựa trên SBP | A – Nhi | Q05–Q09 |
+| 3. Đồ thị, demo, Slither, phân tích lỗi | B – Trường | Q10–Q15 |
+| 4. Mô hình và thực nghiệm | C – Danh | Q16–Q22 |
+| Chung | B – Trường (điều phối) | Q23–Q24 |
+
+## Phần 1. Bối cảnh và bài toán (A – Nhi)
+
+### Q01. Một nguồn nói bài báo xét 7 loại lỗ hổng. Sao nhóm chỉ làm reentrancy?
+
+**Trả lời chính:** A – Nhi
+
+- Bài báo nói phần lớn phương pháp học sâu trước đây chỉ đánh giá trên reentrancy [TL, trang 5].
+- "7 loại" là của một nguồn thứ cấp; nhóm chưa xác minh được trên toàn văn [NTC-10, CXM-13].
+- Nhóm tự làm toàn bộ pipeline, nên chọn phạm vi hẹp để làm kỹ, với hai dạng khóa R1a và R1b [ĐX].
+
+**Nguồn:** báo cáo phần 1, mục 1.2.
+
+### Q02. Repo BSP_SC chẳng phải là mã của tác giả sao? Sao nhóm theo nhánh "không có mã nguồn"?
+
+**Trả lời chính:** A – Nhi
+
+- BSP_SC không có phần GNN trên CFG, thiếu module `sol_analyzer.*` nên không chạy được, không có README mô tả bài báo, không có giấy phép [NTC-06, NTC-14].
+- Không tìm thấy mã SS-GNN ở đâu khác; thứ công khai là bộ dữ liệu `sbp_dataset` [NTC-02, NTC-09].
+- Nhóm có xét bằng chứng ngược (một bài tổng hợp ghi "có mã") nhưng nó không chỉ ra repo nào [NTC-10].
+
+**Nguồn:** báo cáo phần 1, mục 1.7.
+
+### Q03. Phát hiện ở mức câu lệnh có thật sự cần không, hay cấp hợp đồng là đủ?
+
+**Trả lời chính:** A – Nhi
+
+- Đây là lập luận của nhóm, bản in không nêu trực tiếp [ĐX].
+- Cấp hợp đồng chỉ nói "có vấn đề"; người kiểm tra vẫn phải đọc từng hàm.
+- Với reentrancy, chỗ cần sửa là một câu lệnh: lời gọi ra ngoài đứng trước lệnh ghi trạng thái.
+- Kết quả mức câu lệnh kiểm chứng được: nhìn câu lệnh bị chỉ ra và xác nhận đúng hay sai.
+
+**Nguồn:** báo cáo phần 1, mục 1.3.
+
+### Q04. Nhóm chỉ có bản in 8 trang. Làm sao biết mình hiểu đúng bài báo?
+
+**Trả lời chính:** A – Nhi
+
+- Mỗi khẳng định về bài báo đều kèm trang và đoạn trích nguyên văn trong sổ căn cứ (`implement/docs/evidence-log.md`).
+- Phần nhóm tự thiết kế ghi [ĐX]; phần chưa chắc ghi [CXM] kèm cách xác minh khi có toàn văn.
+- Nhóm không mô tả những phần chưa xem được, như hình khung phương pháp và bảng kết quả.
+
+**Nguồn:** sổ căn cứ mục 9 (danh sách CXM).
+
+## Phần 2. Xây dữ liệu dựa trên SBP (A – Nhi)
+
+### Q05. Kiểm tra cho thấy chỉ 2/75 câu lệnh nhãn 1 khai thác được. Vậy dữ liệu còn dùng được không?
+
+**Trả lời chính:** A – Nhi
+
+- Nhãn 1 nghĩa là "lập trình viên đã thấy câu lệnh này cần khóa", không phải "khai thác được". Phần lớn là khóa phòng xa (56/75 có lời gọi nhưng không khai thác được).
+- Điều này không mâu thuẫn với bài báo: SBP phản ánh hiểu biết của lập trình viên về câu lệnh **có thể** bị tấn công [TL, trang 3].
+- Nhóm báo cáo thêm chỉ số trên 150 câu lệnh đã kiểm tra, đặt cạnh chỉ số trên nhãn tự động (phần 4, Q5). ⏳ Bổ sung con số sau khi chạy.
+
+**Nguồn:** báo cáo phần 2, mục 2.7, 2.9; `implement/docs/reports/label-audit.md`.
+
+### Q06. Tác giả đặt nhãn ở nút modifier. Sao nhóm đặt ở câu lệnh có lời gọi ra ngoài?
+
+**Trả lời chính:** A – Nhi
+
+- Mục tiêu là chỉ ra câu lệnh nghi có lỗ hổng [TL, trang 4]; nút modifier không phải câu lệnh của thân hàm.
+- Sau khi gỡ khóa, chỗ có thể bị gọi lại là lời gọi ra ngoài; đó là luật L1 [ĐX].
+- Khi tác giả gán nhãn "low-level call" cho một câu lệnh lời gọi, 99,4% câu lệnh đó cũng là nhãn 1 của nhóm (D-10).
+- Hệ quả: chỉ số của nhóm không so trực tiếp được với bài báo.
+
+**Nguồn:** báo cáo phần 2, mục 2.5, 2.8; `implement/docs/reports/author-dataset.md`.
+
+### Q07. Từ 1,1 triệu mẫu chỉ còn 130.520 hàm. Lọc trùng có quá tay không? Sao phải chia theo nhóm?
+
+**Trả lời chính:** A – Nhi
+
+- Mã hợp đồng được sao chép rất nhiều; cùng một hàm thư viện xuất hiện ở hàng nghìn hợp đồng. 900.969 mẫu bị loại là hàm trùng.
+- Nếu để trùng, cùng một hàm có thể nằm ở cả train lẫn test, và mô hình chỉ cần nhớ là đạt điểm cao.
+- Chia theo nhóm hợp đồng gần trùng (MinHash, Jaccard ≥ 0,8) để test thật sự là mã chưa thấy [ĐX].
+
+**Nguồn:** báo cáo phần 2, mục 2.6; `implement/docs/reports/split-report.md`.
+
+### Q08. Nhãn được kiểm tra bởi AI, không phải người. Tin được đến đâu?
+
+**Trả lời chính:** A – Nhi
+
+- Báo cáo ghi rõ người chấm là tác tử AI (ba phiên riêng: hai lượt chấm độc lập, một phiên phân xử).
+- Lượt 1 được khóa bằng sha256 trước khi đọc lượt 2; κ = 0,922.
+- κ chỉ đo độ đồng thuận giữa hai lượt của cùng một loại mô hình. Nó không thay được kiểm tra của chuyên gia; đây là hạn chế đã ghi.
+
+**Nguồn:** báo cáo phần 2, mục 2.7 và hạn chế 7 ở mục 2.9.
+
+### Q09. Hàm neutral có thể chứa lỗ hổng. Điều đó ảnh hưởng gì?
+
+**Trả lời chính:** A – Nhi
+
+- Slither cảnh báo reentrancy ở 91/499 hàm neutral có lời gọi lấy từ train (18,2%), so với 58/199 hàm nhãn 1 (29,1%).
+- Cảnh báo của Slither không phải xác nhận lỗ hổng, nhưng cho thấy nhóm neutral có lẫn hàm mang dạng reentrancy.
+- Hệ quả: một số "cảnh báo nhầm" của mô hình có thể là đúng. Phân tích lỗi E-05 có mã `nhieu_nhan` để đếm trường hợp này. ⏳
+
+**Nguồn:** báo cáo phần 2, mục 2.9, hạn chế 2.
+
+## Phần 3. Đồ thị, demo, Slither, phân tích lỗi (B – Trường)
+
+### Q10. Đồ thị không có modifier. Vậy mô hình không thấy `nonReentrant`?
+
+**Trả lời chính:** B – Trường
+
+- Đúng, và đó là chủ ý [ĐX]. Nhãn được đặt ở hàm **đã gỡ khóa**; nếu mô hình thấy khóa thì bài toán trở thành "có modifier khóa hay không", tầm thường.
+- Đổi lại, khi dùng thật, hàm đã có khóa vẫn có thể bị báo. Demo d3 cho thấy điều này.
+- Đây là hạn chế 1 trong phần 3.
+
+**Nguồn:** báo cáo phần 3, mục 3.7.
+
+### Q11. Làm sao biết bộ dựng đồ thị đúng?
+
+**Trả lời chính:** B – Trường
+
+- Có đáp án viết tay cho 16 hợp đồng mẫu, biên dịch bằng mọi phiên bản solc hợp lệ trong 6 bản: 485 câu lệnh đúng đoạn mã và dòng–cột.
+- Test bắt được 23/23 kiểu lỗi cố ý cài vào mã.
+- So với CFG của Slither trên 95 hàm: 82 hàm trùng hoàn toàn; 40 cạnh khác đều có giải thích.
+
+**Nguồn:** báo cáo phần 3, mục 3.5, 3.6; `implement/docs/reports/cfg-crosscheck.md`.
+
+### Q12. Dữ liệu trải từ solc 0.4 tới 0.8. Cú pháp khác nhau thì xử lý thế nào?
+
+**Trả lời chính:** B – Trường
+
+- Mỗi tệp được biên dịch bằng đúng phiên bản solc mà `pragma` yêu cầu.
+- Cú pháp cũ được đổi sang dạng mới ngay khi đọc AST, ví dụ `.call.value(v)()` thành `call{value: v}()`, `now` thành `block.timestamp`.
+- Nhờ vậy cùng một câu lệnh ở hai phiên bản cho cùng hình dạng cây; có test kiểm tra trên các phiên bản.
+
+**Nguồn:** báo cáo phần 3, mục 3.4.
+
+### Q13. Slither là công cụ có tiếng. Nếu F1 của nó thấp thì có phải nhóm đánh giá sai cách?
+
+**Trả lời chính:** B – Trường
+
+- Slither và nhãn SBP đo hai thứ khác nhau: Slither tìm dạng reentrancy và phân tích xuyên hàm; nhãn SBP là chỗ lập trình viên đặt khóa.
+- Slither không nhận ra khóa tự viết, và cảnh báo ở 18,2% hàm neutral lấy mẫu.
+- Ánh xạ cảnh báo về câu lệnh đã được kiểm tra đúng 10/10 cảnh báo (người kiểm tra là tác tử AI).
+- B1 chỉ được đánh giá trên tệp Slither chạy được: 2.321/2.327 tệp test.
+
+**Nguồn:** báo cáo phần 3, mục 3.8.
+
+### Q14. Trong demo, hàm có `nonReentrant` vẫn bị báo. Đó có phải lỗi của mô hình?
+
+**Trả lời chính:** B – Trường
+
+- Mô hình không thấy modifier (Q10), nên nó đánh giá thân hàm như thể chưa có khóa.
+- Điểm cao ở d3 nghĩa là "câu lệnh này có dạng của chỗ cần khóa", và lập trình viên đã khóa thật.
+- ⏳ Điểm cụ thể của d1–d4 lấy từ `implement/results/demo/` sau khi có checkpoint final.
+
+**Nguồn:** báo cáo phần 3, mục 3.9; `implement/docs/demo-guide.md`.
+
+### Q15. Phân tích lỗi do tác tử AI phân loại. Có thiên lệch không?
+
+**Trả lời chính:** B – Trường
+
+- Giao thức và thứ tự xét nguyên nhân được viết **trước** khi có kết quả (`implement/docs/specs/error-analysis-protocol.md`).
+- Mỗi mẫu chỉ nhận một mã, xét theo thứ tự cố định; tiêu chí "nhiễu nhãn" dùng chung với đợt kiểm tra nhãn D-07.
+- Mỗi phiếu có cột ghi chú bắt buộc nêu căn cứ (dòng mã), để người đọc kiểm lại; báo cáo ghi rõ người phân loại là tác tử AI.
+- ⏳ Phân bố nguyên nhân bổ sung sau khi chạy.
+
+**Nguồn:** báo cáo phần 3, mục 3.10.
+
+## Phần 4. Mô hình và thực nghiệm (C – Danh)
+
+### Q16. Sao không so với Precision 91,40% và Recall 89,77% của bài báo?
+
+**Trả lời chính:** C – Danh
+
+- Hai số đó là kết quả cấp hợp đồng [TL, trang 5]; kết quả chính của nhóm là mức câu lệnh.
+- Khác dữ liệu, khác cách chia, khác luật nhãn, khác mô hình; F1 của bài báo bị cắt trong bản in.
+- Phép so có ý nghĩa là so trong cùng dữ liệu và cách đo: SS-GNN với B0–B3.
+
+**Nguồn:** báo cáo phần 4, mục 4.5.
+
+### Q17. SS-GNN của nhóm có đúng là mô hình của bài báo không?
+
+**Trả lời chính:** C – Danh
+
+- Đúng ở ý chính có trong bản in: child-sum Tree-LSTM học cú pháp trước khi truyền thông điệp [TL, trang 2–3].
+- Phần còn lại do nhóm tự chốt: Tree-LSTM áp một lần, GGNN, cạnh hai chiều, hàm mất mát, siêu tham số [ĐX, CXM-06].
+- Vì vậy báo cáo luôn gọi là "SS-GNN theo cách hiểu của nhóm".
+
+**Nguồn:** báo cáo phần 4, mục 4.1.
+
+### Q18. Sao chọn GGNN? Sao không thử GCN, GAT?
+
+**Trả lời chính:** C – Danh
+
+- GGNN là mô hình đầu tiên trong danh sách bài báo so sánh, và được dùng nhiều cho lỗ hổng trên đồ thị mã [ĐX].
+- So bốn loại GNN, có và không có Tree-LSTM, là việc mở rộng X-01. Mã đã hỗ trợ (`gnn_type`), chỉ chưa chạy.
+
+**Nguồn:** báo cáo phần 4, mục 4.1, 4.2; đặc tả P-04 mục 6.
+
+### Q19. Làm sao chắc không có rò rỉ từ tập test?
+
+**Trả lời chính:** C – Danh
+
+- Chia theo nhóm hợp đồng gần trùng, không theo từng hàm (Q07).
+- Từ vựng chỉ xây từ train; siêu tham số và ngưỡng chỉ chọn trên validation.
+- Khóa test nằm trong mã: chỉ cấu hình `final: true` mới chạy được trên test, mỗi (phương pháp, seed) một lần; mọi lần chạy ghi vào registry.
+- Nhãn kiểm tra tay của D-07 chỉ dùng để báo cáo.
+
+**Nguồn:** báo cáo phần 4, mục 4.3; `implement/results/registry.csv`.
+
+### Q20. Chỉ 0,75% câu lệnh có nhãn 1. Mô hình xử lý lệch lớp thế nào?
+
+**Trả lời chính:** C – Danh
+
+- Hàm mất mát có trọng số lớp dương; tỷ lệ âm/dương ở train khoảng 133 nên trọng số dừng ở trần 50 [ĐX].
+- Không dùng accuracy; chỉ số chính là F1 lớp dương, kèm PR-AUC.
+- Ngưỡng τ chọn trên validation, không cố định 0,5.
+
+**Nguồn:** báo cáo phần 4, mục 4.3.
+
+### Q21. Ba seed có đủ không? Hiệu số nhỏ thì sao?
+
+**Trả lời chính:** C – Danh
+
+- Bảng báo trung bình ± độ lệch chuẩn qua 3 seed.
+- Hiệu F1 có khoảng bootstrap 95%, lấy mẫu lại theo hợp đồng. Luật kết luận chốt trước: khoảng chứa 0 thì ghi "chưa thấy khác biệt rõ".
+- Đây không phải kiểm định thống kê chính thức; báo cáo ghi rõ.
+
+**Nguồn:** báo cáo phần 4, mục 4.4 và 4.7.
+
+### Q22. Nếu SS-GNN không hơn B2 hay luật B0 thì nhóm kết luận gì?
+
+**Trả lời chính:** C – Danh
+
+- Kết luận theo đúng luật đã chốt trước khi chạy, kể cả khi kết quả không ủng hộ mô hình.
+- Bảng ưu và nhược điểm giữ mọi dòng; dòng nào kết quả không ủng hộ thì ghi đúng như vậy.
+- Kết quả là của SS-GNN theo cách hiểu của nhóm trên dữ liệu của nhóm, không bác bỏ được bài báo.
+- ⏳ Câu trả lời cụ thể theo Bảng 4.2, 4.3.
+
+**Nguồn:** báo cáo phần 4, mục 4.4, 4.6.
+
+## Câu hỏi chung (B – Trường điều phối)
+
+### Q23. Mỗi thành viên đã làm gì?
+
+**Trả lời chính:** B – Trường; mỗi người tự nói phần mình
+
+- Trả lời theo bảng đóng góp trong báo cáo tổng (`implement/report/bao-cao.md`), lấy từ nhật ký bàn giao.
+- Ghi rõ phần nào một thành viên làm thay thành viên khác, và phần nào có AI hỗ trợ.
+
+**Nguồn:** `plan/trang-thai-cong-viec.md` (nhật ký); mục 8 của từng báo cáo việc.
+
+### Q24. Người khác chạy lại kết quả của nhóm được không?
+
+**Trả lời chính:** B – Trường
+
+- Một lệnh ở gốc repo chạy từ huấn luyện tới bảng cuối, chạy tiếp được sau khi bị ngắt: `.\run-full.ps1` (Windows) hoặc `./run-full.sh` (Linux).
+- Mỗi con số truy được về `run_id` trong registry: commit, hash cấu hình, hash dữ liệu, seed, sha256 checkpoint.
+- Hướng dẫn, ước tính thời gian và cách xử lý lỗi thường gặp nằm ở `implement/docs/reproduce.md`.
+- ⏳ Kết quả chạy lại sạch một cấu hình (I-04) bổ sung sau.
+
+**Nguồn:** `implement/docs/reproduce.md`.
