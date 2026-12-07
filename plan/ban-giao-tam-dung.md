@@ -59,6 +59,27 @@ Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
    - **Trước khi trả máy:**
      - tái lập một run chính trong bản clone sạch trên chính máy đó (mục 7 của `reproduce.md`). Trên CPU, kết quả chỉ trùng khớp khi cùng loại CPU và cùng số luồng;
      - chép về `implement/runs/` và `implement/results/`, kể cả `results/reproduce/`.
+6. **Nếu thuê máy GPU.**
+   - **GPU mạnh không làm nhanh hơn bao nhiêu.** Trên GPU của laptop:
+     - một lô SS-GNN mất 34–39 ms, gần như không đổi khi tăng d_h từ 100 lên 150 hay K từ 2 lên 4;
+     - chỉ dùng 79 MB bộ nhớ GPU;
+     - CPU 4 luồng cũng chỉ mất 31 ms.
+
+     Vậy thời gian bị chi phối bởi phần việc phía CPU (dựng lô, gọi từng phép tính nhỏ của Tree-LSTM), không bởi sức tính của GPU.
+   - **Nên chọn:**
+     - GPU NVIDIA loại thường;
+     - CPU xung nhịp cao;
+     - RAM 8 GB, đĩa 20 GB;
+     - đĩa giữ lại được khi máy dừng.
+
+     GPU đắt tiền gần như không giúp gì.
+   - **Driver phải hỗ trợ CUDA 13.2,** vì bản GPU của torch 2.15.0 chỉ có ở chỉ mục `cu132` (mục 2 của `reproduce.md`). Xem cột "CUDA Version" của `nvidia-smi` trước khi cài.
+   - **Chạy `./run-full.sh --check --device cuda` trước.** Nếu ước tính không thấp hơn rõ so với laptop (lưới full khoảng 48 giờ trên GPU, 37,5 giờ trên CPU), thì không đáng thuê.
+   - **Khi xong:**
+     - chép `implement/runs/` và `implement/results/` về;
+     - tái lập I-04 bằng `--device cuda`, trên máy thuê trước khi trả (mục 7 của `reproduce.md`) hoặc sau đó trên GPU của laptop.
+
+     Trên GPU, kết quả được so trong dung sai: 0,005, hoặc độ lệch đo được ở `results/tolerance.json`.
 
 ## 3. Sau huấn luyện
 
