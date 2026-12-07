@@ -54,10 +54,10 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
 | I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | 🟩 Sẵn sàng | — |
 | D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ✅ Xong | [D-10](bao-cao-viec/D-10.md) |
-| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | ⬜ Chưa sẵn sàng | — |
-| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | 🟩 Sẵn sàng | — |
-| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ⬜ Chưa sẵn sàng | — |
-| E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ⬜ Chưa sẵn sàng | — |
+| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | 🟩 Sẵn sàng | — |
+| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | ✅ Xong | [G-04](bao-cao-viec/G-04.md) |
+| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | 🟩 Sẵn sàng | — |
+| E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | 🟩 Sẵn sàng | — |
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ⬜ Chưa sẵn sàng | — |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ⬜ Chưa sẵn sàng | — |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ⬜ Chưa sẵn sàng | — |
@@ -145,3 +145,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 51 | M-04 | 🟦 → ✅ Xong | C – Danh | — | Tự kiểm tra đạt: đầu ra qua validator (kể cả phủ đủ nút); số dòng = số nút không ảo (308/308 trên 20 đồ thị giả); hai lần chạy cùng sha256; dự đoán lại validation ra đúng F1 của checkpoint; 7 lỗi cố ý đều bị test bắt; 15 test, cả repo 1399 qua. Chưa mở trọn việc nào: I-01 còn chờ E-01; I-02 còn chờ G-04, E-01; I-03 còn chờ G-04, I-01; E-04 còn chờ D-06, E-01, E-02, E-03, I-02 |
 | 52 | E-01 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/E-01-metrics` | Bản làm trước đã có trên `main`; nối validator S-03 vào đầu vào và đầu ra, sửa lỗi hòa ngưỡng `best_threshold` Danh báo ở dòng 49 |
 | 53 | E-01 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: ví dụ tính tay P-04 mục 7.5 và ví dụ `by_call_kind` đúng từng số; bắt được hoán đổi FP/FN; không chia cho 0; đủ 6 phương pháp qua `evaluate()` và validator S-03 (đầu vào và đầu ra); sửa lỗi hòa ngưỡng `best_threshold` (khớp bản vét cạn bằng phân số, O(n log n)); 8 lỗi cố ý đều bị bắt; 23 test, cả repo 1412 qua (Python 3.11, có nhóm `ml`), bản clone mới 1304 qua, 6 bỏ qua. Báo C – Danh: `requirements-ml.txt` chỉ cài được trên Python 3.12+. Mở khóa I-01 (C – Danh) |
+| 54 | G-04 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/G-04-export` | Bản làm trước đã có trên `main`; viết lại cho chạy theo luồng, nhiều tiến trình, dùng `compile_for_export` của D-02; cần dựng lại `data/` (D-01…D-05) trên máy này |
+| 55 | G-04 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt trên dữ liệu thật (D-01…D-05 chép từ máy Nhi vào `implement/data/`): 1.101.072/1.101.072 mẫu ra đồ thị, 0 bỏ; `check` đọc lại hai lần: 0 lỗi validator `graph-v1`, không thiếu, không trùng, nhãn dương 16.807 = 16.807 − 0; báo cáo `docs/reports/graph-stats.md` có tỷ lệ hàm bị loại theo lý do (kể cả 54.636 hàm D-05 loại trước, 4,73%); 8 nhãn 1 kiểm tra tay đều đúng; 1 và 2 tiến trình ra giống từng byte; 10 test, cả repo 1418 qua, bản clone mới 1310 qua, 6 bỏ qua. `data/graphs` 2,7 GB không lên Git (sha256 ở báo cáo). Mở khóa D-06 (C – Danh), E-02, I-02 (A – Nhi) |
