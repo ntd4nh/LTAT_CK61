@@ -1,0 +1,133 @@
+# Chạy lại toàn bộ thí nghiệm trên một máy khác (I-04)
+
+Tài liệu này dành cho người chạy lệnh huấn luyện chính thức, kể cả trên một máy chưa từng cài dự án (ví dụ máy HOC). Một lệnh ở gốc repo chạy hết chuỗi của E-04: chọn siêu tham số trên validation, chạy 3 seed, đánh giá trên test đúng một lần, bootstrap, rồi sinh bảng, hình, demo và mẫu lỗi. Bị ngắt giữa chừng thì chạy lại đúng lệnh đó.
+
+## 1. Máy cần có
+
+| | Tối thiểu | Ghi chú |
+| --- | --- | --- |
+| Hệ điều hành | Windows 10/11 hoặc Linux (macOS chưa thử) | Lệnh có cả bản PowerShell (`run-full.ps1`) và bash (`run-full.sh`) |
+| Python | 3.11 (đã chạy với 3.11.9; bản clone mới đã cài được với 3.13.7) | |
+| GPU | Không bắt buộc. Có GPU NVIDIA thì nhanh hơn nhiều | Cài torch bản CUDA hợp với driver. Không có GPU thì `--device auto` tự dùng CPU |
+| RAM | 4 GB trống trở lên | Đỉnh đo được là 2,3 GB (mục 4) |
+| Ổ đĩa | Khoảng 10 GB trống | Dữ liệu cần chép khoảng 3,2 GB. Dự đoán val và test của 63 run khoảng 3,3 GB (44 MB mỗi tập). Lệnh từ chối chạy khi ổ chứa `runs/` còn dưới 5 GB |
+| Internet | Chỉ lúc cài | Tải thư viện và solc (`env_check --install`) |
+
+## 2. Chuẩn bị máy
+
+**Bước 1. Lấy mã và cài môi trường.** Clone repo, rồi làm theo mục "Cài đặt" của [README.md](../README.md), cài thêm nhóm `ml` theo mục "Cài thêm khi cần". Torch cài đúng chỉ mục cho máy: CPU dùng `--index-url https://download.pytorch.org/whl/cpu`; GPU thì chọn bản CUDA trên pytorch.org. Không cần nhóm `eval`, vì dự đoán Slither (B1) đã có sẵn từ E-03.
+
+```powershell
+git clone <địa chỉ repo> sbpvd
+cd sbpvd\implement
+python -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements-lock.txt
+.venv\Scripts\python -m pip install "torch==2.15.0+cu132" --index-url https://download.pytorch.org/whl/cu132
+#   máy không có GPU NVIDIA: .venv\Scripts\python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\python -m pip install -r requirements-ml.txt
+.venv\Scripts\python -m pip install -e . --no-deps
+.venv\Scripts\python -m sbpvd.env_check --install
+```
+
+Trên Linux, thay `.venv\Scripts\python` bằng `.venv/bin/python`. Bản GPU của torch 2.15.0 hiện chỉ có ở chỉ mục `cu132` và phải ghi rõ hậu tố `+cu132` (chi tiết ở đầu `requirements-ml.txt`). Driver NVIDIA phải đủ mới cho CUDA 13.2: xem `nvidia-smi`. Cài xong, `env_check` hoặc `python -c "import torch; print(torch.cuda.is_available())"` phải in `True`.
+
+**Bước 2. Chép dữ liệu.** Dữ liệu không nằm trong Git: repo công khai, còn `sbp_dataset` của tác giả không có giấy phép phát hành lại. Chép từ máy đã dựng dữ liệu (USB, ổ chung), **giữ nguyên đường dẫn** dưới `implement/`:
+
+| Thư mục | Cỡ | Dùng cho |
+| --- | --- | --- |
+| `implement/data/splits/` | 755 MB | Huấn luyện và đánh giá (bắt buộc; được kiểm tra sha256) |
+| `implement/data/samples/` | 834 MB | Nguồn của mẫu neutral (E4-break) |
+| `implement/data/raw/`, `implement/data/variants/` | 1,4 GB và 164 MB | Đoạn mã trong mẫu lỗi của E-05; mẫu demo số 5 |
+| `implement/runs/slither-test/` | 46 MB | Dự đoán của B1 (E-03) |
+
+Thiếu `samples`, `raw` hay `variants` thì lệnh vẫn chạy hết, nhưng phần tương ứng sẽ trống. Thiếu `runs/slither-test/` thì B1 bị bỏ qua và `DONE.json` ghi rõ điều đó.
+
+**Bước 3. Kiểm tra dữ liệu đúng `data-v1`.** Lệnh chạy chính thức tự kiểm tra. Muốn kiểm tra riêng thì chạy:
+
+```powershell
+.venv\Scripts\python -m sbpvd.data.dedup_split verify-lock --splits data/splits --lock configs/data-v1.lock.json
+```
+
+Lệnh phải không báo lỗi. Manifest đúng có sha256 bắt đầu bằng `31aa3311`.
+
+## 3. Chạy
+
+Mọi lệnh dưới đây chạy ở **gốc repo**. Nếu Windows chặn chạy script, thêm `powershell -ExecutionPolicy Bypass -File` trước tên script, ví dụ `powershell -ExecutionPolicy Bypass -File .\run-full.ps1 -Check`.
+
+| Bước | Windows | Linux | Làm gì |
+| --- | --- | --- | --- |
+| 0 (tùy chọn) | `.\run-full.ps1 -Mock` | `./run-full.sh --mock` | Chạy thử trọn chuỗi trên dữ liệu giả, kể cả bước test, trong vài phút |
+| 1 | `.\run-full.ps1 -Check` | `./run-full.sh --check` | Kiểm tra kỹ thuật trên dữ liệu thật, rồi ước tính thời gian cho từng lưới trên chính máy này. Không đọc test |
+| 2 | `.\run-full.ps1 -Grid full` | `./run-full.sh --grid full` | Chạy chính thức với lưới đầy đủ của P-04 mục 6.1 |
+| 2' | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | Hoặc lưới thu gọn, nếu bước 1 ước tính lưới đầy đủ quá lâu |
+
+Bước 1 in ra ba ước tính cho mỗi lưới, ứng với mỗi run dừng sau 11, 30 hoặc 100 epoch (mục 4). Dựa vào đó để chọn lưới. Lưới thu gọn được ghi vào cột `grid` của registry và vào mục 1 của báo cáo.
+
+**Trong lúc chạy:**
+
+- Màn hình in run đang chạy, epoch và thời gian còn lại ước tính. Nhật ký đầy đủ nằm ở `implement/results/logs/run_full.log`.
+- Trên Windows, lệnh tự giữ máy không ngủ. Trên Linux, `run-full.sh` dùng `systemd-inhibit` nếu có. Máy chủ truy cập qua SSH thì chạy trong `tmux` hoặc `screen`.
+- Bị ngắt (Ctrl+C, mất điện, tắt máy) thì chạy lại **đúng lệnh cũ**. Run đã xong được bỏ qua; run đang dở chạy tiếp từ epoch cuối đã lưu. Trên CPU, kết quả giống hệt lần chạy liền một mạch, và điều này có test kiểm tra (`tests/test_run_full.py`).
+- Không đổi lưới giữa chừng: lệnh sẽ từ chối. Muốn đổi lưới thì chuyển `implement/results/` và `implement/configs/experiments/` sang chỗ khác trước.
+- Trên GPU, phép cộng dồn song song có thể làm kết quả lệch nhẹ giữa hai lần chạy. Lệnh tự chạy lặp một run để đo độ lệch này và ghi vào mục 7 của báo cáo.
+
+**Khóa tập test.** Chỉ cấu hình được chọn trên validation (`final: true` trong `configs/experiments/<phương pháp>.yaml`) mới được chạy trên test, và mỗi cặp (phương pháp, seed) chỉ một lần. Khóa được kiểm tra trong mã trước khi đọc tệp test. Không sửa tay `configs/experiments/` hay `results/registry.csv`.
+
+## 4. Số đo của lần kiểm tra kỹ thuật
+
+Kiểm tra kỹ thuật chạy trên máy làm việc của B – Trường: Windows 11, Intel Core thế hệ 11 (16 luồng), 15,7 GB RAM, GPU RTX 3050 Ti Laptop 4 GB, torch 2.15.0+cu132. Đây không phải kết quả thí nghiệm. Số liệu nằm trong `implement/results/check/technical-check.json`.
+
+**Đúng về kỹ thuật** (`python -m sbpvd.scripts.run_full --check --device cuda`, run `check-ssgnn-1ep-5c465f00`):
+
+- SS-GNN (d_h = 150, K = 3) học một epoch trên 104.283 đồ thị train và 13.100 đồ thị val của `data-v1`, có kiểm tra split theo manifest thật. Một epoch mất 124,7 giây, kể cả đánh giá val cuối epoch.
+- Nạp lại checkpoint và dự đoán val trên CPU mất 25,5 giây, ra 97.495 dòng. Validator `prediction-v1` báo 0 lỗi; E-01 chạy 14 giây; validator `metrics-v1` báo 0 lỗi.
+- F1 val khi dự đoán lại trên CPU là 0,4173, trùng giá trị lưu trong checkpoint. Điểm của GPU và CPU lệch nhau tối đa 2,7·10⁻⁷, không nút nào đổi phía tại τ.
+- Độ lệch đó có thể làm một nút nằm ngay tại τ đổi phía. τ được chọn trên điểm tính bằng GPU, còn `run_full` dự đoán lại trên CPU để kết quả chạy lại được. Ở một lần kiểm tra trước (chạy với mã cũ hơn, cùng cấu hình), đúng 1 nút đã đổi phía: F1 dự đoán lại 0,4359 so với 0,4370 trong checkpoint. Vì vậy lệnh chấp nhận độ lệch F1 tới 0,005 khi huấn luyện trên GPU [ĐX]; trên CPU thì đòi trùng khớp.
+- RAM đỉnh 2,2 GB; GPU chỉ dùng 79 MB. Bản đóng gói train và val nặng 144 MB và được cache ở `data/cache/packed/`.
+
+**Thời gian một lô** (32 đồ thị) đo trên GPU. Mỗi epoch có 3.259 lô.
+
+| Mô hình | ms mỗi lô | Giây mỗi epoch |
+| --- | --- | --- |
+| SS-GNN (d_h 100–150, K 2–4) | 34–39 | 125–144 |
+| B3 (Tree-LSTM, không GNN) | 34–35 | 124–128 |
+| B2 (GNN, không Tree-LSTM) | 6,5–8,4 | 24–31 |
+
+Tree-LSTM chiếm gần hết thời gian, vì nó duyệt cây theo từng tầng. GPU gần như rỗi, nên một CPU nhanh giúp nhiều hơn một GPU mạnh.
+
+**Ước tính tổng thời gian trên máy này.** Mỗi run dừng sớm sau ít nhất 11 epoch (patience 10) và nhiều nhất 100 epoch. Mức 30 epoch là giả định của nhóm [ĐX].
+
+| Lưới | Số run | 11 epoch mỗi run | 30 epoch mỗi run | 100 epoch mỗi run |
+| --- | --- | --- | --- | --- |
+| `full` | 56 tune + 6 seed thêm + 1 run lặp trên GPU | 18 giờ | **48 giờ** | 158 giờ |
+| `reduced` | 14 tune + 6 seed thêm + 1 run lặp trên GPU | 6 giờ | **16 giờ** | 54 giờ |
+
+Hai lần đo trên cùng máy, cách nhau vài giờ, lệch nhau khoảng 7%; coi các số trên là ước lượng thô.
+
+Trên máy khác, chạy lại `.\run-full.ps1 -Check` để có ước tính của chính máy đó.
+
+## 5. Khi xong
+
+Lệnh in `XONG` và ghi `implement/results/DONE.json`. Tệp này liệt kê các bước đã chạy, run được chọn và những phần còn thiếu, ví dụ B1 khi không có `runs/slither-test/`.
+
+**Mang về hoặc commit:**
+
+- `implement/results/`: registry, bảng, hình, `bootstrap.json`, `analysis.json`, demo, `DONE.json`. Commit được, vì không có mã của tác giả.
+- `implement/configs/experiments/*.yaml`: cấu hình final. Commit được.
+- `implement/docs/reports/experiments.md`: các bảng đã được điền. Commit được.
+- `implement/runs/`: **không** lên Git, vì chứa checkpoint và mẫu lỗi có mã của tác giả. Nếu việc sau train làm ở máy khác, chép cả thư mục này sang. Ít nhất cần `runs/<run final của SS-GNN>/` (do `results/final-checkpoint.json` trỏ tới) và `runs/analysis/error-samples.jsonl`.
+
+Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prompt-sau-train.md](../../prompt/prompt-sau-train.md). Lệnh `.\run-full.ps1 -Grid full -PostTrainAgent` tự mở phiên đó sau khi chạy xong, nếu máy có lệnh `claude`; mặc định tùy chọn này tắt.
+
+## 6. Lỗi thường gặp
+
+| Báo lỗi | Cách xử lý |
+| --- | --- |
+| `... không khớp data-v1.lock.json` | Dữ liệu chép thiếu hoặc khác phiên bản. Chép lại `data/splits/` từ máy gốc, rồi chạy `verify-lock` |
+| `--device cuda nhưng torch không thấy GPU` | Đã cài torch bản CPU, hoặc bản CUDA không hợp với driver. Cài lại torch, hoặc chạy với `-Device cpu` |
+| `đĩa chỉ còn ... GB trống` | Giải phóng ổ chứa `implement/runs/` |
+| `đã chạy với --grid ...` | Chạy tiếp bằng đúng lưới cũ, xem mục 3 |
+| `cấu hình final đã bị sửa` | Có người sửa tay `configs/experiments/`. Lấy lại tệp gốc từ Git |
+| `[cảnh báo] PermissionError ... Lỗi khóa tệp tạm thời` | Một chương trình khác, thường là trình quét virus, đang mở đúng tệp vừa ghi. Lệnh tự chờ rồi chạy tiếp, tối đa 5 lần (chờ 10 giây đến 5 phút). Nếu cảnh báo lặp lại nhiều, loại thư mục `implement/` khỏi quét thời gian thực |
+| Màn hình hiện ký tự lạ | Dùng Windows Terminal hoặc PowerShell 7. Nhật ký trong `results/logs/` luôn là UTF-8 |

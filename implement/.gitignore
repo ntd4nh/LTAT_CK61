@@ -20,3 +20,7 @@ dist/
 # Notebook, IDE
 .ipynb_checkpoints/
 .idea/
+
+# Kiểm tra kỹ thuật (run_full --check): chỉ đưa technical-check.json lên Git
+/results/check/logs/
+/results/check/vocab.json

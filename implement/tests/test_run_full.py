@@ -1,0 +1,315 @@
+"""Test lệnh chạy toàn bộ (việc I-04, phục vụ E-04): ``python -m sbpvd.scripts.run_full``.
+
+1. Chạy trọn chuỗi trên dữ liệu giả, kể cả bước test, tới ``DONE.json`` và bảng kết quả trong ``experiments.md``.
+2. Bị ngắt giữa một run (sau một số epoch) và giữa hai bước, rồi chạy lại đúng lệnh: registry, dự đoán, bảng và
+   bootstrap giống hệt lần chạy liền một mạch (CPU).
+3. Khóa tập test trong mã: cấu hình không ``final`` hoặc (phương pháp, seed) đã có dòng test thì bị từ chối **trước**
+   khi đọc tệp test.
+4. Lưới của P-04 mục 6.1; registry (cột P-05 giữ nguyên, dòng không hợp lệ được giữ lại); kiểm tra hash dữ liệu.
+
+Chạy trong implement/: python -m pytest tests/test_run_full.py   (cần nhóm ml; khoảng 30 giây)
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("torch")
+pytest.importorskip("torch_geometric")
+
+from sbpvd.eval import aggregate as A  # noqa: E402
+from sbpvd.eval import registry as R  # noqa: E402
+from sbpvd.scripts import run_full as RF  # noqa: E402
+
+PATH_COLS = ("checkpoint_path", "checkpoint_sha256", "metrics_path", "predictions_path")
+
+
+def _ctx(mock_dir: Path, **extra):
+    args = RF.parser().parse_args(["--mock", "--grid", "smoke", "--mock-dir", str(mock_dir), "--device", "cpu",
+                                   "--quiet", "--report-mock"])
+    ctx = RF.build_ctx(args)
+    for k, v in extra.items():
+        setattr(ctx, k, v)
+    return ctx
+
+
+def _run(mock_dir: Path, **extra):
+    ctx = _ctx(mock_dir, **extra)
+    try:
+        return RF.run(ctx)
+    finally:
+        ctx.log.close()
+
+
+def _comparable(results: Path) -> dict:
+    """Mọi thứ phải giống hệt giữa hai lần chạy trên CPU (bỏ cột đường dẫn và sha256 của checkpoint: checkpoint ghi
+    cả số lần chạy tiếp ``resumes``)."""
+    rows = [{k: v for k, v in r.items() if k not in PATH_COLS} for r in R.read(results / "registry.csv")]
+    tables = {p.name: p.read_text(encoding="utf-8") for p in sorted((results / "tables").glob("*.md"))}
+    analysis = json.loads((results / "analysis.json").read_text(encoding="utf-8"))
+    analysis.pop("audit_file")  # đường dẫn tuyệt đối của thư mục giả
+    return {"registry": rows, "tables": tables, "analysis": analysis,
+            "bootstrap": json.loads((results / "bootstrap.json").read_text(encoding="utf-8"))}
+
+
+@pytest.fixture(scope="module")
+def straight(tmp_path_factory):
+    out = tmp_path_factory.mktemp("full-mock-straight")
+    done = _run(out)
+    return out, done
+
+
+def test_mock_full_run_reaches_done_and_fills_report(straight):
+    out, done = straight
+    assert (out / "results" / "DONE.json").exists() and done["missing"] == []
+    assert set(done["steps"]) == set(RF.STEPS)
+    rows = R.read(out / "results" / "registry.csv")
+    test = R.find(rows, split="test")
+    assert sorted((r["method"], r["seed"]) for r in test) == sorted(
+        [(m, str(s)) for m in RF.LEARNED for s in RF.SEEDS] + [("b0a", ""), ("b0b", ""), ("b1", "")])
+    assert all(r["final"] == "true" and r["grid"] == "smoke" for r in test)
+    report = (out / "experiments.md").read_text(encoding="utf-8")
+    for name in ("grid", "tune", "main", "bootstrap", "break", "audit", "tolerance"):
+        block = report.split(f"<!-- AUTO:{name} -->")[1].split(f"<!-- /AUTO:{name} -->")[0]
+        assert "(chưa chạy)" not in block and block.strip(), name
+    assert "SS-GNN − B0a" in report and "`tune-ssgnn-" in report
+    pointer = json.loads((out / "results" / "final-checkpoint.json").read_text(encoding="utf-8"))
+    assert pointer["run_id"] == done["finals"]["ssgnn"] and Path(pointer["checkpoint_path"]).name == "checkpoint.pt"
+    assert (out / "results" / "demo" / "d1_classic_reentrancy.json").exists()
+    assert not list((out / "results" / "demo").glob("d5_*.html"))  # mẫu 5: không ghi mã của tác giả
+    samples = [json.loads(line) for line in open(out / "runs" / "analysis" / "error-samples.jsonl", encoding="utf-8")]
+    assert samples and {s["kind"] for s in samples} <= {"FP", "FN"} and all("span" in s for s in samples)
+    log = (out / "results" / "logs" / "run_full.log").read_text(encoding="utf-8")
+    assert "epoch 1/3" in log and "còn khoảng" in log and "XONG" in log
+
+
+def test_rerun_after_done_changes_nothing(straight, tmp_path):
+    out, _ = straight
+    before = _comparable(out / "results")
+    _run(out)
+    assert _comparable(out / "results") == before
+
+
+def test_interrupted_runs_resume_to_identical_results(straight, tmp_path):
+    out, _ = straight
+    mock_dir = tmp_path / "interrupted"
+    with pytest.raises(KeyboardInterrupt):
+        _run(mock_dir, stop_after_epochs=4)  # giữa run thứ hai của E4-tune, sau khi state.pt của epoch 1 đã ghi
+    assert any((mock_dir / "runs").glob("tune-*/state.pt"))
+    with pytest.raises(KeyboardInterrupt):
+        _run(mock_dir, stop_after_epochs=10)  # giữa E4-main
+    with pytest.raises(KeyboardInterrupt):
+        _run(mock_dir, stop_after="bootstrap")  # giữa hai bước sau huấn luyện
+    _run(mock_dir)
+    assert _comparable(mock_dir / "results") == _comparable(out / "results")
+    log = (mock_dir / "results" / "logs" / "run_full.log").read_text(encoding="utf-8")
+    assert "chạy tiếp" in log and "đã xong, bỏ qua" in log
+
+
+def test_test_lock_refuses_before_reading_test_file(straight, tmp_path):
+    out, _ = straight
+    rows = R.read(out / "results" / "registry.csv")
+    with pytest.raises(R.TestLockError, match="final"):
+        R.check_test_allowed([], method="ssgnn", seed=0, final=False)
+    with pytest.raises(R.TestLockError, match="đã có dòng test"):
+        R.check_test_allowed(rows, method="ssgnn", seed=1, final=True)
+    with pytest.raises(R.TestLockError, match="config_hash"):
+        R.check_test_allowed([], method="ssgnn", seed=5, final=True, config_hash="a", final_config_hash="b")
+    ctx = _ctx(out)
+    try:
+        summary = json.loads(next((out / "runs").glob("tune-ssgnn-00-*/summary.json")).read_text(encoding="utf-8"))
+        ctx.splits = tmp_path / "khong-co-tep-test"  # nếu khóa test kiểm tra sau khi đọc tệp, lỗi sẽ là thiếu tệp
+        with pytest.raises(R.TestLockError):
+            RF.evaluate_run(ctx, summary, "test", experiment="E4-main", final=False)
+    finally:
+        ctx.log.close()
+
+
+def test_registry_keeps_p05_columns_and_invalid_rows(tmp_path):
+    path = tmp_path / "registry.csv"
+    R.append(path, {"run_id": "r1", "split": "test", "method": "ssgnn", "seed": 0, "statement_f1": 0.5})
+    with pytest.raises(R.RegistryError, match="đã có dòng hợp lệ"):
+        R.append(path, {"run_id": "r1", "split": "test", "method": "ssgnn", "seed": 0})
+    with pytest.raises(R.RegistryError, match="cột lạ"):
+        R.append(path, {"run_id": "r2", "split": "val", "method": "ssgnn", "bogus": 1})
+    assert R.invalidate(path, "r1", "test", "lỗi nhãn") == 1
+    rows = R.read(path)
+    assert rows[0]["valid"] == "false" and "lỗi nhãn" in rows[0]["note"] and R.find(rows, run_id="r1") == []
+    R.append(path, {"run_id": "r1", "split": "test", "method": "ssgnn", "seed": 0, "statement_f1": 0.6})
+    with open(path, encoding="utf-8", newline="") as f:
+        header = next(csv.reader(f))
+    assert tuple(header[:12]) == R.P05_COLUMNS and len(R.read(path)) == 2
+    bad = tmp_path / "bad.csv"
+    bad.write_text("run_id,seed\n", encoding="utf-8")
+    with pytest.raises(R.RegistryError):
+        R.read(bad)
+
+
+def test_grids_follow_p04():
+    sizes = {g: {m: len(RF.grid_points(m, g)) for m in RF.LEARNED} for g in ("full", "reduced")}
+    assert sizes == {"full": {"ssgnn": 24, "b2": 24, "b3": 8}, "reduced": {"ssgnn": 6, "b2": 6, "b3": 2}}
+    assert all(p["model"]["num_layers"] == 0 for p in RF.grid_points("b3", "full"))
+    assert {(p["model"]["d_h"], p["model"]["dropout"]) for p in RF.grid_points("ssgnn", "reduced")} == {(150, 0.1)}
+    cfg = RF.make_config("ssgnn", RF.grid_points("ssgnn", "full")[0], seed=2)
+    assert cfg["train"]["seed"] == 2 and cfg["train"]["max_epochs"] == 100 and cfg["train"]["patience"] == 10
+
+
+def test_preflight_rejects_data_that_does_not_match_lock(straight, tmp_path):
+    out, _ = straight
+    ctx = _ctx(out)
+    try:
+        assert RF.preflight(ctx)["data"]["manifest_sha256"]
+        lock = json.loads(ctx.lock.read_text(encoding="utf-8"))
+        lock["files"]["val"]["sha256"] = "0" * 64
+        ctx.lock = tmp_path / "lock.json"
+        ctx.lock.write_text(json.dumps(lock), encoding="utf-8")
+        with pytest.raises(RF.RunFullError, match="không khớp"):
+            RF.preflight(ctx)
+    finally:
+        ctx.log.close()
+
+
+def test_final_config_is_not_silently_overwritten(straight, tmp_path):
+    out, _ = straight
+    ctx = _ctx(out)
+    try:
+        doc = RF.load_final(ctx, "ssgnn")
+        path = ctx.exp_dir / "ssgnn.yaml"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(doc["config_hash"], "0" * 16), encoding="utf-8")
+        with pytest.raises(RF.RunFullError, match="bị sửa"):
+            RF.load_final(ctx, "ssgnn")
+        path.write_text(text, encoding="utf-8")
+    finally:
+        ctx.log.close()
+
+
+def test_resume_refuses_a_different_grid(straight):
+    out, _ = straight
+    ctx = _ctx(out)
+    try:
+        ctx.grid = "reduced"
+        with pytest.raises(RF.RunFullError, match="đã chạy với --grid smoke"):
+            RF.preflight(ctx)
+    finally:
+        ctx.log.close()
+
+
+def test_technical_check_never_touches_test_or_registry(tmp_path, monkeypatch):
+    """``--check`` (chạy trước trên máy sẽ train): 1 epoch, nạp lại, dự đoán val qua validator và E-01, ước tính giờ
+    cho hai lưới; thư mục riêng, không registry, không đọc tệp test (trừ băm sha256 khi kiểm tra khóa dữ liệu)."""
+    from sbpvd.train import train as TR
+
+    read = []
+    real_read = TR.read_graphs
+    monkeypatch.setattr(TR, "read_graphs", lambda p: read.append(Path(p).name) or real_read(p))
+    rc = RF.main(["--check", "--mock", "--grid", "smoke", "--mock-dir", str(tmp_path), "--device", "cpu", "--quiet"])
+    assert rc == 0
+    info = json.loads((tmp_path / "results" / "check" / "technical-check.json").read_text(encoding="utf-8"))
+    run = info["run"]
+    assert run["run_id"].startswith("check-ssgnn-1ep-") and run["prediction_issues"] == 0
+    assert run["metrics_issues"] == 0 and run["reload_matches_checkpoint"] is True
+    assert set(info["estimate_seconds"]) == {"full", "reduced"}
+    full, reduced = info["estimate_seconds"]["full"], info["estimate_seconds"]["reduced"]
+    assert full["11"] < full["30"] < full["100"] and reduced["30"] < full["30"]
+    assert len(info["timing"]["ms_per_batch"]) == 14  # (phương pháp, d_h, K) của lưới đầy đủ
+    assert "test.jsonl" not in read
+    assert not (tmp_path / "results" / "registry.csv").exists()
+    assert not (tmp_path / "results" / "check" / "registry.csv").exists()
+    assert not list((tmp_path / "runs").rglob("test.jsonl"))
+
+
+def test_bootstrap_is_paired_by_contract_and_deterministic():
+    a = {("f", f"c{i}"): (i % 3, 1, i % 2) for i in range(20)}
+    b = {k: (0, 2, 1) for k in a}
+    d1, d2 = A.bootstrap_f1_diff(a, b), A.bootstrap_f1_diff(a, b)
+    assert d1.shape == (1000,) and (d1 == d2).all() and (d1 > 0).all()
+    with pytest.raises(ValueError, match="khác tập hợp đồng"):
+        A.bootstrap_f1_diff(a, {("f", "x"): (0, 0, 0)})
+    assert A.mean_sd([0.5, 0.7, 0.6])[:2] == pytest.approx((0.6, 0.1))
+    text = "a\n<!-- AUTO:main -->\ncũ\n<!-- /AUTO:main -->\nb\n"
+    assert A.replace_block(text, "main", "mới") == "a\n<!-- AUTO:main -->\nmới\n<!-- /AUTO:main -->\nb\n"
+
+
+def test_rel_keeps_paths_under_implement_relative():
+    # runs/ có thể là junction sang ổ khác; đường dẫn ghi ra vẫn phải tính từ implement/
+    assert RF._rel(RF.ROOT / "runs" / "check" / "x") == "runs/check/x"
+    assert RF._rel(RF.ROOT / "results" / "check") == "results/check"
+
+
+def test_outputs_to_commit_have_no_machine_paths(tmp_path, monkeypatch):
+    # results/ được commit sau lần chạy chính thức: registry, DONE.json, log, con trỏ checkpoint không được lộ
+    # đường dẫn của máy (tên người dùng, ổ đĩa), chỉ ghi đường dẫn tính từ implement/
+    monkeypatch.setattr(RF, "REL_BASE", tmp_path)
+    out = tmp_path / "m"
+    _run(out)
+    res = out / "results"
+    for f in (res / "registry.csv", res / "DONE.json", res / "logs" / "run_full.log", res / "final-checkpoint.json",
+              res / "analysis.json"):  # tolerance.json chỉ có khi chạy GPU
+        text = f.read_text(encoding="utf-8")
+        for prefix in {str(tmp_path), tmp_path.as_posix(), str(tmp_path.resolve()), tmp_path.resolve().as_posix()}:
+            assert prefix not in text, (f.name, prefix)
+    rows = R.read(res / "registry.csv")
+    assert rows and all(r["checkpoint_path"].startswith("m/runs/") for r in rows if r["checkpoint_path"])
+
+
+def test_transient_file_lock_reruns_and_other_errors_do_not(monkeypatch):
+    # Windows: trình quét virus mở đúng tệp vừa ghi → os.replace báo PermissionError; run chạy tiếp được nên gọi lại
+    calls, waits, logged = [], [], []
+    ctx = type("C", (), {"log": staticmethod(logged.append)})()
+
+    def flaky(_ctx):
+        calls.append(1)
+        if len(calls) < 3:
+            raise PermissionError(5, "Access is denied", str(RF.REL_BASE / "runs" / "x" / "registry.csv"))
+        return {"ok": True}
+
+    monkeypatch.setattr(RF, "run", flaky)
+    assert RF.run_with_retry(ctx, sleep=waits.append) == {"ok": True}
+    assert len(calls) == 3 and waits == list(RF.TRANSIENT_WAITS[:2]) and len(logged) == 2
+
+    def missing(_ctx):
+        raise FileNotFoundError(2, "No such file", "x")
+
+    monkeypatch.setattr(RF, "run", missing)
+    with pytest.raises(FileNotFoundError):
+        RF.run_with_retry(ctx, sleep=waits.append)
+    assert len(waits) == 2  # lỗi không phải khóa tệp: không chờ, không chạy lại
+
+    def always(_ctx):
+        raise PermissionError(5, "Access is denied", "x")
+
+    monkeypatch.setattr(RF, "run", always)
+    with pytest.raises(PermissionError):
+        RF.run_with_retry(ctx, sleep=lambda s: None)
+
+
+def test_log_lines_drop_the_machine_prefix(tmp_path):
+    log = RF.Log(tmp_path / "l.log", echo=None)
+    base = RF.REL_BASE
+    log(f"[LỖI] PermissionError: [WinError 5] Access is denied: {str(base / 'runs' / 'a.tmp')!r} -> "
+        f"{str(base / 'runs' / 'a')!r}; xong → {(base / 'results' / 'DONE.json').as_posix()}")
+    log.close()
+    text = (tmp_path / "l.log").read_text(encoding="utf-8")
+    assert str(base) not in text and base.as_posix() not in text and str(base).replace("\\", "\\\\") not in text
+    assert "results/DONE.json" in text
+
+
+def test_registry_write_retries_a_briefly_locked_file(tmp_path, monkeypatch):
+    real, fails = Path.replace, []
+
+    def flaky(self, target):
+        if len(fails) < 2:
+            fails.append(1)
+            raise PermissionError(5, "Access is denied")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", flaky)
+    monkeypatch.setattr(R.time, "sleep", lambda s: None)
+    R.write(tmp_path / "registry.csv", [{"run_id": "a", "split": "val"}])
+    assert len(fails) == 2 and R.read(tmp_path / "registry.csv")[0]["run_id"] == "a"
+
