@@ -1,6 +1,6 @@
 # 1. Bối cảnh và bài toán
 
-> **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng chưa làm.
+> **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong; B – Trường làm thay A – Nhi).
 >
 > Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
 
