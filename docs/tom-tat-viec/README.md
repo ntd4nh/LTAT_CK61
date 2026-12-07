@@ -32,3 +32,5 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 21 | [D-10](D-10.md) | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A – Nhi | ✅ Xong | Biết dữ liệu nhóm giống và khác bài báo ở đâu: trùng 96,4% hàm có khóa, 99,4% câu lệnh lời gọi; khác chỗ đặt nhãn (modifier so với câu lệnh) |
 | 22 | [M-03](M-03.md) | Huấn luyện, lưu và nạp checkpoint | C – Danh | ✅ Xong | Huấn luyện được mô hình, tự chọn ngưỡng trên validation và lưu thành checkpoint dùng lại được; dữ liệu test bị chặn khỏi huấn luyện |
 | 23 | [M-04](M-04.md) | Xuất dự đoán | C – Danh | ✅ Xong | Từ checkpoint ra tệp dự đoán `prediction-v1` đã qua bộ kiểm tra, chạy lại ra đúng từng byte; đầu vào cho bộ tính chỉ số và demo |
+| 24 | [E-01](E-01.md) | Bộ tính Precision, Recall, F1, PR-AUC | B – Trường | ✅ Xong | Một bộ chấm điểm chung cho mô hình và mọi baseline, ở mức câu lệnh, tập ứng viên và hợp đồng; tệp sai định dạng bị chặn ngay |
+| 25 | [G-04](G-04.md) | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B – Trường | ✅ Xong | 1,1 triệu đồ thị có nhãn câu lệnh, đã kiểm tra đủ định dạng và đủ 16.807 nhãn 1; đầu vào cho chia tập, huấn luyện và các baseline |
