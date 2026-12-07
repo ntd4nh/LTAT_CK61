@@ -131,3 +131,29 @@ Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prom
 | `cấu hình final đã bị sửa` | Có người sửa tay `configs/experiments/`. Lấy lại tệp gốc từ Git |
 | `[cảnh báo] PermissionError ... Lỗi khóa tệp tạm thời` | Một chương trình khác, thường là trình quét virus, đang mở đúng tệp vừa ghi. Lệnh tự chờ rồi chạy tiếp, tối đa 5 lần (chờ 10 giây đến 5 phút). Nếu cảnh báo lặp lại nhiều, loại thư mục `implement/` khỏi quét thời gian thực |
 | Màn hình hiện ký tự lạ | Dùng Windows Terminal hoặc PowerShell 7. Nhật ký trong `results/logs/` luôn là UTF-8 |
+
+## 7. Tái lập một run trên bản clone sạch (I-04)
+
+Sau lần chạy chính thức, kiểm tra rằng người khác chạy lại được mà không sửa tay bước nào:
+
+1. Clone repo vào một thư mục mới, cài môi trường theo mục 2 bước 1, chép `implement/data/splits/` theo bước 2. Không chép `implement/runs/`: bản clone phải tự huấn luyện lại.
+2. Chọn một run chính trong `implement/results/registry.csv`, ví dụ run E4-main seed 1 của SS-GNN (`main-ssgnn-s1-…`), hoặc run được chọn làm final (`results/final-checkpoint.json`).
+3. Ở thư mục `implement/` của bản clone, chạy:
+
+   ```powershell
+   .venv\Scripts\python -m sbpvd.scripts.run_full --reproduce <run_id>
+   ```
+
+   Thêm `--device cuda` nếu run gốc huấn luyện trên GPU.
+
+Lệnh dựng lại cấu hình từ cấu hình final trong Git hoặc từ lưới của P-04, kiểm tra `config_hash`, `manifest_hash` và `vocab_hash` trùng registry, rồi huấn luyện lại trong `implement/runs/reproduce/`. Sau đó nó dự đoán validation trên CPU và so P, R, F1 mức câu lệnh với dòng val của registry. Lệnh **không đọc tập test và không ghi registry**.
+
+Kết quả nằm ở `implement/results/reproduce/<run_id>.json`, cột `verdict`:
+
+| `verdict` | Nghĩa | Mã thoát |
+| --- | --- | --- |
+| `trung_khop` | Mọi hiệu ≤ 10⁻⁹, như đòi hỏi khi chạy trên CPU (P-04 mục 4.4) | 0 |
+| `trong_dung_sai` | Mọi hiệu ≤ 0,005, dung sai đã ghi cho run huấn luyện trên GPU (mục 4) | 0 |
+| `khac` | Vượt dung sai: ghi vào báo cáo I-04 và tìm nguyên nhân | 1 |
+
+Bị ngắt thì chạy lại đúng lệnh: run tái lập chạy tiếp từ epoch cuối đã lưu.

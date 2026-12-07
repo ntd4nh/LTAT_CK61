@@ -318,3 +318,60 @@ def test_registry_write_retries_a_briefly_locked_file(tmp_path, monkeypatch):
     R.write(tmp_path / "registry.csv", [{"run_id": "a", "split": "val"}])
     assert len(fails) == 2 and R.read(tmp_path / "registry.csv")[0]["run_id"] == "a"
 
+
+
+def test_reproduce_retrains_a_registry_run_without_test_or_registry_writes(straight, tmp_path, monkeypatch):
+    """``--reproduce RUN_ID`` (I-04) trên một bản "clone sạch": không có runs/, chỉ có registry, cấu hình final và dữ
+    liệu. Run E4-tune không được chọn (cấu hình dựng lại từ lưới) và run E4-main seed 1 (từ cấu hình final) đều ra
+    đúng P/R/F1 val của registry trên CPU; không đọc test, không ghi registry."""
+    import shutil
+
+    from sbpvd.train import train as TR
+
+    out, done = straight
+    clone = tmp_path / "clone"
+    shutil.copytree(out, clone, ignore=shutil.ignore_patterns("runs", "cache"))
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    rows = R.read(clone / "results" / "registry.csv")
+    tune_other = next(r["run_id"] for r in rows if r["experiment"] == "E4-tune" and r["method"] == "b2"
+                      and r["run_id"] != done["finals"]["b2"])
+    main_s1 = next(r["run_id"] for r in rows if r["run_id"].startswith("main-ssgnn-s1-") and r["split"] == "val")
+    read = []
+    real_read = TR.read_graphs
+    monkeypatch.setattr(TR, "read_graphs", lambda p: read.append(Path(p).name) or real_read(p))
+    base = ["--mock", "--grid", "smoke", "--mock-dir", str(clone), "--device", "cpu", "--quiet"]
+    for run_id in (tune_other, main_s1):
+        assert RF.main(base + ["--reproduce", run_id]) == 0, run_id
+        rep = json.loads((clone / "results" / "reproduce" / f"{run_id}.json").read_text(encoding="utf-8"))
+        assert rep["verdict"] == "trung_khop" and rep["split"] == "val"
+        assert rep["compare"]["statement_f1"]["abs_diff"] == 0
+        assert (clone / "runs" / "reproduce" / run_id / "checkpoint.pt").exists()
+    assert "lưới smoke" in json.loads((clone / "results" / "reproduce" / f"{tune_other}.json").read_text(
+        encoding="utf-8"))["config_source"]
+    assert "test.jsonl" not in read
+    assert (clone / "results" / "registry.csv").read_bytes() == registry
+    assert RF.main(base + ["--reproduce", "b0a-mock"]) == 1  # luật: không có gì để huấn luyện lại
+    assert RF.main(base + ["--reproduce", "khong-co-run-nay"]) == 1
+    assert RF.main(base + ["--reproduce", main_s1, "--check"]) == 2
+
+
+def test_post_train_agent_gets_only_the_tools_it_needs(tmp_path, monkeypatch):
+    """``--post-train-agent``: quyền tối thiểu (đọc/sửa tệp, git, python của repo và của bản clone I-04, tác tử con);
+    không Bash tự do, không công cụ mạng. Prompt mở đầu bằng đường dẫn tuyệt đối của bản clone."""
+    clone = tmp_path / "repo-i04-clone"
+    tools = RF.post_train_tools(clone)
+    assert tools[:len(RF.POST_TRAIN_TOOLS)] == RF.POST_TRAIN_TOOLS
+    assert f"Bash({clone.as_posix()}/implement/.venv/Scripts/python:*)" in tools
+    assert f"Bash({clone.as_posix()}/implement/.venv/bin/python:*)" in tools
+    assert "Bash" not in tools and "Bash(*)" not in tools
+    assert not {t for t in tools if t.split("(")[0] in ("WebFetch", "WebSearch")}
+    assert all(t.startswith(("Read", "Edit", "Write", "Glob", "Grep", "Agent", "Bash(")) for t in tools)
+    prompt = tmp_path / "prompt.md"
+    prompt.write_text("# Prompt sau train\n", encoding="utf-8")
+    monkeypatch.setattr(RF, "POST_TRAIN_PROMPT", prompt)
+    text = RF.post_train_prompt(clone)
+    assert text.startswith("<!-- run_full --post-train-agent:") and clone.as_posix() in text.splitlines()[0]
+    assert text.endswith("# Prompt sau train\n")
+    calls = []
+    monkeypatch.setattr(RF.shutil, "which", lambda name: None)
+    assert RF.post_train_agent(calls.append) == 1 and "không thấy lệnh claude" in calls[0]

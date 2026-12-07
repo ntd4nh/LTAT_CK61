@@ -37,6 +37,10 @@ Các bước:
 10. **``results/DONE.json``** và in bước tiếp theo (``prompt/prompt-sau-train.md``). ``--post-train-agent`` (mặc định
     tắt) mở một phiên Claude Code không tương tác chạy prompt đó, với đúng các quyền nó cần.
 
+``--reproduce RUN_ID`` (I-04, sau lần chạy chính thức, thường trên một bản clone mới): huấn luyện lại một run học của
+registry trong ``runs/reproduce/``, dự đoán validation trên CPU và so P/R/F1 với registry; không đọc test, không ghi
+registry. Kết quả: ``results/reproduce/<RUN_ID>.json``.
+
 Nhật ký ghi vào ``results/logs/run_full.log``; màn hình in run đang chạy, epoch và thời gian còn lại ước tính.
 """
 
@@ -53,7 +57,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -67,6 +71,7 @@ SEEDS = (0, 1, 2)
 GRIDS = ("full", "reduced", "smoke")
 DISK_MIN_GB = 5.0  # dự đoán val, test của 63 run khoảng 3,3 GB (đo bằng --check: 44 MB mỗi tập)
 POST_TRAIN_PROMPT = REPO / "prompt" / "prompt-sau-train.md"
+I04_CLONE = REPO.parent / f"{REPO.name}-i04-clone"  # bản clone sạch cho I-04 (cạnh repo, ngoài Git của repo)
 POST_TRAIN_TOOLS = ("Read", "Edit", "Write", "Glob", "Grep", "Agent", "Bash(git:*)", "Bash(python:*)",
                     "Bash(implement/.venv/Scripts/python:*)", "Bash(.venv/Scripts/python:*)",
                     "Bash(implement/.venv/bin/python:*)", "Bash(.venv/bin/python:*)", "Bash(ls:*)", "Bash(cat:*)",
@@ -877,10 +882,103 @@ def error_sampling(ctx: Ctx) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Tái lập một run từ registry (--reproduce RUN_ID; I-04)
+# ---------------------------------------------------------------------------
+
+REPRODUCE_EXACT = 1e-9  # trùng khớp: cùng máy loại CPU, cùng seed (P-04 mục 4.4)
+
+
+def config_for_row(ctx: Ctx, method: str, row: dict[str, str]) -> tuple[dict[str, Any], str]:
+    """Dựng lại cấu hình của một dòng registry: thử cấu hình final trong Git (seed 0, 1, 2) rồi mọi điểm của các lưới
+    P-04 (seed 0); chỉ nhận cấu hình có ``config_hash`` trùng dòng registry. Trả về (cấu hình, nguồn)."""
+    from sbpvd.train import train as TR
+
+    want = row["config_hash"]
+    path = ctx.exp_dir / f"{method}.yaml"
+    if path.exists():
+        doc = load_final(ctx, method)
+        for seed in SEEDS:
+            cfg = TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"], "seed": seed}})
+            if TR.config_hash(cfg) == want:
+                return cfg, f"{_rel(path)} (final, seed {seed})"
+    for grid in GRIDS if ctx.mock else ("full", "reduced"):
+        for j, point in enumerate(grid_points(method, grid)):
+            cfg = make_config(method, point, seed=0, max_epochs=ctx.max_epochs)
+            if TR.config_hash(cfg) == want:
+                return cfg, f"lưới {grid}, điểm {j} (P-04 mục 6.1)"
+    raise RunFullError(f"không dựng lại được cấu hình có config_hash {want}: không trùng cấu hình final trong "
+                       f"{_rel(ctx.exp_dir)} hay điểm nào của lưới P-04")
+
+
+def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
+    """I-04: huấn luyện lại một run học (SS-GNN, B2, B3) của registry trong ``runs/reproduce/``, dự đoán val trên CPU
+    và so P/R/F1 mức câu lệnh với dòng val của registry.
+
+    - Không đọc tập test, không ghi registry, không đụng cấu hình final; chỉ ghi ``results/reproduce/<run_id>.json``.
+    - Kết luận ``trung_khop`` khi mọi hiệu ≤ 1e-9 (CPU, P-04 mục 4.4); ``trong_dung_sai`` khi ≤ 0,005 (run gốc huấn
+      luyện trên GPU, dung sai của E-04); ngược lại ``khac``.
+    - Bị ngắt thì chạy lại đúng lệnh: run tiếp tục từ ``state.pt`` như mọi run khác."""
+    from sbpvd.eval import metrics as E
+    from sbpvd.eval import registry as R
+    from sbpvd.train import predict as P
+    from sbpvd.train import train as TR
+
+    rows = R.find(R.read(ctx.registry), run_id=run_id, split="val")
+    if not rows:
+        raise RunFullError(f"{_rel(ctx.registry)} không có dòng val của {run_id}")
+    row = rows[0]
+    method = row.get("method", "")
+    if method not in LEARNED:
+        raise RunFullError(f"{run_id} là {method or '?'}: chỉ tái lập được run học ({', '.join(LEARNED)})")
+    cfg, source = config_for_row(ctx, method, row)
+    marker = ctx.results / "steps" / "preflight.json"
+    if marker.exists():  # lưới không ảnh hưởng việc tái lập; lấy đúng lưới của lần chạy chính thức để preflight không chặn
+        ctx.grid = json.loads(marker.read_text(encoding="utf-8")).get("grid", ctx.grid)
+    info = preflight(ctx)
+    load_data(ctx)
+    for key, have in (("manifest_hash", ctx.manifest_hash), ("vocab_hash", ctx.vocabs.hash)):
+        if row.get(key) and row[key] != have:
+            raise RunFullError(f"{key} của {run_id} là {row[key]}, dữ liệu hiện tại cho {have}: không cùng data-v1")
+    sub = ctx.runs / "reproduce"
+    summary = train_one(replace(ctx, runs=sub), cfg, run_id, "[I-04 tái lập]")
+    run_dir = sub / run_id
+    pred, _ = P.predict_file(run_dir / "checkpoint.pt", ctx.splits / "val.jsonl", run_dir / "predictions" / "val.jsonl",
+                             device="cpu")
+    metrics, _ = E.evaluate(E.read_jsonl(pred), TR.read_graphs(ctx.splits / "val.jsonl"), split="val",
+                            threshold_contract=summary["threshold_contract"])
+    st = metrics["statement"]
+    compare = {}
+    for key, new in (("statement_precision", st["precision"]), ("statement_recall", st["recall"]),
+                     ("statement_f1", st["f1"])):
+        old = float(row[key]) if row.get(key) not in (None, "") else None
+        compare[key] = {"registry": old, "reproduced": new,
+                        "abs_diff": abs(old - new) if old is not None and new is not None else None}
+    diffs = [c["abs_diff"] for c in compare.values()]
+    if any(d is None for d in diffs):
+        verdict = "khac"
+    else:
+        worst = max(diffs)
+        verdict = "trung_khop" if worst <= REPRODUCE_EXACT else "trong_dung_sai" if worst <= RELOAD_F1_TOL_GPU else "khac"
+    out = {"run_id": run_id, "method": method, "seed": row.get("seed"), "config_hash": row["config_hash"],
+           "config_source": source, "device": ctx.device, "commit": TR.git_commit(), "split": "val",
+           "threshold": {"registry": row.get("threshold"), "reproduced": summary["threshold"]},
+           "best_epoch": summary["best_epoch"], "compare": compare, "verdict": verdict,
+           "tolerance": {"exact": REPRODUCE_EXACT, "gpu": RELOAD_F1_TOL_GPU},
+           "data": info["data"], "reproduce_dir": _rel(run_dir)}
+    path = ctx.results / "reproduce" / f"{run_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    f1 = compare["statement_f1"]
+    ctx.log(f"[I-04] {run_id}: F1 val registry {f1['registry']}, chạy lại {f1['reproduced']}, "
+            f"|Δ| = {f1['abs_diff']} → {verdict} ({_rel(path)})")
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Kiểm tra kỹ thuật trên dữ liệu thật và ước tính thời gian (--check)
 # ---------------------------------------------------------------------------
 
-CHECK_POINT = {"model": {"d_h": 150, "num_layers": 3, "dropout": 0.1}, "train": {"lr": 0.001}}
+CHECK_POINT ={"model": {"d_h": 150, "num_layers": 3, "dropout": 0.1}, "train": {"lr": 0.001}}
 EPOCH_SCENARIOS = (11, 30, 100)  # số epoch mỗi run: ít nhất (dừng sớm ngay), giả định [ĐX], nhiều nhất (max_epochs)
 RELOAD_F1_TOL_GPU = 0.005  # [ĐX] F1 val dự đoán lại trên CPU so với F1 trong checkpoint huấn luyện trên GPU
 
@@ -1167,16 +1265,29 @@ def write_done(ctx: Ctx, started: float) -> dict[str, Any]:
     return done
 
 
+def post_train_tools(clone: Path = I04_CLONE) -> tuple[str, ...]:
+    """Quyền của phiên sau huấn luyện: ``POST_TRAIN_TOOLS`` cộng đúng hai đường dẫn Python của bản clone I-04."""
+    c = clone.as_posix()
+    return POST_TRAIN_TOOLS + (f"Bash({c}/implement/.venv/Scripts/python:*)", f"Bash({c}/implement/.venv/bin/python:*)")
+
+
+def post_train_prompt(clone: Path = I04_CLONE) -> str:
+    head = (f"<!-- run_full --post-train-agent: thư mục clone sạch cho I-04 là {clone.as_posix()}; "
+            f"Python của bản clone: {clone.as_posix()}/implement/.venv/Scripts/python (Windows) hoặc "
+            f"{clone.as_posix()}/implement/.venv/bin/python (Linux). Gọi đúng các đường dẫn tuyệt đối này. -->\n\n")
+    return head + POST_TRAIN_PROMPT.read_text(encoding="utf-8")
+
+
 def post_train_agent(log: Callable[[str], None]) -> int:
     """Mở một phiên Claude Code không tương tác chạy ``prompt/prompt-sau-train.md``, chỉ với các quyền nó cần:
-    đọc, sửa tệp trong repo, git, python (pytest, lệnh của dự án), tác tử con cho E-05. Không có quyền mạng khác."""
+    đọc, sửa tệp trong repo, git, python (pytest, lệnh của dự án, Python của bản clone I-04), tác tử con cho E-05."""
     exe = shutil.which("claude")
     if exe is None:
         log("--post-train-agent: không thấy lệnh claude trên PATH; tự mở phiên mới và dán prompt/prompt-sau-train.md")
         return 1
-    prompt = POST_TRAIN_PROMPT.read_text(encoding="utf-8")
-    cmd = [exe, "-p", prompt, "--allowedTools", ",".join(POST_TRAIN_TOOLS), "--permission-mode", "acceptEdits"]
-    log("mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md, quyền: " + ", ".join(POST_TRAIN_TOOLS))
+    tools = post_train_tools()
+    cmd = [exe, "-p", post_train_prompt(), "--allowedTools", ",".join(tools), "--permission-mode", "acceptEdits"]
+    log("mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md, quyền: " + ", ".join(tools))
     return subprocess.run(cmd, cwd=REPO).returncode
 
 
@@ -1225,6 +1336,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--max-epochs", type=int, help="chỉ với --mock: ghi đè max_epochs")
     p.add_argument("--check", action="store_true",
                    help="kiểm tra kỹ thuật trên dữ liệu thật (1 epoch SS-GNN, không đọc test) và ước tính thời gian")
+    p.add_argument("--reproduce", metavar="RUN_ID",
+                   help="I-04: huấn luyện lại một run học của registry trong runs/reproduce/, so P/R/F1 trên val "
+                        "(không đọc test, không ghi registry); kết quả ở results/reproduce/<RUN_ID>.json")
     p.add_argument("--quiet", action="store_true", help="chỉ ghi nhật ký ra tệp")
     p.add_argument("--post-train-agent", action="store_true",
                    help="xong thì mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md (mặc định tắt)")
@@ -1239,11 +1353,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.grid == "smoke" and not args.mock:
         print("[LỖI] --grid smoke chỉ dùng với --mock", file=sys.stderr)
         return 2
+    if args.reproduce and (args.check or args.post_train_agent):
+        print("[LỖI] --reproduce không đi cùng --check hay --post-train-agent", file=sys.stderr)
+        return 2
     if args.max_epochs is not None and not args.mock:
         print("[LỖI] --max-epochs chỉ dùng với --mock (thí nghiệm thật giữ max_epochs = 100 của P-04)", file=sys.stderr)
         return 2
     ctx = build_ctx(args)
     try:
+        if args.reproduce:
+            out = reproduce(ctx, args.reproduce)
+            ctx.log.close()
+            print(json.dumps(out, ensure_ascii=False, indent=1))
+            return 0 if out["verdict"] != "khac" else 1
         if args.check:
             info = technical_check(ctx)
             ctx.log.close()
