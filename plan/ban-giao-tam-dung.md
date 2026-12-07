@@ -45,6 +45,20 @@ Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
    - Ổ C: chỉ còn khoảng 0,4 GB trống. Khi chạy pytest, máy từng báo WinError 1455 (tệp hoán đổi quá nhỏ). Nên dọn ổ C: (ít nhất vài GB) và tắt bớt ứng dụng trước khi chạy lâu.
    - `implement/` nằm trên ổ D:, còn khoảng 150 GB trống, đủ cho `runs/`.
    - `data.rar` ở gốc repo đã được bỏ qua bằng `.git/info/exclude`, chỉ trên máy này. Đừng commit.
+5. **Nếu chạy trên CPU** (ví dụ thuê máy CPU). Chi tiết ở mục 3, 4 và 7 của `reproduce.md`.
+   - **Số đo trên CPU của máy Trường, 4 luồng:**
+     - một lô SS-GNN mất khoảng 31 ms, ngang GPU;
+     - quá 4 luồng thì không nhanh hơn: 8 luồng 31 ms, 16 luồng 37 ms;
+     - ước tính lưới `full` khoảng 37,5 giờ, lưới `reduced` khoảng 14 giờ.
+   - **Cấu hình máy nên thuê:**
+     - 4–8 nhân thật, xung nhịp cao;
+     - RAM 8 GB, đĩa 20 GB trở lên.
+
+     Máy nhiều nhân không nhanh hơn, vì lệnh huấn luyện từng run một.
+   - **Trước mọi lệnh**, đặt `OMP_NUM_THREADS=4`. Chạy `-Check` (Linux: `--check`) trên chính máy thuê để có ước tính đúng.
+   - **Trước khi trả máy:**
+     - tái lập một run chính trong bản clone sạch trên chính máy đó (mục 7 của `reproduce.md`). Trên CPU, kết quả chỉ trùng khớp khi cùng loại CPU và cùng số luồng;
+     - chép về `implement/runs/` và `implement/results/`, kể cả `results/reproduce/`.
 
 ## 3. Sau huấn luyện
 
