@@ -58,13 +58,13 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | ✅ Xong | [G-04](bao-cao-viec/G-04.md) |
 | D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ✅ Xong | [D-06](bao-cao-viec/D-06.md) |
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
-| E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | 🟩 Sẵn sàng | — |
+| E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | 🟩 Sẵn sàng | — |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟩 Sẵn sàng | — |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ⬜ Chưa sẵn sàng | — |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | ⬜ Chưa sẵn sàng | — |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟩 Sẵn sàng | — |
 | E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-03 | Báo cáo và slide phần mô hình và kết quả | C | E-04 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | A | R-01, R-02, R-03, R-04, E-05 | 10 | ⬜ Chưa sẵn sàng | — |
@@ -156,3 +156,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 62 | E-02 | 🟦 → ✅ Xong | B – Trường (làm thay A – Nhi) | — | Tự kiểm tra đạt: 16/16 câu lệnh fixture đúng đáp án viết tay; trên val thật 97.495 dự đoán mỗi luật qua validator `prediction-v1` (phủ đủ nút), `metrics.json` qua validator `metrics-v1` và giống từng byte với CLI của E-01; val: B0a P 0,106 R 1,000 F1 0,192, B0b P 0,166 R 0,366 F1 0,229; CLI từ chối `--eval-split test`. Chưa mở trọn việc nào (E-04 chờ E-03, I-02; R-01 chờ D-08) |
 | 63 | I-02 | 🟩 → 🟦 Đang làm | B – Trường (làm thay A – Nhi) | nhánh `task/I-02-smoke-real` | Lệnh chạy thông trên lát dữ liệu thật thuộc train của `data-v1` |
 | 64 | I-02 | 🟦 → ✅ Xong | B – Trường (làm thay A – Nhi) | — | Tự kiểm tra đạt: `smoke_real` một lệnh 40 đơn vị thật (10 có nhãn 1) qua D-02 (solc thật, cache mới) → D-05 → G-04 → G-05 → M-03 → M-04 → E-01, 52,5 giây CPU; 314/314 mẫu khớp `data/samples`, 314/314 đồ thị khớp hệt `data-v1`; mọi đầu ra qua validator; 6 lỗi giao tiếp ghi ở `docs/reports/integration-2.md` với chủ module và cách xử lý (không có issue vì máy không có `gh`); cài 55 bản solc còn thiếu. Chưa mở trọn việc nào (E-04 chờ E-03) |
+| 65 | E-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/E-03-slither-baseline` | Dùng tiếp phần làm trước đã có trên `main`; chạy trên hợp đồng của test `data-v1` |
+| 66 | E-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: Slither 0.11.6 chạy trên đơn vị biên dịch D-02 dựng lại (kể cả biến thể), 3 tiến trình, timeout 600 giây; chạy được 2.321/2.327 tệp (99,74%), 3.336/3.347 hợp đồng (99,67%), 6 lỗi ghi ở `failures.jsonl`; 95.690 dự đoán qua validator `prediction-v1` (phủ đủ nút của 13.086 đồ thị); kiểm tra tay 10 cảnh báo (seed 0): ánh xạ đúng nút cả 10; chạy lại từ cache ra cùng tệp; không tính chỉ số trên test. Mở khóa E-04 (C – Danh; B – Trường làm thay) |
