@@ -2,3 +2,7 @@
 # tính theo byte, nên Git không được tự đổi kiểu xuống dòng (LF/CRLF) của chúng.
 # Muốn có tệp mẫu dùng CRLF thì cứ commit đúng tệp CRLF đó.
 implement/tests/fixtures/** -text
+
+# Script shell luôn xuống dòng kiểu LF, kể cả khi clone trên Windows (core.autocrlf=true): bash không chạy được
+# tệp CRLF. Script PowerShell thì kiểu nào cũng chạy.
+*.sh text eol=lf
