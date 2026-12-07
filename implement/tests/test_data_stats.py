@@ -33,11 +33,11 @@ SPEC = {  # sample_id -> (tập, nhãn các câu lệnh, biến thể, nguồn n
 }
 
 
-def _build(tmp: Path) -> dict[str, Path]:
+def _build(tmp: Path, spec: dict = SPEC) -> dict[str, Path]:
     splits = tmp / "splits"
     splits.mkdir()
     rows = {s: [] for s in ("train", "val", "test")}
-    for sid, (split, labels, _, _) in SPEC.items():
+    for sid, (split, labels, _, _) in spec.items():
         rows[split].append(_graph(sid, labels, solc="0.6.12" if split == "val" else "0.8.12"))
     for split, gs in rows.items():
         (splits / f"{split}.jsonl").write_text("".join(json.dumps(g) + "\n" for g in gs), encoding="utf-8")
@@ -47,7 +47,7 @@ def _build(tmp: Path) -> dict[str, Path]:
         summary[split] = {"groups": 1, "samples": len(gs), "contracts": len({g["sample_id"].split("__")[0] for g in gs}),
                           "statements": len(nodes), "positives": sum(n["label"] == 1 for n in nodes)}
     manifest = {"format": "split-v1", "config_hash": "x", "inputs": {}, "counts": {}, "splits": summary,
-                "samples": {sid: v[0] for sid, v in SPEC.items()},
+                "samples": {sid: v[0] for sid, v in spec.items()},
                 "label_conflicts": [{"kept": "c1__C__f__strip", "copies": 4, "positive_copies": 1}]}
     (splits / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     lock = tmp / "lock.json"
@@ -56,7 +56,7 @@ def _build(tmp: Path) -> dict[str, Path]:
     samples.write_text("".join(json.dumps({"sample_id": sid, "contract_uid": sid.split("__")[0], "variant": v[2],
                                            "neutral_source": v[3], "source_dataset": "sbp_dataset",
                                            "sbp": [{"type": "R1a"}] if v[2] == "stripped" else []}) + "\n"
-                               for sid, v in SPEC.items()), encoding="utf-8")
+                               for sid, v in spec.items()), encoding="utf-8")
     return {"splits": splits, "lock": lock, "samples": samples}
 
 
@@ -81,6 +81,20 @@ def test_counts_match_manifest_and_report_has_label_limits(tmp_path):
     assert "| **Tổng** | 5 | 6 | 11 | 2 |" in md  # 5 hợp đồng, 6 hàm, 11 câu lệnh, 2 nhãn 1
     # câu lệnh nhãn 0 cùng loại lời gọi với câu lệnh nhãn 1: external-call (train, val, test) và low-level-call (train)
     assert "Có 4 câu lệnh nhãn 0" in md
+
+
+def test_ratio_column_keeps_two_real_decimals(tmp_path):
+    # external-call: 3 nhãn 1, 4 nhãn 0 → 4/3 = 1,33 (không phải 1,3 in thành "1,30"); tổng 6/4 = 1,50
+    spec = dict(SPEC)
+    spec["c6__C__p__strip"] = ("test", [(1, "external-call"), (1, "external-call")], "stripped", None)
+    spec["c7__C__q__orig"] = ("test", [(0, "external-call")], "original_unguarded", "contract_without_sbp")
+    p = _build(tmp_path, spec)
+    D.run_report(p["splits"], p["lock"], [p["samples"]], tmp_path / "none.csv", tmp_path / "none",
+                 tmp_path / "data-stats.md", tmp_path / "data-stats.json")
+    rows = {ln.split("|")[1].strip(): ln for ln in (tmp_path / "data-stats.md").read_text(encoding="utf-8").splitlines()
+            if ln.startswith("| `") or ln.startswith("| **Tổng** | 4 |")}
+    assert rows["`external-call`"].endswith("| 1,33 |")
+    assert rows["**Tổng**"].endswith("| 1,50 |")
 
 
 def test_counts_that_differ_from_manifest_are_refused(tmp_path):
