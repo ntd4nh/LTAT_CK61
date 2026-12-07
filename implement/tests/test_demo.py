@@ -149,6 +149,17 @@ def test_mock_checkpoint_reproduces_expected_outputs(mock_checkpoint):
         assert keep or all("code" not in f for f in got["findings"])  # mẫu 5: không chép mã của tác giả
 
 
+def test_all_formats_never_write_source_of_author_sample(tmp_path, mock_checkpoint, monkeypatch):
+    """Mẫu không được giữ mã (mẫu 5, dữ liệu của tác giả): chỉ có JSON không trường ``code``; không có text, HTML."""
+    author = tmp_path / "x.sol"
+    author.write_text((SAMPLES / "d1_classic_reentrancy.sol").read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(X, "samples", lambda: [("d1", SAMPLES / "d1_classic_reentrancy.sol", True), ("d5", author, False)])
+    written = X.write_all(mock_checkpoint, tmp_path / "out", all_formats=True)
+    assert written == ["d1.json", "d1.txt", "d1.html", "d5.json"]
+    d5 = json.loads((tmp_path / "out" / "d5.json").read_text(encoding="utf-8"))
+    assert d5["findings"] and all("code" not in f for f in d5["findings"])
+
+
 def test_mock_checkpoint_warns_in_text_output(capsys, mock_checkpoint):
     code, out, _ = run(capsys, SAMPLES / "d1_classic_reentrancy.sol", "--checkpoint", mock_checkpoint, scorer=None)
     assert code == ExitCode.OK and "checkpoint mock" in out and "ClassicBank.withdraw" in out
