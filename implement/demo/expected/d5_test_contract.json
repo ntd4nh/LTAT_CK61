@@ -1,0 +1,57 @@
+{
+  "file": "KaliShareManager.sol",
+  "solc_version": "0.8.34",
+  "threshold": 0.5558509826660156,
+  "model": {
+    "run_id": "smoke-mock-s0",
+    "mock": true
+  },
+  "functions": [
+    {
+      "contract": "KaliShareManager",
+      "function": "setExtension",
+      "statements": 7,
+      "flagged": 0
+    },
+    {
+      "contract": "KaliShareManager",
+      "function": "callExtension",
+      "statements": 8,
+      "flagged": 2
+    }
+  ],
+  "skipped": [
+    {
+      "contract": "IKaliShareManager",
+      "function": "mintShares",
+      "reason": "no_body"
+    },
+    {
+      "contract": "IKaliShareManager",
+      "function": "burnShares",
+      "reason": "no_body"
+    }
+  ],
+  "findings": [
+    {
+      "contract": "KaliShareManager",
+      "function": "callExtension",
+      "start_line": 89,
+      "start_col": 17,
+      "end_line": 89,
+      "end_col": 88,
+      "score": 0.9559,
+      "kind": "ExpressionStatement"
+    },
+    {
+      "contract": "KaliShareManager",
+      "function": "callExtension",
+      "start_line": 91,
+      "start_col": 17,
+      "end_line": 91,
+      "end_col": 88,
+      "score": 0.9559,
+      "kind": "ExpressionStatement"
+    }
+  ]
+}

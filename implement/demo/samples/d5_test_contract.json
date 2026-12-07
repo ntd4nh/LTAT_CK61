@@ -1,0 +1,8 @@
+{
+ "path": "data/variants/files/306d0619af2cfb64/KaliShareManager.sol",
+ "sha256": "1d5a42047f4164f6cdd35f282fdd2385c2a164f2ac097cdf7bf5133d2da230ca",
+ "split": "test",
+ "data_version": "data-v1",
+ "variant": "strip-R1a",
+ "note": "Mẫu demo thứ 5: một hợp đồng thuộc tập test của data-v1 (biến thể đã gỡ khóa, 2 câu lệnh nhãn 1). Mã là dữ liệu của tác giả nên không chép vào Git; cần data/ của nhóm."
+}

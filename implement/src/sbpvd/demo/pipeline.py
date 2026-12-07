@@ -1,11 +1,14 @@
-"""Chuỗi xử lý của demo (việc I-03): tệp .sol → biên dịch → đồ thị (G-02, G-03) → điểm (M-04) → câu lệnh nghi ngờ.
+"""Chuỗi xử lý của demo (việc I-03): tệp .sol → biên dịch (D-02) → đồ thị (G-02, G-03) → điểm (M-04) → câu lệnh
+nghi ngờ.
 
-Hai phần chưa có được truyền vào dưới dạng tham số:
-
-- ``compiler(path) -> (đầu ra standard JSON, {tên nguồn: byte}, phiên bản solc)``: chọn solc theo ``pragma`` và
-  biên dịch. ``compile_by_pragma`` là bản tạm (chọn trong các phiên bản ở ``configs/solc.yaml``), thay bằng D-02.
-- ``scorer(graphs) -> {(graph_id, node_id): điểm}``: mô hình đã huấn luyện (M-04, checkpoint của I-01/E-04).
-  ``load_scorer`` hiện báo lỗi ``NO_SCORER`` cho tới khi có M-04.
+- ``compiler(path) -> (đầu ra standard JSON, {tên nguồn: byte}, phiên bản solc)``: mặc định ``compile_with_d02``
+  (``compile_for_demo`` của D-02: chọn solc theo ``pragma``, giải ``import`` như khi dựng dữ liệu, tự cài solc còn
+  thiếu). Chỉ hàm của **tệp được đưa vào** mới được phân tích, không phân tích tệp được import.
+- ``scorer(graphs) -> {(graph_id, node_id): điểm}``: ``load_scorer(checkpoint)`` nạp checkpoint ``checkpoint-v1``
+  (M-03) và chấm điểm bằng đúng hàm của M-04; ngưỡng mặc định là τ lưu trong checkpoint.
+- Không đưa ``--checkpoint`` thì dùng ``default_checkpoint()``: checkpoint final do ``run_full`` ghi ở
+  ``results/final-checkpoint.json``; chưa có thì dùng checkpoint mock của I-01 (``runs/smoke-mock/checkpoint.pt``) và
+  in cảnh báo rằng điểm không có ý nghĩa.
 
 Mỗi loại lỗi có mã thoát riêng (``ExitCode``) và thông báo bằng tiếng Việt.
 """
@@ -43,11 +46,16 @@ class DemoError(Exception):
         self.message = message
 
 
+ROOT = Path(__file__).resolve().parents[3]
+FINAL_POINTER = ROOT / "results" / "final-checkpoint.json"
+MOCK_CHECKPOINT = ROOT / "runs" / "smoke-mock" / "checkpoint.pt"
+
+
 PRAGMA = re.compile(rb"pragma\s+solidity\s+([^;]+);")
 
 
 def compile_by_pragma(path: Path) -> tuple[dict, dict[str, bytes], str]:
-    """Bản tạm (thay bằng D-02): chọn phiên bản mới nhất trong ``configs/solc.yaml`` thỏa ``pragma``, rồi biên dịch."""
+    """Bản tạm cũ, không còn là mặc định (giữ cho test D-02 so sánh với ``compile_for_demo``): chọn phiên bản mới nhất trong ``configs/solc.yaml`` thỏa ``pragma``, rồi biên dịch."""
     import solcx
     from solcx.install import select_pragma_version
 
@@ -76,10 +84,72 @@ def compile_by_pragma(path: Path) -> tuple[dict, dict[str, bytes], str]:
     return out, {path.name: data}, version
 
 
-def load_scorer(checkpoint: str | None) -> Scorer:
-    """Nạp mô hình từ checkpoint (M-04). Chưa có M-04 nên luôn báo ``NO_SCORER``."""
-    raise DemoError(ExitCode.NO_SCORER, "chưa có bộ dự đoán của M-04 (cần checkpoint của I-01 hoặc E-04); "
-                                         "xem docs/demo-guide.md")
+def compile_with_d02(path: Path) -> tuple[dict, dict[str, bytes], str]:
+    """Biên dịch bằng D-02 (``compile_for_demo``). Lỗi → ``DemoError`` với mã thoát riêng."""
+    from sbpvd.solidity.compile import CompileError, compile_for_demo
+
+    try:
+        return compile_for_demo(path)
+    except CompileError as exc:
+        if exc.kind == "unsupported_version":
+            raise DemoError(ExitCode.UNSUPPORTED_VERSION, f"phiên bản solc không hỗ trợ: {exc.message}") from None
+        raise DemoError(ExitCode.COMPILE_ERROR, f"lỗi biên dịch ({exc.kind}): {exc.message}") from None
+    except Exception as exc:  # noqa: BLE001 - ví dụ không tải được solc còn thiếu
+        raise DemoError(ExitCode.COMPILE_ERROR, f"lỗi biên dịch: {type(exc).__name__}: {exc}") from None
+
+
+@dataclass
+class Checkpoint:
+    path: Path
+    scorer: "Scorer"
+    threshold: float
+    run_id: str
+    is_mock: bool
+
+
+def default_checkpoint(pointer: Path = FINAL_POINTER, mock: Path = MOCK_CHECKPOINT) -> tuple[Path | None, bool]:
+    """(checkpoint mặc định, có phải mock không): checkpoint final của ``run_full`` nếu có, không thì mock của I-01."""
+    if pointer.exists():
+        import json
+
+        path = Path(json.loads(pointer.read_text(encoding="utf-8"))["checkpoint_path"])
+        path = path if path.is_absolute() else ROOT / path
+        if path.exists():
+            return path, False
+    return (mock, True) if mock.exists() else (None, False)
+
+
+def load_scorer(checkpoint: str | Path | None, *, device: str = "cpu") -> Checkpoint:
+    """Nạp checkpoint (M-03) → bộ chấm điểm dùng đúng hàm của M-04, và τ đã chọn trên validation."""
+    is_mock = False
+    if checkpoint is None:
+        path, is_mock = default_checkpoint()
+        if path is None:
+            raise DemoError(ExitCode.NO_SCORER, "chưa có checkpoint: chưa có checkpoint final (results/final-checkpoint."
+                                                 "json) hay checkpoint mock (python -m sbpvd.scripts.smoke_mock); "
+                                                 "xem docs/demo-guide.md")
+    else:
+        path = Path(checkpoint)
+    if not path.exists():
+        raise DemoError(ExitCode.NO_SCORER, f"không thấy checkpoint {path} (M-04); xem docs/demo-guide.md")
+    try:
+        from sbpvd.train import predict as P
+        from sbpvd.train import train as TR
+
+        model, vocabs, meta = TR.load_checkpoint(path, device=device)
+    except Exception as exc:  # noqa: BLE001 - checkpoint hỏng, sai định dạng, thiếu torch
+        raise DemoError(ExitCode.NO_SCORER, f"không nạp được checkpoint {path} (M-04): {exc}") from None
+
+    def scorer(graphs: list[dict]) -> dict[tuple[str, int], float]:
+        try:
+            return {(r["graph_id"], r["node_id"]): r["score"]
+                    for r in P.iter_predictions(model, vocabs, meta, graphs, device=device)}
+        except P.PredictError as exc:
+            raise DemoError(ExitCode.NO_SCORER, f"bộ dự đoán M-04 báo lỗi: {exc}") from None
+
+    run_id = str(meta["run_id"])
+    is_mock = is_mock or run_id.startswith("smoke-mock")  # checkpoint của smoke_mock (I-01) học trên đồ thị giả
+    return Checkpoint(path, scorer, float(meta["threshold"]), run_id, is_mock)
 
 
 @dataclass
@@ -104,14 +174,15 @@ class DemoReport:
     findings: list[Finding] = field(default_factory=list)
     skipped: list[dict] = field(default_factory=list)
     source: bytes = b""
+    model: dict = field(default_factory=dict)       # {"run_id", "mock"} của checkpoint đã dùng
 
     def as_json(self) -> dict:
         return {"file": self.file, "solc_version": self.solc_version, "threshold": self.threshold,
-                "functions": self.functions, "skipped": self.skipped,
+                "model": self.model, "functions": self.functions, "skipped": self.skipped,
                 "findings": [f.__dict__ for f in self.findings]}
 
 
-def analyze(path: str | Path, *, compiler: Compiler = compile_by_pragma, scorer: Scorer, threshold: float = 0.5) -> DemoReport:
+def analyze(path: str | Path, *, compiler: Compiler = compile_with_d02, scorer: Scorer, threshold: float = 0.5) -> DemoReport:
     """Phân tích một tệp: mọi hàm có thân thành đồ thị, chấm điểm từng câu lệnh, giữ câu lệnh có điểm ≥ ngưỡng."""
     path = Path(path)
     if not path.is_file():
@@ -122,6 +193,9 @@ def analyze(path: str | Path, *, compiler: Compiler = compile_by_pragma, scorer:
     except AstLoadError as exc:
         raise DemoError(ExitCode.COMPILE_ERROR, str(exc).splitlines()[0]) from None
     statements, skipped = extract_all(ast)
+    main = path.name                                           # chỉ phân tích hàm của tệp được đưa vào
+    statements = [fs for fs in statements if ast.file_path(fs.function_src) == main]
+    skipped = [s for s in skipped if ast.file_path(s.function_src) == main]
     if not statements:
         raise DemoError(ExitCode.NO_FUNCTIONS, "tệp không có hàm nào có thân để phân tích (chỉ có interface, "
                                                 "hàm trừu tượng hoặc hàm rỗng)")

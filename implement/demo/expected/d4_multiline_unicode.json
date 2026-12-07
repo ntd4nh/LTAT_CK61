@@ -1,0 +1,43 @@
+{
+  "file": "d4_multiline_unicode.sol",
+  "solc_version": "0.8.34",
+  "threshold": 0.5558509826660156,
+  "model": {
+    "run_id": "smoke-mock-s0",
+    "mock": true
+  },
+  "functions": [
+    {
+      "contract": "Distributor",
+      "function": "constructor",
+      "statements": 1,
+      "flagged": 0
+    },
+    {
+      "contract": "Distributor",
+      "function": "pay",
+      "statements": 4,
+      "flagged": 1
+    }
+  ],
+  "skipped": [
+    {
+      "contract": "IToken",
+      "function": "transfer",
+      "reason": "no_body"
+    }
+  ],
+  "findings": [
+    {
+      "contract": "Distributor",
+      "function": "pay",
+      "start_line": 20,
+      "start_col": 9,
+      "end_line": 23,
+      "end_col": 9,
+      "code": "bool ok = token.transfer( to, amount )",
+      "score": 0.9383,
+      "kind": "VariableDeclarationStatement"
+    }
+  ]
+}
