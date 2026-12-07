@@ -8,7 +8,8 @@ Tài liệu này dành cho người chạy lệnh huấn luyện chính thức, 
 | --- | --- | --- |
 | Hệ điều hành | Windows 10/11 hoặc Linux (macOS chưa thử) | Lệnh có cả bản PowerShell (`run-full.ps1`) và bash (`run-full.sh`) |
 | Python | 3.11 (đã chạy với 3.11.9; bản clone mới đã cài được với 3.13.7) | |
-| GPU | Không bắt buộc. Có GPU NVIDIA thì nhanh hơn nhiều | Cài torch bản CUDA hợp với driver. Không có GPU thì `--device auto` tự dùng CPU |
+| GPU | Không bắt buộc. Với mô hình này, CPU 4 nhân nhanh ngang GPU laptop (mục 4) | Cài torch bản CUDA hợp với driver. Không có GPU thì `--device auto` tự dùng CPU |
+| CPU | 4 nhân thật trở lên, xung nhịp càng cao càng tốt | Lệnh huấn luyện từng run một và tốc độ không tăng quá 4 luồng (mục 4), nên máy nhiều nhân không nhanh hơn |
 | RAM | 4 GB trống trở lên | Đỉnh đo được là 2,3 GB (mục 4) |
 | Ổ đĩa | Khoảng 10 GB trống | Dữ liệu cần chép khoảng 3,2 GB. Dự đoán val và test của 63 run khoảng 3,3 GB (44 MB mỗi tập). Lệnh từ chối chạy khi ổ chứa `runs/` còn dưới 5 GB |
 | Internet | Chỉ lúc cài | Tải thư viện và solc (`env_check --install`) |
@@ -62,6 +63,16 @@ Mọi lệnh dưới đây chạy ở **gốc repo**. Nếu Windows chặn chạ
 | 2 | `.\run-full.ps1 -Grid full` | `./run-full.sh --grid full` | Chạy chính thức với lưới đầy đủ của P-04 mục 6.1 |
 | 2' | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | Hoặc lưới thu gọn, nếu bước 1 ước tính lưới đầy đủ quá lâu |
 
+**Chạy trên CPU** (máy không GPU, hoặc máy CPU thuê): đặt số luồng **trước** mọi lệnh, và giữ nguyên số đó khi chạy lại sau khi bị ngắt. Lệnh ghi số luồng vào `results/steps/preflight.json` (`torch_threads`) và vào dòng `[0] môi trường` của log. Lúc tái lập (mục 7), lệnh tự dùng lại đúng số này.
+
+```powershell
+$env:OMP_NUM_THREADS = "4"      # Linux: export OMP_NUM_THREADS=4
+.\run-full.ps1 -Check
+.\run-full.ps1 -Grid full
+```
+
+Bốn luồng là mức nhanh nhất đo được trên máy của B – Trường (mục 4). Trên máy khác, nếu muốn chọn số khác thì đo trước bằng `-Check` với vài giá trị.
+
 Bước 1 in ra ba ước tính cho mỗi lưới, ứng với mỗi run dừng sau 11, 30 hoặc 100 epoch (mục 4). Dựa vào đó để chọn lưới. Lưới thu gọn được ghi vào cột `grid` của registry và vào mục 1 của báo cáo.
 
 **Trong lúc chạy:**
@@ -105,6 +116,21 @@ Tree-LSTM chiếm gần hết thời gian, vì nó duyệt cây theo từng tầ
 
 Hai lần đo trên cùng máy, cách nhau vài giờ, lệch nhau khoảng 7%; coi các số trên là ước lượng thô.
 
+**Đo thêm trên CPU** của cùng máy (Intel Core thế hệ 11, 8 nhân, 16 luồng), dữ liệu `data-v1` thật, mỗi số là trung bình 30 lô sau 5 lô khởi động. Đây là số đo thời gian, không phải kết quả thí nghiệm, và không đọc test. Số liệu nằm trong `implement/results/check/cpu-batch-timing.json`.
+
+| Số luồng (`OMP_NUM_THREADS`) | 1 | 2 | 4 | 8 | 16 |
+| --- | --- | --- | --- | --- | --- |
+| SS-GNN d_h 150, K 3: ms mỗi lô | 53,4 | 40,8 | 30,6 | 31,4 | 37,3 |
+
+Với 4 luồng: SS-GNN 22–35 ms mỗi lô, B3 19–25 ms, B2 6,5–11 ms, tức ngang hoặc nhanh hơn GPU ở bảng trên. Ước tính tổng thời gian trên CPU này dùng cùng hệ số hiệu chỉnh của lần đo GPU, vì chưa đo một epoch trọn trên CPU, và không có run lặp đo dung sai:
+
+| Lưới | 11 epoch mỗi run | 30 epoch mỗi run | 100 epoch mỗi run |
+| --- | --- | --- | --- |
+| `full` | 14,3 giờ | **37,5 giờ** | 122,7 giờ |
+| `reduced` | 5,4 giờ | **14,0 giờ** | 45,8 giờ |
+
+Vì Tree-LSTM gồm nhiều phép tính nhỏ theo từng tầng, tốc độ phụ thuộc vào xung nhịp của một nhân hơn là số nhân. Máy CPU thuê có xung nhịp thấp hơn laptop có thể chậm hơn các số trên: chạy `-Check` trên chính máy đó để có ước tính đúng.
+
 Trên máy khác, chạy lại `.\run-full.ps1 -Check` để có ước tính của chính máy đó.
 
 ## 5. Khi xong
@@ -144,7 +170,23 @@ Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prom
 
 Sau lần chạy chính thức, kiểm tra rằng người khác chạy lại được mà không sửa tay bước nào:
 
-1. Clone repo vào một thư mục mới, cài môi trường theo mục 2 bước 1, chép `implement/data/splits/` theo bước 2. Không chép `implement/runs/`: bản clone phải tự huấn luyện lại.
+1. Clone repo vào một thư mục mới và cài môi trường theo mục 2 bước 1. Chép `implement/data/splits/` theo bước 2. **Không** chép `implement/runs/`: bản clone phải tự huấn luyện lại.
+
+   Nếu kết quả của lần chạy chính thức **chưa có trong Git**, ví dụ vừa chạy xong trên máy thuê, chép thêm vào bản clone ba thứ nhỏ, giữ nguyên đường dẫn:
+   - `implement/results/registry.csv`;
+   - `implement/results/steps/preflight.json`;
+   - `implement/configs/experiments/*.yaml`.
+
+   Trên Linux, với `REPO` là repo đã huấn luyện và `CLONE` là bản clone:
+
+   ```bash
+   cp -r "$REPO/implement/data/splits" "$CLONE/implement/data/"
+   mkdir -p "$CLONE/implement/results/steps" "$CLONE/implement/configs/experiments"
+   cp "$REPO/implement/results/registry.csv" "$CLONE/implement/results/"
+   cp "$REPO/implement/results/steps/preflight.json" "$CLONE/implement/results/steps/"
+   cp "$REPO"/implement/configs/experiments/*.yaml "$CLONE/implement/configs/experiments/"
+   ```
+
 2. Chọn một run chính trong `implement/results/registry.csv`, ví dụ run E4-main seed 1 của SS-GNN (`main-ssgnn-s1-…`), hoặc run được chọn làm final (`results/final-checkpoint.json`).
 3. Ở thư mục `implement/` của bản clone, chạy:
 
@@ -154,7 +196,7 @@ Sau lần chạy chính thức, kiểm tra rằng người khác chạy lại đ
 
    Thêm `--device cuda` nếu run gốc huấn luyện trên GPU.
 
-Lệnh dựng lại cấu hình từ cấu hình final trong Git hoặc từ lưới của P-04, kiểm tra `config_hash`, `manifest_hash` và `vocab_hash` trùng registry, rồi huấn luyện lại trong `implement/runs/reproduce/`. Sau đó nó dự đoán validation trên CPU và so P, R, F1 mức câu lệnh với dòng val của registry. Lệnh **không đọc tập test và không ghi registry**.
+Lệnh dựng lại cấu hình từ cấu hình final (`configs/experiments/`) hoặc từ lưới của P-04, kiểm tra `config_hash`, `manifest_hash` và `vocab_hash` trùng registry, rồi huấn luyện lại trong `implement/runs/reproduce/`. Sau đó nó dự đoán validation trên CPU và so P, R, F1 mức câu lệnh với dòng val của registry. Lệnh **không đọc tập test và không ghi registry**.
 
 Kết quả nằm ở `implement/results/reproduce/<run_id>.json`, cột `verdict`:
 
@@ -165,3 +207,11 @@ Kết quả nằm ở `implement/results/reproduce/<run_id>.json`, cột `verdic
 | `khac` | Vượt dung sai: ghi vào báo cáo I-04 và tìm nguyên nhân | 1 |
 
 Bị ngắt thì chạy lại đúng lệnh: run tái lập chạy tiếp từ epoch cuối đã lưu.
+
+**Khi lần chạy chính thức dùng CPU:** trên CPU, kết quả chỉ giống hệt khi cùng loại CPU và cùng số luồng, vì thứ tự cộng dồn số thực thay đổi theo hai yếu tố đó. Vì vậy:
+
+- tái lập **trên chính máy đã huấn luyện** (ví dụ máy thuê), trong một bản clone sạch theo các bước trên, kể cả chép ba thứ nhỏ ở bước 1, trước khi trả máy;
+- lệnh `--reproduce` tự dùng lại số luồng của lần chạy chính thức (`torch_threads` trong `results/steps/preflight.json`), nên không cần đặt `OMP_NUM_THREADS` bằng tay. Tệp kết quả ghi số luồng và loại CPU của cả hai lần (`torch_threads`, `torch_threads_official`, `cpu`, `cpu_official`);
+- khi trả máy, chép `results/reproduce/<run_id>.json` về cùng `results/` và `runs/`.
+
+Tái lập trên một máy CPU khác loại vẫn chạy được, nhưng có thể ra `trong_dung_sai` thay vì `trung_khop`. Khi đó báo cáo I-04 ghi rõ hai máy khác nhau.

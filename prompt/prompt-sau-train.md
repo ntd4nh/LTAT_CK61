@@ -127,6 +127,12 @@ Tạo nhánh `task/E-04-ket-qua` từ `main`. Add đúng các tệp sau:
 
 Làm phần này trước khi đóng E-04. Kết quả của nó là minh chứng cho tiêu chí thứ ba của E-04: "chạy lại một cấu hình bất kỳ từ registry ra cùng chỉ số (trên CPU) hoặc trong dung sai đã ghi".
 
+**Đã tái lập sẵn trên máy huấn luyện.** Nếu `implement/results/reproduce/` đã có tệp kết quả của một run E4-main, thì đã tái lập trên chính máy huấn luyện theo mục 7 của `reproduce.md`, ví dụ trên máy CPU thuê trước khi trả máy. Khi đó:
+
+- dùng tệp đó, bỏ qua bước 1–5 dưới đây;
+- kiểm tra `verdict`, `commit`, `device`, `torch_threads` so với `torch_threads_official`, và `cpu` so với `cpu_official`;
+- ghi vào báo cáo I-04 rằng bước clone sạch chạy trên máy huấn luyện.
+
 1. **Chọn run.** Dùng dòng val của registry có `experiment` = `E4-main`, `method` = `ssgnn`, `seed` = `1`; `run_id` có dạng `main-ssgnn-s1-<8 ký tự>`.
 
    Nếu run đó huấn luyện quá 8 giờ, dùng run `main-b2-s1-…` thay thế và ghi [ĐX]. Thời gian huấn luyện là tổng trường `seconds` (giây mỗi epoch) trong `runs/<run_id>/train_log.jsonl`; quá 8 giờ nghĩa là tổng > 28800.
@@ -155,7 +161,11 @@ Làm phần này trước khi đóng E-04. Kết quả của nó là minh chứn
    | `trong_dung_sai` | Hiệu ≤ 0,005 |
    | `khac` | Vượt dung sai |
 
-   Nếu `DONE.json` ghi `device` là `cpu`, chỉ `trung_khop` mới đạt: trên CPU, cùng cấu hình và seed phải cho kết quả giống hệt (P-04 mục 4.4).
+   Nếu `DONE.json` ghi `device` là `cpu`:
+   - cùng loại CPU (`cpu` = `cpu_official`) và cùng số luồng thì phải ra `trung_khop`, vì trên CPU cùng cấu hình và seed cho kết quả giống hệt (P-04 mục 4.4);
+   - khác loại CPU thì `trong_dung_sai` vẫn đạt "trong dung sai đã ghi". Ghi rõ hai máy khác nhau và đánh [ĐX]. Lý do: thứ tự cộng dồn số thực phụ thuộc loại CPU.
+
+   Lệnh `--reproduce` tự dùng lại số luồng của lần chạy chính thức.
 
    Nếu `khac`:
    - so |ΔF1| với dung sai đo được ở `results/tolerance.json` (`abs_diff_val_f1`), nếu có tệp đó;

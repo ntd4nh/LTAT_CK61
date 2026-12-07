@@ -348,6 +348,27 @@ def test_reproduce_retrains_a_registry_run_without_test_or_registry_writes(strai
         assert (clone / "runs" / "reproduce" / run_id / "checkpoint.pt").exists()
     assert "lưới smoke" in json.loads((clone / "results" / "reproduce" / f"{tune_other}.json").read_text(
         encoding="utf-8"))["config_source"]
+    # Số luồng CPU: lần chạy chính thức ghi vào preflight; tái lập trên CPU tự dùng lại đúng số đó (trên CPU, kết quả
+    # chỉ trùng khớp khi cùng số luồng) và ghi cả hai số vào kết quả
+    import torch
+
+    mine = torch.get_num_threads()
+    marker = clone / "results" / "steps" / "preflight.json"
+    official = json.loads(marker.read_text(encoding="utf-8"))
+    assert official["torch_threads"] == mine and official["cpu"]
+    rep = json.loads((clone / "results" / "reproduce" / f"{main_s1}.json").read_text(encoding="utf-8"))
+    assert rep["torch_threads"] == rep["torch_threads_official"] == mine
+    other = 1 if mine != 1 else 2
+    marker.write_text(json.dumps({**official, "torch_threads": other}), encoding="utf-8")
+    try:
+        assert RF.main(base + ["--reproduce", main_s1]) == 0
+        assert torch.get_num_threads() == other
+    finally:
+        torch.set_num_threads(mine)
+    log = (clone / "results" / "logs" / "run_full.log").read_text(encoding="utf-8")
+    assert f"đặt số luồng CPU = {other} như lần chạy chính thức (máy này mặc định {mine})" in log
+    rep = json.loads((clone / "results" / "reproduce" / f"{main_s1}.json").read_text(encoding="utf-8"))
+    assert rep["torch_threads"] == rep["torch_threads_official"] == other
     assert "test.jsonl" not in read
     assert (clone / "results" / "registry.csv").read_bytes() == registry
     assert RF.main(base + ["--reproduce", "b0a-mock"]) == 1  # luật: không có gì để huấn luyện lại

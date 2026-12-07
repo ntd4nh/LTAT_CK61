@@ -353,7 +353,10 @@ def preflight(ctx: Ctx) -> dict[str, Any]:
 
     info: dict[str, Any] = {"python": platform.python_version(), "platform": platform.platform(),
                             "torch": str(torch.__version__), "torch_geometric": str(torch_geometric.__version__),
-                            "cuda_available": torch.cuda.is_available(), "grid": ctx.grid, "mock": ctx.mock}
+                            "cuda_available": torch.cuda.is_available(), "grid": ctx.grid, "mock": ctx.mock,
+                            # Trên CPU, kết quả chỉ giống hệt khi cùng loại CPU và cùng số luồng (thứ tự cộng dồn):
+                            # tái lập I-04 phải dùng lại đúng số luồng này (OMP_NUM_THREADS), xem docs/reproduce.md
+                            "torch_threads": torch.get_num_threads(), "cpu": platform.processor() or platform.machine()}
     if ctx.device == "auto":
         ctx.device = "cuda" if torch.cuda.is_available() else "cpu"
     if ctx.device.startswith("cuda"):
@@ -386,7 +389,8 @@ def preflight(ctx: Ctx) -> dict[str, Any]:
     if free_gb < need:
         raise RunFullError(f"đĩa chỉ còn {free_gb:.1f} GB trống, cần ít nhất {need} GB")
     ctx.log(f"[0] môi trường: Python {info['python']}, torch {info['torch']}, PyG {info['torch_geometric']}, "
-            f"thiết bị {ctx.device}" + (f" ({info['gpu']['name']}, {info['gpu']['vram_gb']} GB)" if "gpu" in info else ""))
+            f"thiết bị {ctx.device}" + (f" ({info['gpu']['name']}, {info['gpu']['vram_gb']} GB)" if "gpu" in info else "")
+            + f", {info['torch_threads']} luồng CPU")
     ctx.log(f"[0] dữ liệu khớp tag {info['data']['tag']} (manifest {info['data']['manifest_sha256'][:12]}…); "
             f"đĩa trống {info['disk_free_gb']} GB; lưới {ctx.grid}")
     return info
@@ -991,6 +995,8 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
     - Kết luận ``trung_khop`` khi mọi hiệu ≤ 1e-9 (CPU, P-04 mục 4.4); ``trong_dung_sai`` khi ≤ 0,005 (run gốc huấn
       luyện trên GPU, dung sai của E-04); ngược lại ``khac``.
     - Bị ngắt thì chạy lại đúng lệnh: run tiếp tục từ ``state.pt`` như mọi run khác."""
+    import torch
+
     from sbpvd.eval import metrics as E
     from sbpvd.eval import registry as R
     from sbpvd.train import predict as P
@@ -1005,9 +1011,17 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
         raise RunFullError(f"{run_id} là {method or '?'}: chỉ tái lập được run học ({', '.join(LEARNED)})")
     cfg, source = config_for_row(ctx, method, row)
     marker = ctx.results / "steps" / "preflight.json"
-    if marker.exists():  # lưới không ảnh hưởng việc tái lập; lấy đúng lưới của lần chạy chính thức để preflight không chặn
-        ctx.grid = json.loads(marker.read_text(encoding="utf-8")).get("grid", ctx.grid)
+    official = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
+    # lưới không ảnh hưởng việc tái lập; lấy đúng lưới của lần chạy chính thức để preflight không chặn
+    ctx.grid = official.get("grid", ctx.grid)
+    official_threads = official.get("torch_threads")
     info = preflight(ctx)
+    if ctx.device == "cpu" and official_threads and int(official_threads) != torch.get_num_threads():
+        # Trên CPU, kết quả chỉ trùng khớp khi cùng số luồng (và cùng loại CPU): tự dùng lại số luồng của lần chạy
+        # chính thức, để người tái lập không phải đặt tay OMP_NUM_THREADS
+        ctx.log(f"[I-04] đặt số luồng CPU = {official_threads} như lần chạy chính thức (máy này mặc định "
+                f"{torch.get_num_threads()})")
+        torch.set_num_threads(int(official_threads))
     load_data(ctx)
     for key, have in (("manifest_hash", ctx.manifest_hash), ("vocab_hash", ctx.vocabs.hash)):
         if row.get(key) and row[key] != have:
@@ -1037,6 +1051,8 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
            "threshold": {"registry": row.get("threshold"), "reproduced": summary["threshold"]},
            "best_epoch": summary["best_epoch"], "compare": compare, "verdict": verdict,
            "tolerance": {"exact": REPRODUCE_EXACT, "gpu": RELOAD_F1_TOL_GPU},
+           "torch_threads": torch.get_num_threads(), "cpu": info["cpu"], "torch_threads_official": official_threads,
+           "cpu_official": official.get("cpu"),
            "data": info["data"], "reproduce_dir": _rel(run_dir)}
     path = ctx.results / "reproduce" / f"{run_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
