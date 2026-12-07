@@ -64,7 +64,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ⬜ Chưa sẵn sàng | — |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟩 Sẵn sàng | — |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟦 Đang làm | — |
 | E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-03 | Báo cáo và slide phần mô hình và kết quả | C | E-04 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | A | R-01, R-02, R-03, R-04, E-05 | 10 | ⬜ Chưa sẵn sàng | — |
@@ -162,3 +162,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 68 | I-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/I-03-demo` | Dùng tiếp khung demo đã có trên `main`; thay bộ biên dịch tạm bằng D-02 và bộ chấm giả bằng checkpoint (mock của I-01, final của `run_full`) |
 | 69 | I-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: demo dùng D-02 → G-01…G-03 → M-04 với τ của checkpoint (final của `run_full` nếu có, không thì mock có cảnh báo); 5 mẫu (mẫu 5 thuộc test `data-v1`, chỉ lưu đường dẫn và sha256); test huấn luyện lại checkpoint mock cố định và so 5 JSON với `demo/expected/`; mã thoát 2–7 đúng; bản clone mới (Python 3.13, torch CPU) cài theo hướng dẫn và chạy demo được, 1516 test qua. Chưa mở trọn việc nào: R-02 còn chờ E-05; I-04, X-02 còn chờ E-04; R-06 còn chờ R-01, R-02, R-03 |
 | 70 | I-03 | sửa lỗi | B – Trường | nhánh `fix/I-03-d5-formats` | Không có issue (máy không có `gh`). `demo.expected --all-formats` không còn ghi bản text, HTML của mẫu 5 (hai bản này in mã của tác giả), để `run_full` không đưa mã đó vào `results/demo/`; 1 test mới |
+| 71 | E-04 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/E-04-run-full` | Viết lệnh chạy toàn bộ `run_full` (tune → chọn final theo val → main 3 seed → B0, B1 → lặp lại GPU → phân tích → bootstrap → bảng → demo → mẫu lỗi), chạy tiếp được khi bị ngắt, khóa test trong mã; phần I-04 (lệnh một dòng, `reproduce.md`) làm trước trên cùng nhánh. Chưa chạy trên test của `data-v1` |
