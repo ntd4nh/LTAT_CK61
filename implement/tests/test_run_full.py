@@ -83,6 +83,11 @@ def test_mock_full_run_reaches_done_and_fills_report(straight):
     assert not list((out / "results" / "demo").glob("d5_*.html"))  # mẫu 5: không ghi mã của tác giả
     samples = [json.loads(line) for line in open(out / "runs" / "analysis" / "error-samples.jsonl", encoding="utf-8")]
     assert samples and {s["kind"] for s in samples} <= {"FP", "FN"} and all("span" in s for s in samples)
+    assert all("function_code" in s for s in samples)
+    sheet = (out / "results" / "analysis" / "error-causes.csv").read_text(encoding="utf-8")
+    assert sheet.count("\n") == len(samples) + 1 and (out / "runs" / "analysis" / "error-cards.md").exists()
+    err = (out / "error-analysis.md").read_text(encoding="utf-8")
+    assert "**Chưa có kết quả.**" in err and "| SS-GNN | 0 |" in err  # khung có sẵn E5-audit (bảng theo seed)
     log = (out / "results" / "logs" / "run_full.log").read_text(encoding="utf-8")
     assert "epoch 1/3" in log and "còn khoảng" in log and "XONG" in log
 

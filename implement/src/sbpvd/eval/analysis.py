@@ -116,6 +116,25 @@ def _snippet(root: Path, node: dict[str, Any], span: dict[str, int], resolver=No
     return "\n".join(lines[a:b])
 
 
+FUNCTION_MAX_LINES = 200  # mã của cả hàm trong mẫu lỗi: cắt bớt hàm quá dài
+
+
+def _function_code(root: Path, node: dict[str, Any], resolver) -> tuple[int | None, str]:
+    """(dòng đầu, mã của cả hàm) theo ``function_src`` trên **tệp chứa hàm**, để người phân loại nguyên nhân (E-05)
+    đọc được ngữ cảnh. Không đọc được (dữ liệu giả, thiếu tệp) thì trả về ``(None, "")``."""
+    try:
+        start, length, _ = (int(x) for x in node["function_src"].split(":"))
+        src = resolver({"graph_id": node["graph_id"], "file_path": node["file_path"],
+                        "function_src": node["function_src"]})
+        data = src.path.read_bytes()
+    except Exception:  # noqa: BLE001 - giống _snippet
+        return None, ""
+    lines = data[start:start + length].decode("utf-8", errors="replace").splitlines()
+    if len(lines) > FUNCTION_MAX_LINES:
+        lines = lines[:FUNCTION_MAX_LINES] + [f"// … (cắt bớt: hàm dài {len(lines)} dòng)"]
+    return data[:start].count(b"\n") + 1, "\n".join(lines)
+
+
 def error_samples(preds: Sequence[dict], nodes: dict[tuple[str, int], dict[str, Any]], *, method: str, k: int = 30,
                   seed: int = 0, root: Path, audit: dict[tuple[str, int], dict[str, str]] | None = None,
                   source_of: dict[str, str | None] | None = None) -> list[dict[str, Any]]:
@@ -139,6 +158,7 @@ def error_samples(preds: Sequence[dict], nodes: dict[tuple[str, int], dict[str, 
             key = (p["graph_id"], p["node_id"])
             n = nodes[key]
             a = (audit or {}).get(key)
+            fn_line, fn_code = _function_code(root, n, resolver)
             out.append({"method": method, "run_id": p["run_id"], "kind": kind, "graph_id": key[0], "node_id": key[1],
                         "sample_id": n["sample_id"], "file_path": n["file_path"], "contract": n["contract"],
                         "function": n["function"], "span": n["span"], "call_kind": n["call_kind"],
@@ -146,6 +166,7 @@ def error_samples(preds: Sequence[dict], nodes: dict[tuple[str, int], dict[str, 
                         "manual_label": (a or {}).get("manual_label"), "audit_category": (a or {}).get("category"),
                         "score": p["score"], "threshold": p["threshold"],
                         "code": _snippet(root, n, n["span"], resolver),
+                        "function_start_line": fn_line, "function_code": fn_code,
                         "cause": None})  # E-05: tác tử AI điền nguyên nhân theo tiêu chí của E-05
     return out
 

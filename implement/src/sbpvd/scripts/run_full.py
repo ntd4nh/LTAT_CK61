@@ -853,7 +853,27 @@ def error_sampling(ctx: Ctx) -> dict[str, Any]:
         for r in out:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     ctx.log(f"[9] {len(out)} mẫu lỗi cho E-05 → {_rel(path)}")
-    return {"path": _rel(path), "samples": len(out)}
+    # Phiếu phân loại nguyên nhân (không có mã nguồn) và khung error-analysis.md có sẵn E5-audit: phiên sau huấn
+    # luyện chỉ còn điền phiếu (docs/specs/error-analysis-protocol.md)
+    from sbpvd.eval import error_analysis as EA
+
+    sheet, cards = ctx.results / "analysis" / "error-causes.csv", ctx.runs / "analysis" / "error-cards.md"
+    try:
+        EA.make_sheet(path, sheet, cards)
+    except EA.ErrorAnalysisError as exc:  # phiếu đã được điền từ lần chạy trước: giữ nguyên
+        ctx.log(f"[9] giữ phiếu đã điền: {exc}")
+    report = None
+    if ctx.report is not None:
+        report = ctx.report.parent / "error-analysis.md"
+        try:
+            EA.report(path, sheet, ctx.results / "analysis.json", report)
+        except EA.ErrorAnalysisError as exc:
+            ctx.log(f"[9] chưa sinh {report.name}: {exc}")
+            report = None
+    ctx.log(f"[9] phiếu E-05 → {_rel(sheet)}, phiếu đọc → {_rel(cards)}"
+            + (f", khung báo cáo → {_rel(report)}" if report else ""))
+    return {"path": _rel(path), "samples": len(out), "sheet": _rel(sheet), "cards": _rel(cards),
+            "report": _rel(report) if report else None}
 
 
 # ---------------------------------------------------------------------------
