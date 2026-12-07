@@ -122,3 +122,74 @@ def test_cli_writes_outputs(tmp_path, monkeypatch, capsys):
     rows = [json.loads(line) for line in (out / "predictions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert sum(r["pred"] for r in rows) == 13 and (out / "failures.jsonl").read_text(encoding="utf-8") == ""
     assert "17/17 tệp" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# Bộ chạy thật: dựng lại đơn vị biên dịch của D-02, tiến trình con, cache (bổ sung khi chạy trên tập test)
+# ---------------------------------------------------------------------------
+
+import importlib.util  # noqa: E402
+
+import pytest  # noqa: E402
+
+from sbpvd.solidity.compile import Unit  # noqa: E402
+
+
+def test_materialize_keeps_parent_relative_names_inside(tmp_path):
+    unit = Unit(root=tmp_path, main="Main.sol", sources={"Main.sol": b"a", "../Lib.sol": b"b", "@oz/x/Y.sol": b"c"},
+                pragmas={}, imports={})
+    root = sb.materialize(unit, tmp_path / "w")
+    assert (root / "Main.sol").read_bytes() == b"a"
+    assert (root / "@oz" / "x" / "Y.sol").read_bytes() == b"c"
+    assert (root.parent / "Lib.sol").read_bytes() == b"b" and (tmp_path / "w") in root.parents
+    with pytest.raises(sb.SlitherFailure):
+        sb.materialize(Unit(root=tmp_path, main="/abs.sol", sources={"/abs.sol": b""}, pragmas={}, imports={}),
+                       tmp_path / "w2")
+
+
+def test_relabel_only_counts_the_target_file():
+    results = [{"check": "reentrancy-eth", "elements": [
+        {"type": "node", "additional_fields": {"underlying_type": "external_calls"},
+         "source_mapping": {"filename_relative": "Main.sol", "lines": [10]}},
+        {"type": "node", "additional_fields": {"underlying_type": "external_calls"},
+         "source_mapping": {"filename_relative": "@oz/Main.sol", "lines": [20]}}]}]
+    out = sb.relabel(results, "Main.sol", "data/variants/files/abc/Main.sol")
+    names = [e["source_mapping"]["filename_relative"] for e in out[0]["elements"]]
+    assert names == ["data/variants/files/abc/Main.sol", "unit:@oz/Main.sol"]
+    assert sb.call_lines(out, "data/variants/files/abc/Main.sol") == {10}
+
+
+def test_cache_reuses_results_and_retries_transient_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(sb, "slither_version", lambda: "test")
+    calls = []
+
+    def runner(file_path, version, checks):
+        calls.append(file_path)
+        if "f12" in file_path and calls.count(file_path) == 1:
+            raise MemoryError("giả lập thiếu bộ nhớ")
+        return recorded_runner(file_path, version, checks)
+
+    first = sb.run(all_graphs(), run_id="b1", runner=runner, workers=3, cache_dir=tmp_path)
+    assert first.failures == [] and calls.count("tests/fixtures/sbp/f12_neutral_no_sbp.sol") == 2
+    n_calls = len(calls)
+    second = sb.run(all_graphs(), run_id="b1", runner=runner, workers=1, cache_dir=tmp_path)
+    assert len(calls) == n_calls  # lần hai lấy hết từ cache
+    assert second.predictions == first.predictions == sb.run(all_graphs(), run_id="b1", runner=recorded_runner).predictions
+
+
+def test_failure_kind():
+    assert sb.failure_kind("SlitherFailure: timeout: Slither chạy quá 600 giây") == "timeout"
+    assert sb.failure_kind("SlitherFailure: InvalidCompilation: lỗi") == "InvalidCompilation"
+
+
+def _have_slither_and_solc(version: str) -> bool:
+    if importlib.util.find_spec("slither") is None:
+        return False
+    return version in {str(v) for v in solcx.get_installed_solc_versions()}
+
+
+@pytest.mark.skipif(not _have_slither_and_solc("0.8.34"), reason="cần Slither (nhóm eval) và solc 0.8.34")
+def test_real_slither_in_subprocess_matches_recorded_lines():
+    fp = "tests/fixtures/sbp/f12_neutral_no_sbp.sol"
+    results = sb.run_slither(fp, "0.8.34", sb.B1_CHECKS, timeout=300)
+    assert sb.call_lines(results, fp) == sb.call_lines(RECORDED["results"][f"{fp}@0.8.34"], fp) == {26}
