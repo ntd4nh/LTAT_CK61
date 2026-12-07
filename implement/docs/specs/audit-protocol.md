@@ -100,6 +100,19 @@ Cột `ket_qua` nhận đúng một mã.
 - E-05 chỉ dùng `results/audit/label-audit.csv` để đánh giá lại mô hình **đã chốt**, trong lệnh chạy chính thức.
 - Báo cáo phải ghi rõ người chấm là người hay tác tử AI. Nếu là tác tử AI thì không gọi là "chấm tay", và ghi chỗ khác kế hoạch vào mục 5 của báo cáo việc.
 
+## 7. Ghi chú sau đợt chấm đầu (D-07, D-09)
+
+Các điểm dưới đây không đổi mã kết quả hay số liệu của đợt đầu. Đợt chấm sau nên áp dụng chúng.
+
+**Phiếu sai thì chấm lại mục bị ảnh hưởng.** Ở đợt đầu, hai mục A056 và A116 có hàm nằm trong tệp được import, nhưng phiếu lại trích mã từ tệp chính của đơn vị. Cả hai lượt đều chấm `loi_anh_xa`. Sau khi sửa phiếu (bản sửa lỗi E-03, `sbpvd.eval.graph_source`), mỗi lượt chấm lại hai mục này trong một phiên mới, chỉ với phiếu mới. Lượt 1 chấm lại trước khi khóa. Kết quả cũ được giữ ngoài repo.
+
+**Những chỗ giao thức chưa đủ rõ**, do người phân xử nêu ra:
+
+1. **Đủ ba điều về hình thức nhưng không ai khác bị hại.** Mục 3 liệt kê các trường hợp của `khong_khai_thac` như một danh sách đóng, nhưng phần "Nghĩa" lại đòi reentrancy phải gây hại. Người phân xử theo phần "Nghĩa": vào lại chỉ ảnh hưởng tài sản của chính kẻ gọi lại thì không tính là gây hại (A008, A039, A134).
+2. **Token do admin hoặc người triển khai đặt, không rõ loại.** Tiền lệ duy nhất là F12 ở Phụ lục B, thuộc tầng neutral. Người phân xử áp dụng F12 cho cả tầng dương và cho lời gọi lồng qua hợp đồng con của hệ thống (A021, A068), kèm không chắc.
+3. **Ranh giới giữa `khong_khai_thac` và `khong_lien_quan`** khi lời gọi đi vào hợp đồng của chính hệ thống mà mã không có trong tệp. Người phân xử chọn mã có tiêu chí kiểm chứng được từ mã đang thấy (A054, A127). Nên thêm thứ tự ưu tiên giữa hai mã này.
+4. **Giới hạn vai trò ở tầng dương.** Quy tắc "`onlyOwner` và bên được gọi do chủ đặt" mới chỉ có ở tầng neutral. Hàm tầng dương bị giới hạn vai trò, như `onlyRole(ROLE_AGGREGATOR)` ở A134, thì giao thức chưa nói gì.
+
 ## Phụ lục A. Hướng dẫn giao cho người chấm
 
 Dùng nguyên văn khi giao việc chấm, cho người hay cho tác tử AI.
