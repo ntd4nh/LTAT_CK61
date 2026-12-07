@@ -60,7 +60,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | 🟩 Sẵn sàng | — |
-| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟩 Sẵn sàng | — |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟦 Đang làm | — |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ⬜ Chưa sẵn sàng | — |
@@ -158,3 +158,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 64 | I-02 | 🟦 → ✅ Xong | B – Trường (làm thay A – Nhi) | — | Tự kiểm tra đạt: `smoke_real` một lệnh 40 đơn vị thật (10 có nhãn 1) qua D-02 (solc thật, cache mới) → D-05 → G-04 → G-05 → M-03 → M-04 → E-01, 52,5 giây CPU; 314/314 mẫu khớp `data/samples`, 314/314 đồ thị khớp hệt `data-v1`; mọi đầu ra qua validator; 6 lỗi giao tiếp ghi ở `docs/reports/integration-2.md` với chủ module và cách xử lý (không có issue vì máy không có `gh`); cài 55 bản solc còn thiếu. Chưa mở trọn việc nào (E-04 chờ E-03) |
 | 65 | E-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/E-03-slither-baseline` | Dùng tiếp phần làm trước đã có trên `main`; chạy trên hợp đồng của test `data-v1` |
 | 66 | E-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: Slither 0.11.6 chạy trên đơn vị biên dịch D-02 dựng lại (kể cả biến thể), 3 tiến trình, timeout 600 giây; chạy được 2.321/2.327 tệp (99,74%), 3.336/3.347 hợp đồng (99,67%), 6 lỗi ghi ở `failures.jsonl`; 95.690 dự đoán qua validator `prediction-v1` (phủ đủ nút của 13.086 đồ thị); kiểm tra tay 10 cảnh báo (seed 0): ánh xạ đúng nút cả 10; chạy lại từ cache ra cùng tệp; không tính chỉ số trên test. Mở khóa E-04 (C – Danh; B – Trường làm thay) |
+| 67 | D-07 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/D-07-label-audit` | Theo thiết kế ở `plan/ban-giao-tam-dung.md` mục 4: giao thức, `audit.py`, lấy 75 + 75 câu lệnh từ test của `data-v1` (seed 20261207); người chấm là tác tử AI (Claude Opus 5.5, mức max): hai lượt chạy song song, mỗi lượt một thư mục riêng |
