@@ -1,11 +1,15 @@
-"""Test khung demo CLI (việc I-03, phần chuẩn bị trước khi có M-04, D-02, I-01).
+"""Test demo CLI (việc I-03).
 
-Bộ chấm điểm thật (M-04) chưa có, nên test dùng một bộ chấm điểm GIẢ chỉ để thử giao diện:
-câu lệnh có token ``call`` hoặc ``transfer`` trong cây được 0,9 điểm, câu lệnh khác 0,1.
+Phần giao diện dùng một bộ chấm điểm GIẢ để kết quả không phụ thuộc mô hình: câu lệnh có token ``call`` hoặc
+``transfer`` trong cây được 0,9 điểm, câu lệnh khác 0,1. Phần mô hình thật dùng checkpoint mock của I-01.
 
 1. Ba định dạng đầu ra (text, json, html) trên 4 tệp demo: đúng câu lệnh, đúng dòng–cột, HTML tô sáng mọi dòng
    của câu lệnh nhiều dòng và giữ nguyên Unicode.
-2. Mã lỗi riêng: sai tham số, không thấy tệp, phiên bản không hỗ trợ, lỗi biên dịch, không có hàm, chưa có M-04.
+2. Mã lỗi riêng: sai tham số, không thấy tệp, phiên bản không hỗ trợ, lỗi biên dịch, không có hàm, không có
+   hoặc không nạp được checkpoint.
+3. Chọn checkpoint mặc định: checkpoint final của ``run_full`` trước, rồi checkpoint mock.
+4. Huấn luyện lại checkpoint mock cố định (``smoke_mock`` seed 0, 5 epoch, CPU) và so khớp đầu ra của 5 mẫu với
+   ``demo/expected/`` (mẫu 5 bị bỏ qua nếu máy không có ``data/``).
 
 Chạy trong implement/: python -m pytest tests/test_demo.py
 """
@@ -15,8 +19,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
+from sbpvd.demo import expected as X
 from sbpvd.demo.__main__ import main
-from sbpvd.demo.pipeline import ExitCode
+from sbpvd.demo.pipeline import ExitCode, default_checkpoint, load_scorer
 
 SAMPLES = Path(__file__).resolve().parents[1] / "demo" / "samples"
 
@@ -87,5 +94,72 @@ def test_error_codes(capsys, tmp_path):
     iface = tmp_path / "iface.sol"
     iface.write_text("pragma solidity ^0.8.0;\ninterface I { function f() external; }\n", encoding="utf-8")
     assert run(capsys, iface)[0] == ExitCode.NO_FUNCTIONS
-    code, _, err = run(capsys, SAMPLES / "d1_classic_reentrancy.sol", scorer=None)
+    code, _, err = run(capsys, SAMPLES / "d1_classic_reentrancy.sol", "--checkpoint", tmp_path / "khong_co.pt",
+                       scorer=None)
     assert code == ExitCode.NO_SCORER and "M-04" in err
+    bad = tmp_path / "hong.pt"
+    bad.write_bytes(b"khong phai checkpoint")
+    code, _, err = run(capsys, SAMPLES / "d1_classic_reentrancy.sol", "--checkpoint", bad, scorer=None)
+    assert code == ExitCode.NO_SCORER and "không nạp được" in err
+
+
+def test_default_checkpoint_prefers_final_then_mock(tmp_path):
+    pointer, mock = tmp_path / "results" / "final-checkpoint.json", tmp_path / "mock.pt"
+    assert default_checkpoint(pointer, mock) == (None, False)
+    mock.write_bytes(b"x")
+    assert default_checkpoint(pointer, mock) == (mock, True)
+    final = tmp_path / "final.pt"
+    pointer.parent.mkdir()
+    pointer.write_text(json.dumps({"checkpoint_path": str(final)}), encoding="utf-8")
+    assert default_checkpoint(pointer, mock) == (mock, True)  # con trỏ trỏ tới tệp chưa có thì vẫn dùng mock
+    final.write_bytes(b"x")
+    assert default_checkpoint(pointer, mock) == (final, False)
+
+
+@pytest.fixture(scope="module")
+def mock_checkpoint(tmp_path_factory):
+    """Checkpoint mock cố định mà ``demo/expected/`` gắn với: smoke_mock seed 0, 200 đồ thị, 5 epoch, CPU."""
+    from sbpvd.scripts import smoke_mock
+
+    out = tmp_path_factory.mktemp("mock-ckpt")
+    smoke_mock.run(out, count=200, seed=0, epochs=5, device="cpu", log=lambda *a, **k: None)
+    return out / "checkpoint.pt"
+
+
+def _close(a, b, tol=2e-3):
+    return abs(a - b) <= tol
+
+
+def test_mock_checkpoint_reproduces_expected_outputs(mock_checkpoint):
+    ckpt = load_scorer(mock_checkpoint)
+    assert ckpt.is_mock and ckpt.run_id == "smoke-mock-s0"
+    names = [name for name, _, _ in X.samples()]
+    assert names[:4] == ["d1_classic_reentrancy", "d2_checks_effects_interactions", "d3_nonreentrant_guard",
+                         "d4_multiline_unicode"]
+    assert sorted(p.stem for p in X.EXPECTED.glob("*.json")) == names + (
+        [] if "d5_test_contract" in names else ["d5_test_contract"])
+    for name, path, keep in X.samples():
+        got = X.report_json(path, ckpt, keep_code=keep)
+        want = json.loads((X.EXPECTED / f"{name}.json").read_text(encoding="utf-8"))
+        assert _close(got["threshold"], want["threshold"]), name
+        assert {k: got[k] for k in ("file", "solc_version", "model", "functions", "skipped")} ==                {k: want[k] for k in ("file", "solc_version", "model", "functions", "skipped")}, name
+        assert len(got["findings"]) == len(want["findings"]), name
+        for g, w in zip(got["findings"], want["findings"]):
+            assert _close(g.pop("score"), w.pop("score")) and g == w, name
+        assert keep or all("code" not in f for f in got["findings"])  # mẫu 5: không chép mã của tác giả
+
+
+def test_all_formats_never_write_source_of_author_sample(tmp_path, mock_checkpoint, monkeypatch):
+    """Mẫu không được giữ mã (mẫu 5, dữ liệu của tác giả): chỉ có JSON không trường ``code``; không có text, HTML."""
+    author = tmp_path / "x.sol"
+    author.write_text((SAMPLES / "d1_classic_reentrancy.sol").read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(X, "samples", lambda: [("d1", SAMPLES / "d1_classic_reentrancy.sol", True), ("d5", author, False)])
+    written = X.write_all(mock_checkpoint, tmp_path / "out", all_formats=True)
+    assert written == ["d1.json", "d1.txt", "d1.html", "d5.json"]
+    d5 = json.loads((tmp_path / "out" / "d5.json").read_text(encoding="utf-8"))
+    assert d5["findings"] and all("code" not in f for f in d5["findings"])
+
+
+def test_mock_checkpoint_warns_in_text_output(capsys, mock_checkpoint):
+    code, out, _ = run(capsys, SAMPLES / "d1_classic_reentrancy.sol", "--checkpoint", mock_checkpoint, scorer=None)
+    assert code == ExitCode.OK and "checkpoint mock" in out and "ClassicBank.withdraw" in out
