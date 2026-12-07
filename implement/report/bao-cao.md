@@ -1,0 +1,1264 @@
+<!-- Tệp sinh bởi `python -m sbpvd.scripts.build_report`. Không sửa tay: sửa tệp phần trong report/ rồi chạy lại. -->
+
+# Báo cáo đồ án: Phát hiện lỗ hổng hợp đồng thông minh ở mức câu lệnh
+
+> **NHÁP (R-05, chuẩn bị trước).** Khung báo cáo tổng đã ghép đủ bốn phần. Còn chờ: kết quả của lần chạy chính thức `run_full` (phần 3, 4, 5 và câu cuối của tóm tắt), phân tích lỗi E-05, và xác nhận nội dung của B và C cho phần của mình.
+
+**Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
+
+**Nhóm:**
+
+| Vai | Thành viên | Trụ cột phụ trách | Phần trình bày |
+| --- | --- | --- | --- |
+| A | Nhi | Xây dữ liệu dựa trên SBP | 1, 2 |
+| B | Trường | Đồ thị mã, demo, đánh giá | 3 |
+| C | Danh | Mô hình SS-GNN, thực nghiệm | 4 |
+
+## Tóm tắt
+
+Lỗ hổng reentrancy nằm ở một câu lệnh cụ thể: lời gọi ra ngoài đứng trước lệnh ghi trạng thái. Bài báo đề xuất phát hiện lỗ hổng ở mức câu lệnh bằng hai ý: lấy nhãn từ những chỗ lập trình viên đã đặt cơ chế bảo vệ (SBP), và học trên đồ thị mã có cây AST trong từng nút CFG bằng mô hình SS-GNN [TL, trang 2–3].
+
+Nhóm không tìm thấy mã nguồn công khai của SS-GNN, và bản in cũng không có chi tiết cài đặt. Vì vậy nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" và tự hiện thực cả ba thành phần cho lỗ hổng reentrancy (phần 1, mục 1.7):
+
+- bộ xây dữ liệu: nhận diện và gỡ khóa chống gọi lại, gán nhãn câu lệnh, lọc trùng và chia theo nhóm hợp đồng. Kết quả là `data-v1` với 130.520 hàm, 967.610 câu lệnh, trong đó 7.208 câu lệnh (0,74%) có nhãn 1;
+- bộ dựng đồ thị chạy trên solc 0.4 tới 0.8, được kiểm chứng bằng đáp án viết tay và đối chiếu với CFG của Slither;
+- mô hình SS-GNN theo cách hiểu của nhóm, cùng hai biến thể bỏ từng thành phần (B2, B3), hai luật (B0a, B0b) và Slither (B1).
+
+Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa. Kết quả trên tập test: (chờ `run_full`).
+
+## Cách đọc báo cáo
+
+**Nhãn nguồn**, dùng suốt báo cáo:
+
+| Nhãn | Nghĩa |
+| --- | --- |
+| [TL, trang N] | Theo bài báo, kèm trang của bản in 8 trang trong `docs/` |
+| [NTC] | Nguồn thứ cấp, hoặc mã và dữ liệu của tác giả |
+| [ĐX] | Nhóm đề xuất |
+| [CXM] | Cần xác minh khi có toàn văn |
+
+Mã như TL-05, NTC-07, CXM-06 tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn. Báo cáo không mô tả hình khung phương pháp (Fig. 11) và bảng kết quả (Table 4) của bài báo, vì nhóm chưa xem được.
+
+**Đường dẫn** như `implement/docs/...` tính từ gốc repo. Mọi con số trong báo cáo đều có nguồn: một tệp, một lệnh, hoặc một `run_id` trong `implement/results/registry.csv`. Mục cuối của mỗi phần liệt kê nguồn số liệu.
+
+**Thuật ngữ**
+
+| Thuật ngữ | Nghĩa trong báo cáo |
+| --- | --- |
+| Reentrancy | Lỗ hổng gọi lại: hợp đồng bị gọi ngược vào trước khi cập nhật xong trạng thái |
+| SBP | *Security best practice*, cách làm an toàn được khuyến nghị; ở đây là khóa chống gọi lại |
+| R1a, R1b | Hai dạng khóa nhóm nhận: modifier khóa, và khóa viết thẳng trong thân hàm |
+| Gỡ khóa | Bỏ SBP khỏi hàm để khôi phục dạng mã dễ bị tấn công |
+| Nhãn 1, nhãn 0 | Câu lệnh "vulnerable" và "neutral" theo luật L1 |
+| AST | Cây cú pháp trừu tượng của mã |
+| CFG | Đồ thị luồng điều khiển giữa các câu lệnh |
+| Lời gọi ra ngoài | Câu lệnh gọi hợp đồng khác hoặc gửi Ether (`call_kind` khác rỗng) |
+| Tập ứng viên | Các câu lệnh có lời gọi ra ngoài; chỉ số trên tập này đo phần khó của bài toán |
+| Tree-LSTM | Mạng hồi quy chạy trên cây, từ lá lên gốc |
+| GNN, GGNN | Mạng nơ-ron đồ thị; GGNN là loại có cổng GRU |
+| τ | Ngưỡng điểm để báo một câu lệnh, chọn trên validation |
+| `run_id`, registry | Mã của một lần chạy, và bảng ghi mọi lần chạy kèm commit, cấu hình, dữ liệu, checkpoint |
+
+## Mục lục
+
+| Phần | Nội dung | Tệp nguồn |
+| --- | --- | --- |
+| 1 | Bối cảnh và bài toán | `implement/report/01-boi-canh.md` |
+| 2 | Xây dữ liệu dựa trên SBP | `implement/report/02-du-lieu-sbp.md` |
+| 3 | Biểu diễn mã, demo, baseline Slither, phân tích lỗi | `implement/report/03-bieu-dien-ma-demo.md` |
+| 4 | Mô hình SS-GNN, thực nghiệm và kết quả | `implement/report/04-mo-hinh-thuc-nghiem.md` |
+| 5 | Kết luận | `implement/report/05-ket-luan.md` |
+| — | Đối chiếu tiêu chí chấm | `implement/report/90-doi-chieu-rubric.md` |
+| A–C | Phụ lục: đóng góp, danh mục nguồn, phần còn chờ | Sinh tự động |
+
+Tệp này (`bao-cao.md`) được ghép bằng `python -m sbpvd.scripts.build_report`; sửa ở tệp nguồn rồi ghép lại.
+
+# 1. Bối cảnh và bài toán
+
+> **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong; B – Trường làm thay A – Nhi).
+>
+> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
+
+## 1.1. Hợp đồng thông minh và vì sao lỗ hổng nguy hiểm
+
+Hợp đồng thông minh là chương trình viết bằng ngôn ngữ cấp cao như Solidity hoặc Vyper và chạy trên nền tảng blockchain. Hợp đồng có các tính chất như thực thi phi tập trung, không sửa được và ẩn danh, nên đã được dùng trong IoT, quản lý dữ liệu và tài chính [TL, trang 2; TL-26]. Solidity là ngôn ngữ chủ đạo, nên phần lớn nghiên cứu, kể cả bài báo, lấy hợp đồng viết bằng Solidity làm đối tượng [TL, trang 2; TL-28].
+
+Như mọi chương trình, hợp đồng thông minh vẫn có lỗ hổng [TL, trang 2; TL-26]. Hậu quả thường nặng, vì hợp đồng hay giữ lượng lớn tài sản tiền mã hóa hoặc thông tin nhạy cảm [TL, trang 2; TL-27]. Bài báo lấy ví dụ vụ theDAO: tin tặc khai thác một lỗ hổng trong mã hợp đồng và lấy khoảng 70 triệu USD [TL, trang 2; TL-27]. Bản in không nói lỗ hổng đó thuộc loại nào. Theo tài liệu bảo mật của ethereum.org, vụ DAO năm 2016 là một vụ tấn công reentrancy, làm mất 3,6 triệu ETH [NTC-16].
+
+Vì những lý do trên, bài báo coi việc phát hiện lỗ hổng trong hợp đồng thông minh là nhiệm vụ cấp bách [TL, trang 2; TL-27].
+
+## 1.2. Lỗ hổng reentrancy
+
+**Cơ chế.** Khi hợp đồng A gọi một hàm của hợp đồng B, hoặc gửi Ether cho B, A trao quyền điều khiển cho B. Vì vậy B có thể gọi ngược lại vào A trước khi lời gọi ban đầu kết thúc [NTC-15]. Nếu A chưa kịp cập nhật trạng thái trước lời gọi, lần gọi lại sẽ thấy trạng thái cũ.
+
+**Ví dụ.** Hàm `withdraw` dưới đây lấy từ tệp mẫu demo của nhóm (`implement/demo/samples/d1_classic_reentrancy.sol`):
+
+```solidity
+contract ClassicBank {
+    mapping(address => uint256) public balances;
+
+    function deposit() external payable {
+        balances[msg.sender] += msg.value;
+    }
+
+    function withdraw(uint256 amount) external {
+        require(balances[msg.sender] >= amount, "insufficient");
+        (bool ok, ) = msg.sender.call{value: amount}("");
+        require(ok, "send failed");
+        balances[msg.sender] -= amount;
+    }
+}
+```
+
+Một kịch bản tấn công [ĐX, suy từ cơ chế ở NTC-15]:
+
+1. Kẻ tấn công triển khai hợp đồng X và gửi 1 ETH vào `ClassicBank` qua `deposit`.
+2. X gọi `withdraw(1 ether)`. Điều kiện `require` đầu tiên đạt.
+3. Lời gọi `msg.sender.call{value: amount}("")` gửi 1 ETH cho X. Hàm nhận tiền của X chạy và gọi lại `withdraw(1 ether)`.
+4. Dòng trừ số dư ở cuối hàm chưa chạy, nên số dư của X vẫn là 1 ETH. `require` lại đạt và ngân hàng gửi thêm 1 ETH. Vòng này lặp tới khi ngân hàng hết tiền hoặc giao dịch hết gas.
+
+Chỗ gây lỗi là **một câu lệnh cụ thể**: lời gọi ra ngoài đứng trước phép ghi trạng thái.
+
+**Cách phòng.** Có hai cách phổ biến:
+
+- **Checks-Effects-Interactions:** tương tác với hợp đồng khác là bước cuối của hàm, sau khi đã cập nhật trạng thái [NTC-15]. Ở ví dụ trên, chỉ cần chuyển dòng trừ số dư lên trước lời gọi.
+- **Khóa loại trừ lẫn nhau (mutex):** một biến trạng thái được đóng khi hàm bắt đầu và mở khi hàm kết thúc; lần gọi lại gặp khóa đang đóng thì bị chặn. Ví dụ của ethereum.org viết khóa thành một modifier, tức đoạn mã bọc quanh thân hàm [NTC-16]. Mẫu dữ liệu công khai của tác giả có modifier `nonReentrant` [NTC-05].
+
+Khóa chống gọi lại là một **SBP** (security best practice, cách làm an toàn được khuyến nghị). Cách xây dữ liệu của bài báo dựa trên các SBP như vậy (mục 1.5).
+
+**Vì sao chọn reentrancy.** Theo bài báo, phần lớn phương pháp học sâu trước đây chỉ đánh giá trên bài toán phát hiện reentrancy [TL, trang 5; TL-19]. Nhóm chỉ làm reentrancy [ĐX, P-02], với hai loại SBP:
+
+- **R1a:** modifier khóa chống gọi lại;
+- **R1b:** khóa viết thẳng trong thân hàm.
+
+Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10]. Nhóm chưa xác minh được điều này trên toàn văn [CXM-13], nên chỉ coi phạm vi của nhóm là phạm vi rút gọn so với bài báo.
+
+## 1.3. Các hướng phát hiện hiện có và mức chi tiết
+
+Bài báo chia các phương pháp phát hiện lỗ hổng hợp đồng Solidity thành hai nhóm [TL, trang 2; TL-29]:
+
+| Nhóm | Cách làm | Hạn chế bài báo nêu |
+| --- | --- | --- |
+| Dựa trên mẫu (pattern-based) | Phân tích tĩnh, ví dụ thực thi tượng trưng hoặc phân tích vết, rồi tìm các mẫu lỗ hổng định nghĩa sẵn trong mã | Mẫu do chuyên gia viết khó phủ các mẫu phức tạp và ca biên, nên dễ sai và tốn công người |
+| Dựa trên học (learning-based) | Chuyển hợp đồng sang một biểu diễn (chuỗi, đồ thị) rồi dùng mô hình học sâu học mẫu lỗ hổng từ dữ liệu đã gán nhãn | Cần dữ liệu có nhãn tốt (mục 1.4) |
+
+Mức chi tiết của kết quả khác nhau:
+
+- **Cấp hợp đồng:** chỉ nói hợp đồng có lỗ hổng hay không.
+- **Mức chi tiết (mức câu lệnh):** chỉ ra câu lệnh nào đáng ngờ.
+
+Trong các phương pháp bài báo dùng để đối chứng, ba phương pháp học sâu chỉ hỗ trợ cấp hợp đồng. Chỉ hai phương pháp phân tích tĩnh hỗ trợ mức chi tiết [TL, trang 2; TL-07]. Phần tóm tắt của bài báo cũng nói việc dùng học sâu cho phát hiện mức chi tiết vẫn còn nhiều thách thức [TL, trang 1; TL-30]. Mục tiêu bài báo đặt ra là chỉ ra các câu lệnh nghi ngờ có lỗ hổng [TL, trang 4; TL-35].
+
+**Vì sao cần mức câu lệnh [ĐX].** Bản in không nêu lý do này một cách trực tiếp. Nhóm lập luận như sau:
+
+- Kết quả cấp hợp đồng chỉ cho biết hợp đồng có vấn đề. Người kiểm tra vẫn phải đọc từng hàm để tìm chỗ sai.
+- Với reentrancy, chỗ cần sửa là một câu lệnh cụ thể, tức lời gọi ra ngoài đứng trước phép ghi trạng thái (mục 1.2). Biết đúng câu lệnh thì biết cần khóa hàm nào hoặc đổi thứ tự những câu lệnh nào.
+- Kết quả mức câu lệnh kiểm chứng được: người đọc nhìn vào câu lệnh bị chỉ ra và xác nhận đúng hay sai. Ở cấp hợp đồng, một dự đoán "có lỗ hổng" có thể đúng nhưng vì lý do khác.
+
+## 1.4. Hai thách thức bài báo nêu ra
+
+Bài báo nêu hai thách thức khi dùng học sâu để phát hiện lỗ hổng mức chi tiết [TL, trang 3; TL-08].
+
+**Thách thức 1: thiếu dữ liệu có đủ nhãn mức câu lệnh.** Muốn huấn luyện mô hình mức câu lệnh thì cần nhiều hợp đồng có nhãn ở từng câu lệnh. Bài báo cho rằng cả ba cách làm dữ liệu hiện có đều có hạn chế [TL, trang 3; TL-09, TL-31]:
+
+| Cách làm dữ liệu | Hạn chế theo bài báo |
+| --- | --- |
+| Gán nhãn tay | Tốn nhiều công, cần người có chuyên môn đọc từng hợp đồng |
+| Gán nhãn bằng công cụ phát hiện | Không sinh được nhãn mức câu lệnh, do giới hạn của các công cụ hiện có |
+| Chèn lỗ hổng theo khuôn mẫu | Không phủ hết các dạng của một loại lỗ hổng; mã chèn vào tách khỏi ngữ cảnh của mã thật nên có thể không phản ánh đúng hợp đồng thực tế |
+
+Theo bài báo, cả ba cách đều không cân bằng được công gán nhãn và chất lượng nhãn mức câu lệnh [TL, trang 3; TL-31].
+
+**Thách thức 2: bỏ qua sự khác loại giữa đặc trưng cú pháp và đặc trưng ngữ nghĩa.**
+
+- Đặc trưng cú pháp của một câu lệnh có dạng cây, nằm trong AST (cây cú pháp trừu tượng của mã).
+- Đặc trưng ngữ nghĩa nằm ở quan hệ giữa các câu lệnh, có dạng đồ thị, ví dụ CFG (đồ thị luồng điều khiển) [TL, trang 3; TL-11].
+
+Các công trình trước dùng CPG (code property graph) với GNN (mạng nơ-ron đồ thị) [TL, trang 3; TL-24]. CPG gộp AST vào PDG (đồ thị phụ thuộc chương trình): cây AST con của mỗi câu lệnh được đổi thành đồ thị rồi gắn vào nút tương ứng của PDG [TL, trang 3; TL-32]. Sau đó GNN truyền thông tin giữa các nút theo cạnh. Cây có thứ bậc, đi từ lá lên gốc. Bài báo cho rằng gom thông tin theo láng giềng như vậy sẽ phá cấu trúc cây vốn có của đặc trưng cú pháp [TL, trang 3; TL-32].
+
+## 1.5. Hướng giải của bài báo
+
+Phần này chỉ tóm lược. Cách nhóm hiện thực từng thành phần nằm ở các phần sau.
+
+**Với thách thức 1: xây dữ liệu dựa trên SBP.** Các SBP được cộng đồng lập trình viên hợp đồng thông minh chấp nhận rộng rãi. Nhận định gốc của bài báo là: câu lệnh được SBP bảo vệ phản ánh hiểu biết của lập trình viên về những câu lệnh có thể bị tấn công [TL, trang 3; TL-33]. Từ đó bài báo xây dữ liệu như sau:
+
+- định vị và gỡ SBP khỏi mã để khôi phục dạng mã gốc dễ bị tấn công, rồi gán nhãn [TL, trang 2; TL-03];
+- câu lệnh được SBP bảo vệ nhận nhãn vulnerable; đoạn mã không có SBP nào nhận nhãn neutral [TL, trang 3; TL-10].
+
+Phần 2 trình bày cách nhóm hiện thực ý tưởng này.
+
+**Với thách thức 2: đồ thị mã và mô hình SS-GNN.**
+
+- **Đồ thị mã:** nút là cây AST con của từng câu lệnh, cạnh theo CFG [TL, trang 1, 2; TL-01, TL-04]. Bài báo tránh gộp thẳng AST vào đồ thị mã. Thay vào đó, nội dung mỗi nút được thay bằng cây AST con của câu lệnh tương ứng, để giữ nguyên cấu trúc cây của đặc trưng cú pháp [TL, trang 3; TL-34].
+- **SS-GNN** (syntax-sensitive GNN): thêm một ô child-sum Tree-LSTM (Tai và cộng sự, 2015) vào GNN [TL, trang 2, 3; TL-05]. Ô này học đặc trưng cú pháp từ cây **trước khi** các nút kề nhau truyền thông tin cho nhau [TL, trang 3; TL-06].
+
+Phần 3 trình bày đồ thị mã; phần 4 trình bày mô hình.
+
+Bản in không có hình, bảng hay công thức. Mọi chi tiết cài đặt đều do nhóm tự thiết kế [ĐX] và ghi trong ba đặc tả:
+
+- P-02 `implement/docs/specs/sbp-label-spec.md`: SBP nào được nhận, cách gỡ, câu lệnh nào nhận nhãn;
+- P-03 `implement/docs/specs/code-graph-spec.md`: nút, cạnh, token của đồ thị;
+- P-04 `implement/docs/specs/model-eval-protocol.md`: kiến trúc, huấn luyện, cách đo.
+
+## 1.6. Phát biểu bài toán
+
+Bài báo mô hình hóa phát hiện lỗ hổng mức chi tiết thành **bài toán phân loại nút** trên đồ thị mã [TL, trang 4; TL-12]. Đồ thị được dựng cho từng hàm, mô hình dự đoán cho từng nút, và cách làm gồm pha huấn luyện và pha phát hiện [TL, trang 5; TL-18]. Phát biểu cụ thể dưới đây là của nhóm [ĐX], theo ba đặc tả P-02, P-03, P-04.
+
+**Đầu vào [ĐX, P-03].** Mỗi hàm Solidity có thân được biểu diễn thành một đồ thị G = (V, E):
+
+- V gồm một nút cho mỗi câu lệnh, cộng hai nút ảo ENTRY và EXIT. Với câu lệnh điều khiển (`if`, `while`, `for`, `do-while`, `try`), nút chỉ giữ phần đầu, ví dụ điều kiện; thân của nó là các nút riêng.
+- Mỗi nút câu lệnh mang cây AST con của câu lệnh đó. Tên do người viết mã đặt được thay bằng token vai trò như `STATE_VAR` (biến trạng thái), `LOCAL_VAR` (biến cục bộ), `PARAM` (tham số).
+- E là các cạnh luồng điều khiển giữa các câu lệnh, gồm 8 loại.
+
+**Nhãn [ĐX, P-02].** Mỗi nút câu lệnh v có nhãn y(v) ∈ {0, 1}. Nút ảo mang nhãn −1 và bị bỏ qua khi huấn luyện và khi đánh giá. Luật gán nhãn L1:
+
+- trong một hàm vừa được gỡ khóa chống gọi lại, mỗi câu lệnh chứa lời gọi ra ngoài nhận nhãn 1;
+- mọi câu lệnh khác của hàm đó, và mọi câu lệnh của hàm vốn không có khóa, nhận nhãn 0.
+
+**Đầu ra [ĐX, P-04].** Với mỗi nút câu lệnh v, mô hình cho:
+
+- điểm p(v) ∈ [0, 1], là xác suất v có nhãn 1;
+- nhãn dự đoán ŷ(v) = 1 nếu p(v) ≥ τ, ngược lại 0.
+
+Ngưỡng τ được chọn trên tập validation, không chọn trên tập test.
+
+**Ví dụ có nhãn 1.** Fixture F02 (`implement/tests/fixtures/sbp/f02_r1a_bool_custom_name.sol`) có hàm `claim` được khóa bằng modifier `noReentrancy` (loại R1a):
+
+```solidity
+modifier noReentrancy() {
+    require(!locked, "no reentrancy");
+    locked = true;
+    _;
+    locked = false;
+}
+
+function claim() public noReentrancy {
+    uint256 amount = owed[msg.sender];
+    rewardToken.transfer(msg.sender, amount);
+    owed[msg.sender] = 0;
+}
+```
+
+Gỡ `noReentrancy` khỏi `claim` cho ra mẫu cần học. Bảng dưới là đồ thị của mẫu này, do bộ dựng đồ thị của nhóm sinh ra; kết quả giống nhau trên solc 0.4.26 và 0.8.34. Nhãn lấy từ tệp kết quả mong đợi `implement/tests/fixtures/sbp/expected_labels.json`.
+
+| Nút | Câu lệnh | Token của cây AST con | Nhãn y |
+| --- | --- | --- | --- |
+| 0 | ENTRY | — | −1 (bỏ qua) |
+| 1 | `uint256 amount = owed[msg.sender];` | `uint`, `STATE_VAR`, `sender`, `msg` | 0 |
+| 2 | `rewardToken.transfer(msg.sender, amount);` | `functionCall`, `transfer`, `STATE_VAR`, `sender`, `msg`, `LOCAL_VAR` | **1** |
+| 3 | `owed[msg.sender] = 0;` | `=`, `STATE_VAR`, `sender`, `msg`, `0` | 0 |
+| 4 | EXIT | — | −1 (bỏ qua) |
+
+Cạnh của đồ thị nối tuần tự 0 → 1 → 2 → 3 → 4. Một mô hình tốt phải cho p(2) cao, còn p(1) và p(3) thấp. Câu lệnh 3 ghi trạng thái sau lời gọi, nhưng vẫn nhận nhãn 0, vì L1 chỉ đặt nhãn ở câu lệnh chứa lời gọi ra ngoài.
+
+**Nhãn nói gì và không nói gì [ĐX, P-02 mục 6, 11].**
+
+- Nhãn 1 chỉ nói rằng lập trình viên đã thấy câu lệnh này cần khóa. Nó không có nghĩa câu lệnh chắc chắn khai thác được.
+- Nhãn 0 không có nghĩa câu lệnh đã được chứng minh an toàn. Ví dụ, hàm `withdraw` của `ClassicBank` ở mục 1.2 không có khóa. Nếu nằm trong dữ liệu, mọi câu lệnh của nó sẽ mang nhãn 0, dù hàm này có lỗ hổng thật.
+
+Như vậy, mô hình học cách đoán chỗ mà một lập trình viên cẩn thận sẽ đặt khóa. Phần 2 phân tích độ nhiễu của nhãn trên dữ liệu thật.
+
+**Cách đo [ĐX, P-04 mục 7].** Kết quả được đo ở ba mức:
+
+| Mức | Đơn vị | Ý nghĩa |
+| --- | --- | --- |
+| Câu lệnh | Mọi nút câu lệnh | Mô hình chỉ đúng câu lệnh đến đâu |
+| Tập ứng viên | Nút câu lệnh có lời gọi ra ngoài | Phần khó: phân biệt lời gọi cần khóa với lời gọi không cần |
+| Hợp đồng | Một hợp đồng trong một biến thể của tệp; nhãn 1 nếu có ít nhất một câu lệnh nhãn 1, điểm là điểm cao nhất của các câu lệnh | Cùng đơn vị với các phương pháp chỉ làm cấp hợp đồng |
+
+Chỉ số chính là Precision, Recall, F1, và PR-AUC với phương pháp có điểm liên tục. Nhóm không dùng accuracy đứng một mình, vì số câu lệnh nhãn 1 ít hơn nhiều so với nhãn 0. Dữ liệu, luật nhãn và đơn vị đánh giá của nhóm khác bài báo, nên kết quả không so trực tiếp được với số của bài báo. Phần 4 giải thích chi tiết.
+
+## 1.7. Phạm vi của nhóm và nhánh rubric
+
+**Quyết định [ĐX].** Tiêu chí 3 và 4 của yêu cầu đồ án (`docs/Project.md`) có hai nhánh, tùy bài báo có mã nguồn chia sẻ công khai hay không. Nhóm theo nhánh **"bài báo không có mã nguồn chia sẻ công khai"**. Nhóm tự hiện thực ba thành phần chính: xây dữ liệu bằng SBP, đồ thị mã AST + CFG và mô hình SS-GNN, trong phạm vi lỗ hổng reentrancy.
+
+**Căn cứ** (sổ căn cứ, mục 8):
+
+| # | Căn cứ | Mã |
+| --- | --- | --- |
+| 1 | Không tìm thấy mã SS-GNN ở đâu: không có trong repo BSP_SC của tác giả; repo `SC_BSP_VDR` rỗng; tìm trên GitHub theo "SS-GNN", "syntax sensitive", "tree-lstm solidity" không thấy repo liên quan | NTC-06, NTC-09; kế hoạch mục A.6 |
+| 2 | BSP_SC chỉ là một phần pipeline: có Tree-LSTM nhưng không có GNN trên CFG; thiếu module `sol_analyzer.*` nên không chạy được nguyên trạng | NTC-06, NTC-14 |
+| 3 | BSP_SC không ghi là mã của bài báo: mô tả repo là "work3", không có README mô tả bài báo, không có giấy phép, cập nhật lần cuối 23/09/2022 | NTC-06 |
+| 4 | Toàn văn không có bản truy cập mở, nên không đọc được mục Data availability | NTC-01, CXM-11 |
+| 5 | Thứ được công khai và có liên hệ với bài báo là bộ dữ liệu `sbp_dataset`, không phải mã mô hình | NTC-02, NTC-12 |
+
+**Bằng chứng ngược.** Một bài tổng hợp (Ressi và cộng sự) đánh dấu bài báo là "có mã" [NTC-10], nhưng không chỉ ra repo nào. Danh mục defect-datasets ghi "available" [NTC-12], nhưng mục đó trỏ tới `sbp_dataset`, tức dữ liệu. Hai nguồn này không đủ để đổi quyết định.
+
+**Phần tận dụng của tác giả [NTC].** Nhóm dùng bộ dữ liệu công khai `sbp_dataset` làm nguồn hợp đồng, và đọc mã BSP_SC để tham khảo. Nhóm không phát hành lại dữ liệu này vì repo không có giấy phép. Phần SBP, đồ thị và mô hình do nhóm tự hiện thực theo đặc tả P-02, P-03, P-04.
+
+**Khi nào xem lại.** Nếu tìm thấy mã SS-GNN chạy được, hoặc có toàn văn cho thấy mục Data availability trỏ tới mã, nhóm xem lại quyết định này theo mục A.7 của kế hoạch.
+
+## 1.8. Bố cục các phần sau
+
+| Phần | Nội dung | Tệp |
+| --- | --- | --- |
+| 2 | Xây dữ liệu dựa trên SBP, kết quả dữ liệu, kiểm định nhãn và hạn chế của dữ liệu | `implement/report/02-du-lieu-sbp.md` |
+| 3 | Biểu diễn mã thành đồ thị, demo, baseline Slither và phân tích lỗi | `implement/report/03-bieu-dien-ma-demo.md` |
+| 4 | Mô hình SS-GNN, thực nghiệm và kết quả | `implement/report/04-mo-hinh-thuc-nghiem.md` |
+
+# 2. Xây dữ liệu dựa trên SBP
+
+> **R-01.** Phần này trình bày cách nhóm xây dữ liệu mức câu lệnh từ SBP, bộ dữ liệu `data-v1` thu được, kết quả kiểm tra nhãn và các hạn chế của dữ liệu.
+>
+> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Mã như `TL-03` tra ở sổ căn cứ `implement/docs/evidence-log.md`.
+>
+> **Nguồn số liệu.** Số về dữ liệu lấy từ `implement/docs/reports/data-stats.md` (D-08). Số về kiểm tra nhãn lấy từ `implement/docs/reports/label-audit.md` (D-07, D-09). Hai báo cáo này đều do script sinh ra trên `data-v1` và sinh lại được. Phần đối chiếu với dữ liệu của tác giả (mục 2.7) lấy số từ `implement/docs/reports/author-dataset.md` (D-10). Phần baseline luật (mục 2.6) lấy số từ báo cáo E-02, chỉ trên tập validation. Bảng nguồn ở mục 2.10 ghi rõ số nào lấy từ tệp nào.
+
+## 2.1. Ý tưởng của bài báo
+
+Phần 1 (mục 1.4) đã nêu thách thức thứ nhất: thiếu dữ liệu có đủ nhãn mức câu lệnh. Gán nhãn tay thì tốn công; công cụ phát hiện thì không cho nhãn mức câu lệnh; chèn lỗ hổng theo khuôn mẫu thì tách khỏi ngữ cảnh mã thật [TL, trang 3; TL-09, TL-31].
+
+Bài báo giải bằng SBP (security best practice, cách làm an toàn được khuyến nghị):
+
+- SBP được cộng đồng lập trình viên hợp đồng thông minh chấp nhận rộng rãi. Câu lệnh được SBP bảo vệ phản ánh hiểu biết của lập trình viên về những câu lệnh có thể bị tấn công [TL, trang 3; TL-33].
+- Vì vậy, định vị và gỡ SBP khỏi mã để khôi phục dạng mã gốc dễ bị tấn công, rồi gán nhãn [TL, trang 2; TL-03].
+- Câu lệnh được SBP bảo vệ nhận nhãn vulnerable. Đoạn mã không áp dụng SBP nào nhận nhãn neutral [TL, trang 3; TL-10].
+
+Nói gọn: nhãn không do người đọc từng câu lệnh gán, mà lấy từ chỗ lập trình viên đã đặt cơ chế bảo vệ.
+
+**Điều bản in không cho biết.** Bản in chỉ có trang tóm tắt. Nó không nêu danh sách SBP, quy tắc nhận diện và gỡ, hay câu lệnh nào nhận nhãn. Mọi quy tắc trong phần này do nhóm tự thiết kế [ĐX], ghi trong đặc tả P-02 (`implement/docs/specs/sbp-label-spec.md`). Khi thiết kế, nhóm có tham khảo mẫu `example/` của bộ dữ liệu công khai `sbp_dataset` và mã BSP_SC của tác giả [NTC-04, NTC-05, NTC-13].
+
+## 2.2. Phạm vi và SBP được nhận
+
+**Phạm vi [ĐX].** Nhóm chỉ làm lỗ hổng reentrancy, với một loại SBP là **khóa chống gọi lại** (mutex). Khóa này có hai dạng:
+
+| Loại | Khóa nằm ở đâu | Ví dụ |
+| --- | --- | --- |
+| **R1a** | Trong một modifier (đoạn mã bọc quanh thân hàm) | `function claimRefund() nonReentrant external { … }` |
+| **R1b** | Viết thẳng trong thân hàm | `require(!locked); locked = true; … locked = false;` |
+
+Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10; CXM-13]. Phạm vi của nhóm vì vậy là phạm vi rút gọn.
+
+**Nhận khóa theo hành vi, không theo tên [ĐX, P-02 mục 3].** Một modifier được coi là khóa khi thân của nó có mẫu khóa thật, không phụ thuộc tên:
+
+- **dạng cờ:** kiểm tra cờ, đặt cờ, chạy thân hàm (`_`), rồi mở cờ;
+- **dạng bộ đếm** (kiểu OpenZeppelin 2.x): tăng bộ đếm, lưu giá trị, chạy thân hàm, rồi kiểm tra bộ đếm chưa đổi.
+
+Phép kiểm tra phải chặn thật khi khóa đang đóng. Vì vậy một modifier tên `nonReentrant` nhưng không có mẫu khóa bị từ chối, còn `noReentrancy` hay `lock` có mẫu khóa vẫn được nhận. Khóa viết bằng inline assembly và khóa dùng transient storage nằm ngoài phạm vi.
+
+## 2.3. Pipeline xây dữ liệu
+
+```mermaid
+flowchart TD
+    A["D-01 · Thu thập<br/>sbp_dataset của tác giả + SmartBugs-wild<br/>(ghim sha256)"]
+    B["D-02 · Biên dịch<br/>chọn solc theo pragma, lưu AST"]
+    C["D-03 · Nhận diện SBP chống reentrancy<br/>R1a: modifier khóa · R1b: khóa viết trong thân hàm"]
+    D["D-04 · Gỡ SBP<br/>biến thể strip-R1a / strip-R1b của tệp"]
+    E["D-05 · Gán nhãn câu lệnh (luật L1)<br/>hàm vừa gỡ khóa: câu lệnh có lời gọi ra ngoài → nhãn 1<br/>hàm không khóa: mọi câu lệnh → nhãn 0 (neutral)"]
+    F["G-04 · Đồ thị graph-v1<br/>nút câu lệnh mang cây AST, cạnh CFG"]
+    G["D-06 · Lọc trùng và chia theo nhóm<br/>1.101.072 mẫu → 130.520 mẫu"]
+    H[("data-v1<br/>train 104.283 · val 13.100 · test 13.137 hàm")]
+    A --> B --> C --> D --> E --> F --> G --> H
+    C -. "hàm không có SBP" .-> E
+```
+
+*Hình 2.1. Pipeline xây dữ liệu của nhóm. Hình do nhóm vẽ, dựng theo mô tả ở trang 2–3 của bài báo [TL-03, TL-10] và đặc tả P-02; các bước cụ thể là của nhóm [ĐX]. Nguồn: `implement/report/diagrams/pipeline-du-lieu.mmd`.*
+
+| Bước | Làm gì | Đầu ra |
+| --- | --- | --- |
+| D-01 Thu thập | Lấy mã nguồn từ hai nguồn: bộ `sbp_dataset` của tác giả và SmartBugs-wild. Ghim sha256 của tệp tải về | `data/raw/` |
+| D-02 Biên dịch | Chọn phiên bản solc (0.4.24 tới 0.8) theo `pragma` của tệp, biên dịch, lưu AST | AST của từng tệp |
+| D-03 Nhận diện SBP | Tìm khóa R1a, R1b theo mục 2.2; ghi cả lý do từ chối | danh sách hàm có khóa |
+| D-04 Gỡ SBP | Xóa đúng đoạn byte của khóa: lời gọi modifier (R1a) hoặc 3 câu lệnh khóa (R1b). Biên dịch lại, rồi so AST trước và sau: chỉ được khác ở phần vừa gỡ | tệp biến thể `strip-R1a`, `strip-R1b` |
+| D-05 Gán nhãn | Áp luật L1 (mục 2.5) cho hàm vừa gỡ khóa và cho hàm vốn không có khóa | mẫu `sample-v1` |
+| G-04 Dựng đồ thị | Mỗi hàm thành một đồ thị: nút là câu lệnh mang cây AST con, cạnh theo CFG (phần 3) | đồ thị `graph-v1` |
+| D-06 Lọc trùng, chia tập | Bỏ hợp đồng trùng và hàm trùng; gom hợp đồng gần trùng thành nhóm; chia train/val/test 80/10/10 theo nhóm, seed 0 | `data-v1` và tệp khóa sha256 |
+
+**Hai quyết định đáng chú ý [ĐX, P-02 mục 5].**
+
+- **Không đưa hàm gốc có khóa vào dữ liệu.** Đồ thị không chứa modifier, nên với R1a, đồ thị của hàm gốc trùng hoàn toàn với đồ thị sau khi gỡ khóa. Nếu giữ cả hai, cùng một đồ thị sẽ mang hai nhãn.
+- **Chia theo nhóm hợp đồng, không theo hàm.** Hợp đồng gần trùng (sao chép, sửa nhẹ) được gom vào cùng một nhóm, và cả nhóm nằm trọn trong một tập. Nhờ vậy test không chứa bản gần như y hệt một hợp đồng của train.
+
+## 2.4. Ví dụ thật: trước và sau khi gỡ khóa
+
+Ví dụ lấy từ dữ liệu thật, không phải fixture: hàm `claimRefund` của hợp đồng `DataWalletCrowdsale`, tệp `0x201dcb47a936db8d0c6358783a7d24b37d5fd1cd.sol` của SmartBugs-wild (solc 0.4.26). Mẫu này thuộc tập **train** của `data-v1`.
+
+Modifier khóa nằm trong hợp đồng cha `ReentrancyGuard` của cùng tệp, dạng cờ:
+
+```solidity
+bool private reentrancy_lock = false;
+
+modifier nonReentrant() {
+    require(!reentrancy_lock);
+    reentrancy_lock = true;
+    _;
+    reentrancy_lock = false;
+}
+```
+
+**Trước khi gỡ** (`data/raw/smartbugs_wild/…cd1cd.sol`, dòng 464–468):
+
+```solidity
+function claimRefund() nonReentrant external {
+    require(isFinalized);
+    require(!goalReached());
+    vault.refund(msg.sender);
+}
+```
+
+**Sau khi gỡ** (tệp biến thể `strip-R1a` trong `data/variants/`, cùng dòng):
+
+```solidity
+function claimRefund() external {
+    require(isFinalized);
+    require(!goalReached());
+    vault.refund(msg.sender);
+}
+```
+
+D-04 chỉ xóa đoạn ` nonReentrant` (`removed_src` 14809:12). Định nghĩa modifier và biến khóa vẫn giữ nguyên, để các hàm khác của tệp vẫn biên dịch được. Tệp biến thể biên dịch lại được, và AST của hàm chỉ khác ở danh sách modifier.
+
+**Đồ thị và nhãn** của mẫu này, đọc từ `data/splits/train.jsonl`:
+
+| Nút | Câu lệnh | Token của cây AST con | `call_kind` | Nhãn y |
+| --- | --- | --- | --- | --- |
+| 0 | ENTRY | — | — | −1 (bỏ qua) |
+| 1 | `require(isFinalized);` | `functionCall`, `IDENT`, `STATE_VAR` | — | 0 |
+| 2 | `require(!goalReached());` | `functionCall`, `IDENT`, `!`, `functionCall`, `FUNC` | — | 0 |
+| 3 | `vault.refund(msg.sender);` | `functionCall`, `FUNC`, `STATE_VAR`, `sender`, `IDENT` | `external-call` | **1** |
+| 4 | EXIT | — | — | −1 (bỏ qua) |
+
+Lập trình viên đã khóa hàm này, nên câu lệnh duy nhất gọi ra ngoài (nút 3) nhận nhãn 1. Hai câu lệnh `require` nhận nhãn 0.
+
+**Nhãn 1 ở đây có phải lỗ hổng không? [ĐX, nhóm đọc mã].** `vault` là một `RefundVault` do chính crowdsale tạo ra. Hàm `refund` của nó đặt `deposited[investor] = 0` **trước** khi chuyển tiền bằng `investor.transfer(…)`, lệnh chỉ chuyển 2300 gas. Như vậy, kể cả khi không có `nonReentrant`, gọi lại cũng không rút được tiền hai lần. Khóa ở đây là khóa phòng xa. Đây đúng là dạng nhãn 1 phổ biến nhất trong đợt kiểm tra nhãn (mục 2.6).
+
+## 2.5. Luật nhãn L1 và nhãn neutral
+
+**Luật L1 [ĐX, P-02 mục 6].** Trong một hàm vừa gỡ khóa, mỗi câu lệnh chứa ít nhất một lời gọi ra ngoài nhận nhãn 1. Mọi câu lệnh khác của hàm đó, và mọi câu lệnh của hàm vốn không có khóa, nhận nhãn 0.
+
+"Lời gọi ra ngoài" được nhận bằng thông tin kiểu trong AST, không dựa vào tên biến. Mỗi lời gọi được xếp vào một loại `call_kind`:
+
+- `external-call`: gọi hàm của hợp đồng khác, như `token.transfer(to, x)`;
+- `low-level-call`, `low-level-call-value`: gọi `call`, không kèm hoặc kèm Ether;
+- `delegatecall`;
+- `send`, `transfer`: hai cách gửi Ether của `address`;
+- `wrapper`: gọi các hàm bọc quen thuộc như `safeTransfer`, `sendValue`.
+
+Lời gọi tới hàm `view`/`pure`, `this.f()` và hàm nội bộ không được tính.
+
+**Hai nguồn của nhãn neutral [ĐX, P-02 mục 7].**
+
+- `unguarded_in_sbp_contract`: hàm không có khóa, nằm trong hợp đồng có khóa ở hàm khác. Lập trình viên biết về reentrancy nhưng không khóa hàm này.
+- `contract_without_sbp`: hàm của hợp đồng không có khóa nào.
+
+**Ca bị loại [ĐX, P-02 mục 8]** (không vào dữ liệu):
+
+- hàm đã gỡ khóa nhưng không còn lời gọi ra ngoài nào trong thân (`no_external_call`);
+- hàm nội bộ được gọi từ một hàm có khóa (`reachable_from_guarded`), vì lời gọi trong nó thực ra đã được khóa;
+- hàm có hai loại khóa, hàm có lời gọi viết bằng assembly, biến thể không biên dịch lại được.
+
+## 2.6. Kết quả: bộ dữ liệu `data-v1`
+
+**Từ mẫu tới `data-v1`.** Pipeline sinh 1.101.072 mẫu có đồ thị, từ 50.904 hợp đồng (mỗi mẫu là một hàm trong một biến thể của tệp). D-06 loại 69.583 mẫu của hợp đồng trùng tuyệt đối và 900.969 mẫu là hàm trùng. Còn lại **130.520 hàm** của **21.479 hợp đồng**. Các hợp đồng này được gom thành 16.684 nhóm (4.795 cặp gần trùng), rồi chia theo nhóm. Số lượng giảm mạnh vì mã hợp đồng thông minh được sao chép rất nhiều: cùng một hàm thư viện xuất hiện ở hàng nghìn hợp đồng.
+
+**Quy mô theo tập** (cả bảng sinh từ tệp đồ thị và khớp manifest của D-06):
+
+| Tập | Hợp đồng | Hàm | Câu lệnh | Nhãn 1 | Tỷ lệ nhãn 1 | Câu lệnh có lời gọi ra ngoài |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| train | 17.157 | 104.283 | 774.083 | 5.775 | 0,75% | 52.435 |
+| val | 2.147 | 13.100 | 97.495 | 716 | 0,73% | 6.752 |
+| test | 2.175 | 13.137 | 96.032 | 717 | 0,75% | 6.588 |
+| **Tổng** | 21.479 | 130.520 | 967.610 | 7.208 | 0,74% | 65.775 |
+
+Những điểm cần nhớ:
+
+- **Lớp rất lệch:** cứ khoảng 134 câu lệnh mới có một câu lệnh nhãn 1. Vì vậy chỉ số chính là F1 của lớp dương, không dùng accuracy.
+- **Hai nguồn:** 34.341 hàm từ `sbp_dataset`, 96.179 hàm từ SmartBugs-wild.
+- **Gần như chỉ có R1a:** 3.578 hàm có nhãn 1 được gỡ khóa dạng modifier, chỉ 27 hàm dạng R1b.
+- **Phiên bản solc:** solc 0.4 chiếm 87.510/130.520 hàm (67%), solc 0.8 chiếm 19.382.
+- **Độ dài:** trung bình 7,42 câu lệnh mỗi hàm ở train (trung vị 5, p99 37) và 7,17 nút AST mỗi câu lệnh.
+
+**Câu lệnh có lời gọi ra ngoài.** Mọi câu lệnh nhãn 1 đều có lời gọi ra ngoài (7.208/7.208). Đây là hệ quả trực tiếp của L1. Nhưng phần lớn câu lệnh có lời gọi lại mang nhãn 0:
+
+| `call_kind` | Nhãn 1 | Nhãn 0 | Tỷ lệ nhãn 1 |
+| --- | ---: | ---: | ---: |
+| `external-call` | 3.708 | 35.136 | 9,55% |
+| `wrapper` | 2.608 | 4.683 | 35,77% |
+| `transfer` | 475 | 13.884 | 3,31% |
+| `low-level-call-value` | 353 | 1.365 | 20,55% |
+| `send` | 25 | 2.843 | 0,87% |
+| `low-level-call` | 21 | 489 | 4,12% |
+| `delegatecall` | 18 | 167 | 9,73% |
+| **Tổng** | 7.208 | 58.567 | 10,96% |
+
+Trong số câu lệnh có lời gọi ra ngoài, chỉ 10,96% mang nhãn 1. Mô hình phải phân biệt 7.208 câu lệnh này với 58.567 câu lệnh nhãn 0 có cùng dạng lời gọi.
+
+Baseline luật của E-02 cho thấy rõ điều này **trên tập validation**. Luật B0a đánh dấu mọi câu lệnh có lời gọi ra ngoài. Nó đạt recall 1,000 nhưng precision chỉ 0,106 (F1 0,192). Luật B0b chỉ đánh dấu lời gọi có đường CFG tới một câu lệnh ghi trạng thái; nó đạt F1 0,229 (`plan/bao-cao-viec/E-02.md`, mục 3). Như vậy, biết câu lệnh có lời gọi ra ngoài thì chưa đủ; mô hình cần học thêm từ ngữ cảnh.
+
+**So với bài báo, chỉ ở mức mô tả.** Bài báo ghi 21.183 "lines of vulnerable statements" và 103.585 "lines of neutral statements" [TL, trang 4; TL-13]. `data-v1` có 7.208 câu lệnh nhãn 1 và 960.402 câu lệnh nhãn 0, sau khi lọc trùng. Hai bộ số không so trực tiếp được:
+
+- chưa rõ bài báo đếm câu lệnh nhiều dòng thế nào [CXM-10];
+- không biết bài báo lọc trùng thế nào [CXM-04];
+- bài báo xét nhiều loại SBP, nhóm chỉ xét khóa chống reentrancy;
+- tập hợp đồng và luật nhãn khác nhau (mục 2.7).
+
+## 2.7. Kiểm tra nhãn bằng tay
+
+**Cách làm (D-07, D-09; giao thức `implement/docs/specs/audit-protocol.md`).**
+
+- Lấy ngẫu nhiên 150 câu lệnh từ test của `data-v1` (seed 20261207), chia hai tầng:
+  - 75 câu lệnh nhãn 1, lấy trong 717 câu;
+  - 75 câu lệnh nhãn 0 có lời gọi ra ngoài, lấy trong 5.871 câu.
+- Hai lượt chấm độc lập. Lượt 1 được khóa bằng sha256 trước khi đọc lượt 2. Một người thứ ba phân xử 7 bất đồng.
+- Mỗi câu lệnh nhận một mã kết quả: `dung` (nhãn đúng), `khong_khai_thac` (có lời gọi nhưng không khai thác được), `khong_lien_quan` (lời gọi không liên quan tới reentrancy), `nghi_lo_hong` (nhãn 0 nhưng nghi có lỗ hổng), `loi_anh_xa`.
+
+**Người chấm là tác tử AI, không phải người** (Claude Opus 5.5, ba phiên riêng cho lượt 1, lượt 2 và phân xử). Các con số dưới đây vì vậy là mức đồng thuận giữa hai lượt chấm của mô hình ngôn ngữ theo cùng một giao thức. Chúng không thay được kiểm tra của chuyên gia.
+
+| Tầng | n | Nhãn đúng | Tỷ lệ đúng (Wilson 95%) | Phân bố kết quả cuối |
+| --- | ---: | ---: | --- | --- |
+| Nhãn 1 | 75 | 2 | 2,7% (0,7% – 9,2%) | `dung` 2, `khong_khai_thac` 56, `khong_lien_quan` 17 |
+| Nhãn 0 có lời gọi | 75 | 73 | 97,3% (90,8% – 99,3%) | `dung` 73, `nghi_lo_hong` 2 |
+
+- Gia trọng theo cỡ tầng, tỷ lệ nhãn đúng chung là **87,0%** (bootstrap phân tầng 95%: 83,5% – 89,6%).
+- Hai lượt trùng nhau ở 95,3% số mục, **Cohen's κ = 0,922** (bootstrap 95%: 0,859 – 0,968).
+
+**Đọc kết quả.** Nhãn 0 gần như luôn đúng. Nhãn 1 thì hầu hết là **khóa phòng xa**: lập trình viên khóa hàm có lời gọi ra ngoài, nhưng hàm vốn đã an toàn, như ví dụ `claimRefund` ở mục 2.4. Kết quả này không mâu thuẫn với ý tưởng của bài báo. Bài báo nói câu lệnh được SBP bảo vệ phản ánh hiểu biết của lập trình viên về câu lệnh **có thể** bị tấn công [TL-33]; điều đó không có nghĩa là câu lệnh chắc chắn khai thác được.
+
+Nhãn đã kiểm tra của 150 câu lệnh được lưu ở `implement/results/audit/label-audit.csv`. E-04 dùng chúng để tính thêm chỉ số trên nhãn đã kiểm tra. Kết quả kiểm tra không được dùng để chọn siêu tham số hay ngưỡng.
+
+## 2.8. Đối chiếu với dữ liệu của tác giả
+
+D-10 đọc tệp nén `sbp_dataset` của tác giả và đối chiếu với cách làm của nhóm (`author-dataset.md`). Dữ liệu này không có giấy phép, nên nhóm chỉ ghi số liệu tổng hợp, không chép mã [NTC-02].
+
+- **Tệp nén có cả nhãn.** 4.328/6.000 thư mục có nhãn SBP của tác giả: 76.769 hàm có ít nhất một SBP, trong đó 12.013 hàm có nhãn `nonReentrant` [NTC-17].
+- **Nhóm nhận lại phần lớn khóa của tác giả.** Trong 12.013 hàm đó, nhóm cũng nhận SBP ở 96,4%. 58,9% có mẫu đã gỡ khóa trong dữ liệu của nhóm. 37,5% bị loại vì thân hàm không có lời gọi ra ngoài, nên L1 không có câu lệnh nào để gán nhãn 1.
+- **Tác giả nhận khóa theo tên, nhóm nhận theo hành vi.** Mọi nhãn của tác giả đều là modifier tên đúng `nonReentrant`. Ngược lại, nhóm nhận thêm 134 hàm có modifier khóa mang tên khác (`lock`, `messageInProgressLocker`, …). Nhóm từ chối 355 hàm tác giả gán `nonReentrant`, trong đó 210 hàm khóa bằng assembly.
+- **Nhãn đặt ở chỗ khác.** Tác giả đặt nhãn `nonReentrant` ở nút modifier (`v_modifier`) của đồ thị [NTC-04]. Nhóm đặt nhãn ở câu lệnh có lời gọi ra ngoài. Tuy vậy, khi tác giả gán nhãn "low-level call" hay "transaction order dependency" cho một câu lệnh lời gọi, 99,4% câu lệnh đó cũng là câu lệnh nhãn 1 của nhóm.
+
+Vì đơn vị nhãn khác nhau, chỉ số của nhóm không so trực tiếp được với số của bài báo. Phần 4 giải thích thêm.
+
+## 2.9. Hạn chế của dữ liệu
+
+Mỗi hạn chế dưới đây có số liệu minh chứng.
+
+1. **Nhãn 1 không có nghĩa là khai thác được.** Chỉ 2/75 câu lệnh nhãn 1 được kiểm tra là reentrancy gây hại được (2,7%; Wilson 95% 0,7% – 9,2%). 56 câu có lời gọi ra ngoài nhưng không khai thác được, 17 câu là lời gọi không liên quan (mục 2.7). Nhãn 1 đo chỗ lập trình viên đặt khóa, không đo chỗ có lỗ hổng.
+2. **Nhãn 0 không có nghĩa là an toàn.**
+   - Trong 75 câu lệnh nhãn 0 có lời gọi được kiểm tra, 2 câu nghi có lỗ hổng.
+   - Nhóm chạy Slither (bộ phát hiện `reentrancy-eth`, `reentrancy-no-eth`) trên 500 hàm neutral có lời gọi, lấy ngẫu nhiên từ train. Slither chạy được 499 hàm và cảnh báo reentrancy ở **91 hàm (18,2%; Wilson 95% 15,1% – 21,9%)**. Trên 199 hàm có nhãn 1 lấy cùng cách, Slither cảnh báo 58 hàm (29,1%).
+   - Cảnh báo của Slither không phải là xác nhận lỗ hổng. Nhưng con số này cho thấy nhóm neutral có lẫn nhiều hàm mang dạng reentrancy.
+3. **Bộ nhận diện có thể bỏ sót khóa.**
+   - Ví dụ mục A042 của đợt kiểm tra nhãn: `PendleRouter.tokenizeYield` có modifier `nonReentrant` tự viết. Khóa này là một bộ đếm tăng rồi giảm, với phần kiểm tra nằm trong `if`/`else` của hàm trợ giúp. Dạng này nằm ngoài hai dạng mà P-02 nhận, nên hàm bị xếp vào neutral dù đã được khóa.
+   - Nhóm cũng từ chối 355/12.013 hàm (3,0%) mà tác giả gán `nonReentrant`, phần lớn là khóa bằng assembly (mục 2.8).
+   - Nhóm chưa ước lượng được có bao nhiêu hàm như vậy trong dữ liệu.
+4. **Mô hình không thấy khóa, chỉ thấy thân hàm.** Đồ thị không chứa modifier (phần 3). Có 58.567 câu lệnh nhãn 0 cùng dạng lời gọi với câu lệnh nhãn 1, tức khoảng 8 câu lệnh nhãn 0 cho mỗi câu lệnh nhãn 1. Mô hình chỉ có ngữ cảnh trong thân hàm để đoán lập trình viên có đặt khóa hay không.
+5. **Cùng một hàm, nhãn khác nhau.** D-06 gặp 123 cụm hàm trùng nhau (13.974 bản), trong đó 851 bản có nhãn 1 và các bản còn lại nhãn 0. Đó là khi cùng một hàm được khóa ở hợp đồng này nhưng không ở hợp đồng khác. D-06 giữ bản có nhiều nhãn 1 nhất.
+6. **Phạm vi hẹp.**
+   - Chỉ reentrancy; gần như chỉ có khóa dạng modifier (R1b chỉ có 27 hàm).
+   - Không phân tích liên thủ tục. Hàm có khóa nhưng không có lời gọi ra ngoài ngay trong thân bị loại, kể cả khi lời gọi nằm trong một hàm nội bộ mà nó gọi. 37,5% hàm `nonReentrant` của tác giả rơi vào trường hợp này (mục 2.8). Nhóm chưa tách được bao nhiêu hàm trong số đó thực ra có lời gọi nằm ở hàm nội bộ.
+7. **Người kiểm tra nhãn là tác tử AI.** κ = 0,922 chỉ là độ đồng thuận giữa hai lượt chấm của mô hình. Nó không thay được kiểm tra của chuyên gia.
+
+**Hệ quả cho phần thực nghiệm.** Chỉ số của mô hình trên dữ liệu này nên đọc là khả năng **tìm lại chỗ lập trình viên đã đặt khóa**, không phải khả năng tìm lỗ hổng đã được xác nhận. Vì vậy, ngoài chỉ số trên nhãn tự động, E-04 tính thêm chỉ số trên 150 câu lệnh đã kiểm tra (phần 4).
+
+## 2.10. Nguồn số liệu
+
+| Số liệu | Tệp nguồn | Sinh bằng |
+| --- | --- | --- |
+| Mục 2.4: mã trước và sau, nhãn của ví dụ | `data/raw/smartbugs_wild/0x201dcb47…cd1cd.sol`, `data/variants/files/a354481caec56a4c/…`, `data/splits/train.jsonl` | D-04, G-04 (dữ liệu cục bộ, không đưa lên Git) |
+| Mục 2.6: số mẫu, quy mô theo tập, `call_kind`, solc, độ dài | `implement/docs/reports/data-stats.md` mục 0–4 | `python -m sbpvd.data.stats report` |
+| Mục 2.6: B0a, B0b trên val | `plan/bao-cao-viec/E-02.md` mục 3 | `python -m sbpvd.eval.heuristic_baseline` |
+| Mục 2.7: kết quả kiểm tra nhãn, κ | `implement/docs/reports/label-audit.md` mục 1–3 | `python -m sbpvd.data.audit report` |
+| Mục 2.8: đối chiếu với tác giả | `implement/docs/reports/author-dataset.md` mục 1–7 | `python -m sbpvd.data.author_dataset report` |
+| Mục 2.9: Slither trên hàm neutral, xung đột nhãn, A042 | `implement/docs/reports/data-stats.md` mục 5–6 | `python -m sbpvd.data.stats report` |
+
+Riêng số hàm theo solc ở mục 2.6 (87.510 hàm solc 0.4; 19.382 hàm solc 0.8) là tổng ba dòng train, val, test trong bảng solc của `data-stats.md` mục 4.
+
+# 3. Biểu diễn mã, demo, baseline Slither và phân tích lỗi
+
+> **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần chạy chính thức `run_full`: kết quả của B1 trên test (mục 3.8) và đầu ra demo với checkpoint final (mục 3.9). Mục 3.10 chờ E-05. Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay.
+>
+> Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh.
+
+## 3.1. Từ hợp đồng tới đồ thị
+
+Mỗi hàm Solidity có thân được biến thành **một đồ thị** [TL, trang 5]. Nút của đồ thị là các câu lệnh, mỗi nút mang cây AST con của câu lệnh đó; quan hệ nền giữa các nút là luồng điều khiển (CFG) [TL, trang 1 và 3]. Cách định nghĩa nút, cạnh và token dưới đây là lựa chọn của nhóm [ĐX]. Bản in của bài báo không mô tả chi tiết các điểm này, nên nhóm ghi chúng vào đặc tả `implement/docs/specs/code-graph-spec.md`.
+
+Chuỗi xử lý gồm năm bước:
+
+1. **Biên dịch** bằng đúng phiên bản solc mà tệp yêu cầu, lấy AST dạng compact của solc.
+2. **Nạp AST và chuẩn hóa phiên bản** (G-01): đưa cú pháp cũ 0.4–0.6 về hình dạng của cú pháp mới (mục 3.4), và ánh xạ vị trí byte của solc sang dòng–cột.
+3. **Tách nút câu lệnh và cây AST con** (G-02): mỗi câu lệnh là một nút. Câu lệnh điều khiển (`if`, `while`, `for`, `do-while`, `try`) chỉ giữ **phần đầu**, ví dụ điều kiện; thân của nó là các nút riêng.
+4. **Dựng CFG cấp câu lệnh** (G-03) với 8 loại cạnh.
+5. **Ghép nhãn** từ dữ liệu SBP (G-04): nhãn đặt ở nút chứa lời gọi ra ngoài.
+
+Corpus của nhóm trải đủ các phiên bản solc từ 0.4 tới 0.8. `sbp_dataset` có khoảng 22.000 tệp 0.6 và 32.000 tệp 0.8; SmartBugs-wild có khoảng 43.000 tệp 0.4 (`implement/docs/reports/corpus-survey.md`). Vì vậy bước chuẩn hóa phiên bản là bắt buộc.
+
+## 3.2. Nút câu lệnh và cây AST con
+
+Cây AST con của mỗi nút được tuần tự hóa theo thứ tự duyệt trước thành ba mảng: `types` (loại nút AST), `values` (token đã chuẩn hóa) và `parent` [ĐX].
+
+Hình 3.1 là cây của câu lệnh `(bool ok, ) = to.call{value: amt}("")` trong fixture g14 (solc 0.8.34). Tên do người viết mã đặt (`to`, `amt`) được thay bằng **token vai trò** (`PARAM`). Tên dựng sẵn (`call`, `value`) được giữ nguyên.
+
+```mermaid
+flowchart TD
+    t0["VariableDeclarationStatement"]
+    t1["VariableDeclaration<br/><b>bool</b>"]
+    t2["FunctionCall<br/><b>functionCall</b>"]
+    t3["FunctionCallOptions<br/><b>value</b>"]
+    t4["MemberAccess<br/><b>call</b>"]
+    t5["Identifier<br/><b>PARAM</b>"]
+    t6["Identifier<br/><b>PARAM</b>"]
+    t7["Literal<br/><b>EMPTY_STR</b>"]
+    t0 --> t1
+    t0 --> t2
+    t2 --> t3
+    t3 --> t4
+    t4 --> t5
+    t3 --> t6
+    t2 --> t7
+```
+
+*Hình 3.1. Cây AST con của nút 4 trong hàm `G14.settle` (`report/diagrams/g14-node4-ast.mmd`).*
+
+Lý do dùng token vai trò [ĐX]: mô hình cần học cấu trúc, không học thuộc tên. Nếu giữ tên, tên biến khóa như `locked` hay `_status` còn sót lại sau khi gỡ SBP sẽ thành dấu hiệu "lộ nhãn". Nhóm kiểm tra tự động điều này: đổi tên mọi định danh do người viết mã đặt rồi biên dịch lại, cây phải giống hệt (64 trường hợp, mục 3.5).
+
+## 3.3. Cạnh CFG
+
+Có 8 loại cạnh [ĐX]: `seq`, `true`/`false`, `loop_back`, `break`, `continue`, `return` và `revert` (hai loại cuối đi tới EXIT). Hình 3.2 là CFG của hàm `G03.loop`:
+
+```solidity
+function loop(uint256 n) public {
+    uint256 i = 0;
+    while (i < n) {
+        i++;
+        if (i == 3) {
+            continue;
+        }
+        if (i > 7) break;
+        count += i;
+    }
+    count = count * 2;
+}
+```
+
+```mermaid
+flowchart TD
+    n0(["ENTRY"])
+    n1["1 · VariableDeclarationStatement<br/>uint256 i = 0"]
+    n2{{"2 · WhileStatement<br/>i #lt; n"}}
+    n3["3 · ExpressionStatement<br/>i++"]
+    n4{{"4 · IfStatement<br/>i == 3"}}
+    n5["5 · Continue<br/>continue"]
+    n6{{"6 · IfStatement<br/>i #gt; 7"}}
+    n7["7 · Break<br/>break"]
+    n8["8 · ExpressionStatement<br/>count += i"]
+    n9["9 · ExpressionStatement<br/>count = count * 2"]
+    n10(["EXIT"])
+    n0 -->|seq| n1
+    n1 -->|seq| n2
+    n2 -->|true| n3
+    n2 -.->|false| n9
+    n3 -->|seq| n4
+    n4 -->|true| n5
+    n4 -.->|false| n6
+    n5 -.->|continue| n2
+    n6 -->|true| n7
+    n6 -.->|false| n8
+    n7 -.->|break| n9
+    n8 ==>|loop_back| n2
+    n9 -->|seq| n10
+```
+
+*Hình 3.2. CFG cấp câu lệnh của `G03.loop` (`report/diagrams/g03-loop-cfg.mmd`). Nút hình lục giác là nút phần đầu của câu lệnh điều khiển; mỗi nút mang một cây AST con như Hình 3.1.*
+
+Các lựa chọn chính [ĐX]:
+
+- Không có cạnh ngoại lệ cho `require`/`assert`: hai lệnh này chỉ có cạnh `seq`. Riêng `revert`, `throw` và `revert(...)` có cạnh tới EXIT.
+- Mã chết (ví dụ câu lệnh sau `return`) vẫn là nút và vẫn có cạnh đi ra, nhưng được đánh dấu `unreachable`.
+- Modifier không nằm trong đồ thị (xem hạn chế ở mục 3.7). Mã và dữ liệu của tác giả có nút ảo `v_modifier` [NTC]; cách đó để dành cho phần mở rộng X-07.
+
+## 3.4. Chuẩn hóa giữa các phiên bản solc
+
+Cùng một ý nghĩa nhưng mỗi phiên bản solc cho AST khác nhau. Lớp nạp AST đưa cú pháp cũ về hình dạng của cú pháp mới ngay khi đọc [ĐX]:
+
+- `.call.value(v).gas(g)(…)` → `call{value: v, gas: g}(…)`;
+- `now` → `block.timestamp`;
+- gọi sự kiện không có `emit` → `emit`;
+- `sha3` → `keccak256`, `suicide` → `selfdestruct`;
+- `block.blockhash` → `blockhash`, `msg.gas` → `gasleft()`.
+
+Hình 3.3 là cây của `msg.sender.call.value(amount)()` (solc 0.4.26) sau chuẩn hóa. Hình dạng giống câu lệnh ở Hình 3.1, chỉ thiếu đối số `""` mà cú pháp cũ không có.
+
+```mermaid
+flowchart TD
+    t0["ExpressionStatement"]
+    t1["FunctionCall<br/><b>functionCall</b>"]
+    t2["FunctionCallOptions<br/><b>value</b>"]
+    t3["MemberAccess<br/><b>call</b>"]
+    t4["MemberAccess<br/><b>sender</b>"]
+    t5["Identifier<br/><b>msg</b>"]
+    t6["Identifier<br/><b>PARAM</b>"]
+    t0 --> t1
+    t1 --> t2
+    t2 --> t3
+    t3 --> t4
+    t4 --> t5
+    t2 --> t6
+```
+
+*Hình 3.3. Cây AST con của nút 3 trong `G08.pay`, solc 0.4.26 (`report/diagrams/g08-node3-ast-v04.mmd`).*
+
+## 3.5. Kiểm chứng bộ dựng đồ thị
+
+Nhóm viết tay đáp án cho 16 hợp đồng mẫu phủ mọi loại câu lệnh, câu lệnh nhiều dòng, chú thích tiếng Việt và emoji, xuống dòng CRLF. Ngoài ra có thêm các hợp đồng cho ca khó. Mỗi hợp đồng được biên dịch bằng mọi phiên bản solc hợp lệ trong 6 phiên bản 0.4.24, 0.4.26, 0.5.17, 0.6.12, 0.7.6, 0.8.34.
+
+| Kiểm tra | Kết quả | Việc |
+| --- | --- | --- |
+| Đoạn mã và dòng–cột của câu lệnh khớp đáp án, kể cả có ký tự nhiều byte trước câu lệnh trên cùng dòng, CRLF, tab | 485 câu lệnh / 67 cặp hợp đồng–phiên bản | G-01 |
+| Cú pháp cũ cho cùng hình dạng AST với cú pháp mới | 14 cặp phiên bản | G-01 |
+| Danh sách nút và `writes_state` khớp đáp án; cùng mã nguồn cho cùng cây ở cả 6 phiên bản | 67 cặp | G-02 |
+| Đổi tên mọi định danh thì cây không đổi (không lộ tên) | 64 trường hợp | G-02 |
+| Nhãn của lời gọi ra ngoài rơi đúng nút, kể cả lời gọi trong điều kiện `if`/`while`, sau `try`, trong `require` | 60 nhãn dương, 62 câu lệnh nhãn 0 | G-02 |
+| Cạnh CFG khớp đáp án; mọi bất biến CFG đạt | 70 lượt hàm–phiên bản, cộng 4 hàm ca khó | G-03 |
+
+Mỗi bộ test đều được thử bằng cách cố ý làm sai mã theo nhiều kiểu (ví dụ đếm cột theo byte, quên chuẩn hóa `now`, cho `continue` đi sai đích). Cả thảy 23 kiểu, và test bắt được đủ cả 23.
+
+## 3.6. Đối chiếu với CFG của Slither
+
+CFG của nhóm được so với CFG của Slither 0.11.6 trên 95 hàm (`implement/docs/reports/cfg-crosscheck.md`). Nút Slither được ánh xạ về nút câu lệnh của nhóm qua vị trí trong mã; các nút ảo của Slither (đầu, cuối vòng lặp, cuối `if`) được nối xuyên qua. Kết quả:
+
+- 82/95 hàm có CFG trùng hoàn toàn; 494 cạnh trùng.
+- 40 cạnh khác nhau, chia làm 4 nhóm, đều có giải thích:
+  - **Slither không cắt luồng sau `revert(...)`** (8 cạnh). Nhóm cho `revert` đi tới EXIT.
+  - **Slither nối `continue` của `while`/`do-while` tới câu lệnh cuối thân vòng lặp** (12 cạnh). Như vậy câu lệnh đó vẫn chạy sau `continue`, trái với ngữ nghĩa của Solidity. Nhóm nối `continue` về điều kiện của vòng lặp.
+  - **Slither không có nút cho phần đầu `for(;;)`** (19 cạnh). Nhóm giữ nút này theo đặc tả.
+  - **Slither thêm cạnh từ `try` thẳng tới câu lệnh sau** (1 cạnh).
+
+## 3.7. Hạn chế của cách biểu diễn
+
+1. **Không có modifier.** Mô hình không thấy `nonReentrant` (cũng là chủ ý của cách gán nhãn: nhãn đặt ở hàm đã gỡ khóa). Ở demo, hàm có khóa vẫn có thể bị báo.
+2. **Không phân tích liên thủ tục.** Lời gọi ra ngoài nằm trong hàm nội bộ không hiện ra ở hàm gọi.
+3. **Không có cạnh ngoại lệ** cho `require`, `assert` hay lời gọi có thể revert.
+4. **`assembly` là một nút mờ:** không đọc bên trong.
+5. **Bỏ qua một số hàm,** có ghi lý do: hàm quá lớn (hơn 500 câu lệnh), và hàm có vòng lặp không thoát được (`for(;;)` không có lối ra). Trên dữ liệu thật, chỉ 9 hàm bị bỏ vì quá lớn. Lý do bỏ nhiều nhất là thân rỗng: 34.742 hàm, 3,01% số hàm đã xét (`docs/reports/graph-stats.md` mục 5).
+
+## 3.8. Baseline Slither (B1)
+
+**Cách chạy [ĐX, P-04 mục 3.2; E-03].**
+- Slither 0.11.6 chạy hai detector `reentrancy-eth` và `reentrancy-no-eth`, với đúng phiên bản solc của từng tệp.
+- Slither không chạy thẳng trên tệp của đồ thị. Bộ chạy dựng lại đúng đơn vị biên dịch của D-02 vào thư mục tạm, vì tệp biến thể import các tệp cùng dự án không nằm cạnh nó.
+- Một câu lệnh bị báo khi các dòng của nó giao với dòng của lời gọi ra ngoài nêu trong cảnh báo. Cảnh báo ở tệp khác của đơn vị biên dịch không được tính.
+
+**Độ phủ trên tập test** (`plan/bao-cao-viec/E-03.md`). Đây là số tệp Slither chạy được, không phải chỉ số phát hiện:
+- Slither chạy được 2.321/2.327 tệp (99,74%), tức 3.336/3.347 hợp đồng có đồ thị (99,67%).
+- 6 tệp lỗi: 3 tệp quá 600 giây, 3 tệp Slither báo lỗi khi phân tích (`SlitherError`, `AssertionError`, `NotConstant`). Các tệp này được loại khỏi phép so sánh và ghi trong `failures.jsonl`.
+
+**Ánh xạ cảnh báo về câu lệnh** được kiểm tra trên 10 cảnh báo chọn ngẫu nhiên (seed 0, trong 1.814 cảnh báo). Cả 10 đều rơi đúng nút câu lệnh chứa dòng lời gọi. Người kiểm tra là tác tử AI.
+
+**Khác biệt cần nhớ khi đọc kết quả:**
+- Slither phân tích xuyên hàm, nên có thể báo cả câu lệnh gọi hàm nội bộ. Mô hình của nhóm chỉ thấy một hàm.
+- Slither không nhận ra khóa tự viết, và không dùng nhãn SBP. Nó đo một điều khác với nhãn của dữ liệu: dạng "gọi ra ngoài rồi mới ghi trạng thái".
+- Trên 499 hàm neutral lấy từ train, Slither cảnh báo 91 hàm (18,2%); trên 199 hàm nhãn 1 là 58 hàm (29,1%) (`docs/reports/data-stats.md` mục 6). Vì vậy F1 của B1 trên nhãn SBP sẽ thấp, dù Slither không hẳn sai.
+
+*(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
+
+## 3.9. Demo
+
+**Lệnh** (`docs/demo-guide.md`):
+
+```bash
+python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|json|html] [--out <tệp>]
+```
+
+- Không có `--checkpoint` thì demo dùng checkpoint final do `run_full` chọn (`results/final-checkpoint.json`). Chưa có checkpoint final thì dùng checkpoint mock và in cảnh báo.
+- Demo tự chọn solc theo dòng `pragma`, dựng đồ thị như mục 3.1, rồi dự đoán với ngưỡng τ đã chọn trên validation.
+- Đầu ra là danh sách câu lệnh nghi ngờ: hợp đồng, hàm, dòng–cột, đoạn mã, điểm. Bản HTML tô sáng dòng và mở được không cần mạng.
+- Mỗi loại lỗi có mã thoát riêng, ví dụ 4 khi phiên bản solc không được hỗ trợ, 5 khi lỗi biên dịch, 6 khi tệp không có hàm nào có thân.
+
+**Kịch bản demo trực tiếp** (khoảng 3 phút; chạy trong `implement/`):
+
+| Bước | Lệnh | Điều cần nói |
+| --- | --- | --- |
+| 1 | `python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol` | Hàm `withdraw` gửi tiền rồi mới trừ số dư: câu lệnh gọi ra ngoài phải có điểm cao |
+| 2 | `python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol` | Cùng hợp đồng, trừ số dư trước khi gửi. So điểm của câu lệnh gửi tiền với bước 1 |
+| 3 | `python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol` | Hàm đã có `nonReentrant` vẫn có thể bị báo, vì mô hình không thấy modifier (hạn chế 1, mục 3.7) |
+| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng |
+
+Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu này chỉ chạy được trên máy có `data/`, nên không nằm trong kịch bản trực tiếp.
+
+**Phương án dự phòng.** Nếu máy trình bày không chạy được demo:
+1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`).
+2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
+
+*(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*
+
+## 3.10. Phân tích lỗi — chờ E-05
+
+**Cách làm** (`docs/specs/error-analysis-protocol.md`; viết trước khi có kết quả):
+- Lấy tối đa 30 cảnh báo nhầm (FP) và 30 bỏ sót (FN) trên test, của SS-GNN (seed 0) và của luật B0b.
+- Mỗi mẫu được gán đúng một nguyên nhân, xét theo thứ tự:
+  1. lỗi ánh xạ;
+  2. nhiễu nhãn;
+  3. cấu trúc không hỗ trợ;
+  4. thiếu ngữ cảnh ngoài hàm;
+  5. lỗi mô hình.
+- Nhiễu nhãn được xác định theo cùng tiêu chí với đợt kiểm tra nhãn của D-07.
+- Bảng tổng hợp và chỉ số trên 150 câu lệnh đã kiểm tra tay do `python -m sbpvd.eval.error_analysis report` sinh ra.
+
+*(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*
+
+# 4. Mô hình SS-GNN, thực nghiệm và kết quả
+
+> **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5 và 4.7 đã viết xong. Mục 4.4 và 4.6 mới có khung:
+>
+> - bảng ở mục 4.4 nằm giữa các dấu `<!-- AUTO:... -->` và được điền từ `implement/results/tables/` sau lần chạy chính thức `run_full`;
+> - phần "Nhận xét" ở mục 4.4 và cột "Kết quả" ở mục 4.6 được viết sau khi có số liệu.
+>
+> Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh. Mã TL-xx, NTC-xx, CXM-xx tra ở `implement/docs/evidence-log.md`.
+
+## 4.1. SS-GNN theo cách hiểu của nhóm
+
+**Bài báo nói gì.**
+
+- Phát hiện lỗ hổng mức câu lệnh được mô hình hóa thành bài toán phân loại nút [TL, trang 4; TL-12]. Đồ thị được dựng cho từng hàm, và mô hình dự đoán cho từng nút [TL, trang 5; TL-18].
+- SS-GNN tăng cường GNN bằng một ô child-sum Tree-LSTM (Tai và cộng sự, 2015) [TL, trang 2–3; TL-05].
+- Ô này học đặc trưng cú pháp từ cây **trước khi** các nút kề nhau truyền thông tin cho nhau [TL, trang 3; TL-06].
+- Bài báo so SS-GNN với bốn mô hình GNN phổ biến: Li 2015, Kipf & Welling 2016, Veličković 2017, Brody 2021 [TL, trang 4; TL-15]. Nhóm suy ra đó là GGNN, GCN, GAT, GATv2. Riêng GATv2 có căn cứ ở danh mục tham khảo [TL-25]; ba tên còn lại là suy luận [CXM-09].
+
+**Bài báo không nói gì.** Bản in nhóm có không cho biết:
+
+- Tree-LSTM được áp một lần trước GNN hay ở mọi bước truyền thông điệp;
+- GNN nền, số lớp, kích thước ẩn, hàm mất mát, siêu tham số [CXM-06, CXM-07].
+
+Hình khung phương pháp (Fig. 11) nằm ở phần nhóm chưa xem được, nên báo cáo không mô tả hình đó [CXM-15]. Mọi chi tiết dưới đây do nhóm tự chốt trong đặc tả P-04 (`implement/docs/specs/model-eval-protocol.md`, mục 3) [ĐX], và có thể phải đổi khi đọc được toàn văn.
+
+**Kiến trúc nhóm chốt [ĐX, P-04 mục 3.1].** Mô hình xử lý một hàm qua bốn bước.
+
+1. **Embedding token.** Mỗi nút j của cây AST con có vector x_j = E_type[types_j] + E_value[values_j], kích thước d_x = 100, học từ đầu.
+   - Mã BSP_SC của tác giả dùng embedding InferCode [NTC-06].
+   - Bài báo có trích InferCode [TL, trang 6; TL-21], nhưng bản in không nói mô hình có dùng nó hay không [CXM-14].
+2. **Child-sum Tree-LSTM.** Áp cho từng cây con, tính từ lá lên gốc, theo công thức của Tai và cộng sự (2015) ở P-04 mục 3.1. Vector của câu lệnh v là trạng thái ẩn ở gốc cây: z_v = h_gốc(v).
+3. **GGNN K bước trên CFG.** Khởi đầu h_v⁽⁰⁾ = z_v.
+   - Cạnh CFG được dùng **hai chiều** [ĐX]. Nhờ vậy, một lời gọi ra ngoài nhận được thông tin từ lệnh ghi trạng thái đứng sau nó, tức đúng dạng reentrancy kinh điển.
+   - Mô hình không phân biệt 8 loại cạnh [ĐX].
+   - Nhóm chọn GGNN vì đây là mô hình đầu tiên trong danh sách bài báo so sánh, và được dùng nhiều cho phát hiện lỗ hổng trên đồ thị mã. Bài báo có trích một công trình như vậy (Zhou 2019) ở trang 3 [TL-24].
+4. **Đầu phân loại.** Mạng hai lớp d_h → d_h/2 → 1, có ReLU và dropout. Mô hình cho p(v) = σ(logit_v) và ŷ(v) = 1 nếu p(v) ≥ τ.
+
+```mermaid
+flowchart LR
+    subgraph N["Với mỗi nút câu lệnh v (làm song song cho mọi nút)"]
+        direction TB
+        T["Cây AST con của v<br/>types, values, parent"]
+        X["Embedding token<br/>x_j = E_type[types_j] + E_value[values_j]<br/>d_x = 100, học từ đầu"]
+        L["Child-sum Tree-LSTM<br/>tính từ lá lên gốc"]
+        Z["z_v = trạng thái ẩn ở gốc cây<br/>d_h ∈ {100, 150}"]
+        T --> X --> L --> Z
+    end
+    G["GGNN, K bước (K ∈ {2, 3, 4})<br/>trên cạnh CFG hai chiều,<br/>không phân biệt loại cạnh"]
+    H["Đầu phân loại<br/>d_h → d_h/2 → 1, ReLU, dropout"]
+    P["p(v) = σ(logit_v)<br/>ŷ(v) = 1 nếu p(v) ≥ τ<br/>τ chọn trên validation"]
+    Z --> G --> H --> P
+    B2["B2: thay Tree-LSTM bằng<br/>W_p · trung bình x_j"]
+    B3["B3: K = 0<br/>bỏ bước GGNN"]
+    B2 -.-> L
+    B3 -.-> G
+```
+
+*Hình 4.1. Kiến trúc SS-GNN theo cách hiểu của nhóm. Hình do nhóm vẽ [ĐX, CXM-06], dựng theo mô tả ở trang 2–3 của bài báo [TL-05, TL-06] và đặc tả P-04; không dựa trên Fig. 11 của bài báo. Hai ô nét đứt là chỗ B2 và B3 khác SS-GNN. Nguồn: `implement/report/diagrams/kien-truc-ssgnn.mmd`.*
+
+**Ví dụ trên fixture F02** (phần 1, mục 1.6). Câu lệnh cần tìm là nút 2, `rewardToken.transfer(msg.sender, amount);`.
+
+- Tree-LSTM đọc cây của nút 2 theo quan hệ cha–con: lời gọi `transfer` trên một biến trạng thái. Tên tự đặt đã được thay bằng `STATE_VAR`, `LOCAL_VAR`, nên mô hình không học tên biến.
+- Qua cạnh ngược 3 → 2, ngay sau bước GGNN đầu tiên, vector của nút 2 đã có thông tin của nút 3 `owed[msg.sender] = 0;`, tức lệnh ghi trạng thái sau lời gọi.
+- B3 (K = 0) không có thông tin của nút 3. B2 có, nhưng mất thứ tự cha–con trong cây: hai câu lệnh có cùng tập token mà khác cấu trúc sẽ cho cùng một vector.
+
+Hai tính chất của B2 và B3 vừa nêu được kiểm bằng test: `test_b3_ignores_cfg_edges_but_ssgnn_does_not` và `test_b2_ignores_tree_shape_but_ssgnn_does_not` (`implement/tests/test_ssgnn.py`).
+
+**Các lựa chọn và nguồn của chúng.**
+
+| Thành phần | Nhóm chọn | Nguồn |
+| --- | --- | --- |
+| Đơn vị dự đoán | Nút câu lệnh của đồ thị từng hàm | [TL, trang 4–5] |
+| Vị trí Tree-LSTM | Child-sum, áp **một lần** trước GNN | "Child-sum" và "trước" theo [TL, trang 2–3]; "một lần" là [ĐX, CXM-06] |
+| Vector câu lệnh | Trạng thái ở gốc cây | [ĐX]; BSP_SC lấy trung bình mọi nút cây [NTC-07] |
+| Embedding token | Học từ đầu, d_x = 100 | [ĐX]; con số 100 theo BSP_SC [NTC-07] |
+| GNN nền, số bước | GGNN, K ∈ {2, 3, 4} | [ĐX, CXM-06] |
+| Cạnh | CFG hai chiều, không phân biệt loại | [ĐX] |
+| Hàm mất mát | BCE có trọng số lớp dương w₊ = min(N_neg/N_pos, 50) | [ĐX, CXM-06] |
+| Tối ưu | Adam, lr ∈ {10⁻³; 3·10⁻⁴}, cắt gradient 1,0, lô 32 đồ thị, tối đa 100 epoch, dừng sau 10 epoch không tăng F1 val | [ĐX]; BSP_SC dùng lr 0,01 [NTC-07] |
+| Ngưỡng | τ và τ_c chọn trên validation | [ĐX] |
+
+**Kích thước mô hình.** Từ vựng xây từ train có 38 token `types` và 1.815 token `values`, tức 185.300 tham số embedding. Từ vựng này được dựng ở lần kiểm tra kỹ thuật, có `vocab_hash` `446bb26ce9143dc0` trong `implement/results/check/technical-check.json`. Với cấu hình mặc định (d_h = 150, K = 3):
+
+| Mô hình | Tree-LSTM | GGNN | Chiếu trung bình (B2) | Đầu phân loại | Tổng, kể cả embedding |
+| --- | --- | --- | --- | --- | --- |
+| SS-GNN | 150.600 | 203.400 | — | 11.401 | 550.701 |
+| B2 | — | 203.400 | 15.150 | 11.401 | 415.251 |
+| B3 | 150.600 | — | — | 11.401 | 347.301 |
+
+Số liệu từ `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml`. Mô hình nhỏ, nên chi phí nằm ở cách tính Tree-LSTM theo từng tầng của cây, không nằm ở số tham số (mục 4.3).
+
+## 4.2. Các phương pháp so sánh
+
+Mỗi phương pháp so sánh trả lời một câu hỏi riêng (P-04 mục 3.2).
+
+| Mã | Phương pháp | Khác SS-GNN ở đâu | Câu hỏi trả lời |
+| --- | --- | --- | --- |
+| **B2** | GNN không học cú pháp | Thay Tree-LSTM bằng trung bình embedding token của cây, chiếu d_x → d_h | Tree-LSTM có giúp gì không |
+| **B3** | Tree-LSTM không ngữ cảnh | K = 0: không truyền thông điệp, mỗi câu lệnh được phân loại riêng | Ngữ cảnh CFG có giúp gì không |
+| **B0a** | Luật: mọi lời gọi ra ngoài | Báo mọi câu lệnh có lời gọi ra ngoài | Mô hình có hơn luật đơn giản nhất không |
+| **B0b** | Luật: gọi rồi ghi trạng thái | Báo lời gọi ra ngoài có đường đi trên CFG tới một lệnh ghi trạng thái | Mô hình có hơn mẫu reentrancy kinh điển không |
+| **B1** | Slither 0.11.6 | `reentrancy-eth` + `reentrancy-no-eth`, ánh xạ cảnh báo về câu lệnh (phần 3, mục 3.8) | Mô hình so với một công cụ phân tích tĩnh |
+
+- B2 và B3 khác SS-GNN **đúng một thành phần**. Test `test_config_files_differ_only_in_the_removed_component` và `test_parameter_sets_differ_only_in_the_removed_component` kiểm tra điều này trên tệp cấu hình và trên tập tham số.
+- B0 và B1 chỉ cho điểm 0 hoặc 1, nên không có PR-AUC.
+
+**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Bài báo so với ba phương pháp học sâu và hai công cụ phân tích tĩnh [TL, trang 4; TL-14]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Trong hai công cụ phân tích tĩnh, nhóm hiểu một là Slither và đã dùng làm B1 [CXM-08]. Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. Bốn loại GNN của bài báo được so ở việc mở rộng X-01, không thuộc phần cốt lõi.
+
+## 4.3. Thiết lập thực nghiệm
+
+**Dữ liệu.** Dùng `data-v1` (phần 2, mục 2.6): 104.283 hàm train, 13.100 val, 13.137 test.
+
+- Mỗi lần chạy kiểm tra sha256 của dữ liệu với `implement/configs/data-v1.lock.json` trước khi bắt đầu.
+- Dữ liệu lệch lớp mạnh: chỉ 5.775/774.083 câu lệnh train (0,75%) có nhãn 1 (`implement/docs/reports/data-stats.md`). Vì N_neg/N_pos ≈ 133 vượt trần, trọng số lớp dương w₊ dừng ở trần 50.
+
+**Chọn siêu tham số (E4-tune).** Mỗi phương pháp học chạy trên một lưới với seed 0 (P-04 mục 6.1):
+
+- lưới đầy đủ: d_h ∈ {100, 150}, K ∈ {2, 3, 4}, dropout ∈ {0,1; 0,3}, lr ∈ {10⁻³; 3·10⁻⁴}. SS-GNN và B2 có 24 cấu hình mỗi phương pháp, B3 có 8 (K = 0), tổng 56 run;
+- lưới thu gọn, dùng khi thiếu tài nguyên: cố định d_h = 150 và dropout = 0,1. SS-GNN và B2 có 6 cấu hình, B3 có 2, tổng 14 run. Nếu dùng lưới này, mục 4.4 ghi rõ.
+
+Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** cao nhất; gặp hòa thì chọn mô hình ít tham số hơn.
+
+**Kết quả chính (E4-main).**
+
+- SS-GNN, B2, B3 chạy với cấu hình final và 3 seed (0, 1, 2). Bảng báo trung bình ± độ lệch chuẩn mẫu.
+- B0a, B0b, B1 không có tham số ngẫu nhiên nên chạy một lần.
+- B1 chỉ được đánh giá trên các tệp Slither chạy được: 2.321/2.327 tệp test (phần 3, mục 3.8).
+
+**Khóa tập test.** Hàm `sbpvd.eval.registry.check_test_allowed` chạy trước khi đọc tệp test và từ chối nếu:
+
+- cấu hình không có `final: true`;
+- `config_hash` khác cấu hình final;
+- cặp (phương pháp, seed) đã có một dòng test hợp lệ trong registry.
+
+**Truy vết từng con số.** Mỗi lần chạy ghi một dòng vào `implement/results/registry.csv`. Từ `run_id` lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán. Mọi bảng ở mục 4.4 sinh từ registry, không gõ tay.
+
+**Tính lặp lại.**
+
+- `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ.
+- Khi huấn luyện trên GPU, phép scatter có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 [ĐX]. Dung sai đo được ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
+
+**Chi phí tính toán** (lần kiểm tra kỹ thuật trên RTX 3050 Ti Laptop; `implement/docs/reproduce.md` mục 4; không phải kết quả thí nghiệm):
+
+| Mô hình | ms mỗi lô 32 đồ thị | Giây mỗi epoch |
+| --- | --- | --- |
+| SS-GNN | 34–39 | 125–144 |
+| B3 | 34–35 | 124–128 |
+| B2 | 6,5–8,4 | 24–31 |
+
+Tree-LSTM chiếm gần hết thời gian, vì nó phải duyệt cây theo từng tầng, từ lá lên gốc. Thời gian của lần chạy chính thức sẽ được bổ sung sau khi chạy.
+
+**Cách đo** (P-04 mục 7; phần 1, mục 1.6):
+
+- ba mức: câu lệnh, tập ứng viên (câu lệnh có lời gọi ra ngoài) và hợp đồng;
+- chỉ số: Precision, Recall, F1, và PR-AUC với phương pháp có điểm liên tục;
+- hiệu F1 mức câu lệnh giữa SS-GNN và từng phương pháp có khoảng bootstrap 95%, lấy mẫu lại theo hợp đồng, 1.000 lần cho mỗi seed.
+
+## 4.4. Kết quả
+
+**Câu hỏi và cách kết luận, chốt trước khi có số liệu [ĐX].**
+
+| # | Câu hỏi | So sánh | Kết luận "có" khi |
+| --- | --- | --- | --- |
+| Q1 | Tree-LSTM có giúp không | SS-GNN với B2 | Khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 |
+| Q2 | Ngữ cảnh CFG có giúp không | SS-GNN với B3 | Như Q1 |
+| Q3 | Mô hình có hơn luật không | SS-GNN với B0a, B0b | Như Q1; xem thêm F1 trên tập ứng viên, nơi B0a luôn có Recall = 1 |
+| Q4 | Mô hình so với Slither ra sao | SS-GNN với B1, chỉ trên tệp Slither chạy được | Như Q1. Đọc kèm phần 3, mục 3.8: Slither đo một điều khác nhãn SBP |
+| Q5 | Nhiễu nhãn ảnh hưởng thế nào | F1 theo nhãn chấm tay và theo nhãn tự động, trên cùng 150 câu lệnh của D-07 | Không có ngưỡng; chỉ báo chênh lệch |
+
+- Khoảng chứa 0 thì báo cáo ghi "chưa thấy khác biệt rõ", không ghi "tương đương".
+- Khoảng nằm hẳn dưới 0 thì ghi rõ là phương pháp so sánh tốt hơn.
+- Đây là khoảng bootstrap, không phải kiểm định thống kê chính thức.
+
+**Lưới đã dùng**
+
+<!-- AUTO:grid -->
+(chưa chạy)
+<!-- /AUTO:grid -->
+
+**Bảng 4.1. Chọn siêu tham số trên validation (E4-tune)**
+
+<!-- AUTO:tune -->
+(chưa chạy)
+<!-- /AUTO:tune -->
+
+**Bảng 4.2. Kết quả chính trên test (E4-main)**
+
+<!-- AUTO:main -->
+(chưa chạy)
+<!-- /AUTO:main -->
+
+**Bảng 4.3. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh**
+
+<!-- AUTO:bootstrap -->
+(chưa chạy)
+<!-- /AUTO:bootstrap -->
+
+**Bảng 4.4. Theo loại lời gọi và nguồn của mẫu neutral (E4-break)**
+
+<!-- AUTO:break -->
+(chưa chạy)
+<!-- /AUTO:break -->
+
+**Bảng 4.5. Nhãn chấm tay và nhãn tự động trên cùng tập con (E5-audit)**
+
+<!-- AUTO:audit -->
+(chưa chạy)
+<!-- /AUTO:audit -->
+
+**Bảng 4.6. Tính lặp lại**
+
+<!-- AUTO:tolerance -->
+(chưa chạy)
+<!-- /AUTO:tolerance -->
+
+### 4.4.1. Vai trò của Tree-LSTM (Q1: SS-GNN so với B2)
+
+Đọc: Bảng 4.2, dòng SS-GNN và B2; Bảng 4.3, dòng B2.
+
+**Nhận xét:** (viết sau khi chạy)
+
+### 4.4.2. Vai trò của ngữ cảnh đồ thị (Q2: SS-GNN so với B3)
+
+Đọc: Bảng 4.2, dòng SS-GNN và B3; Bảng 4.3, dòng B3.
+
+**Nhận xét:** (viết sau khi chạy)
+
+### 4.4.3. So với luật đơn giản (Q3: B0a, B0b)
+
+Đọc: Bảng 4.2, cột tập ứng viên; Bảng 4.4.
+
+**Nhận xét:** (viết sau khi chạy)
+
+### 4.4.4. So với Slither (Q4: B1)
+
+Đọc: Bảng 4.2, dòng B1; Bảng 4.3, dòng B1.
+
+**Nhận xét:** (viết sau khi chạy)
+
+### 4.4.5. Ảnh hưởng của nhiễu nhãn (Q5)
+
+Đọc: Bảng 4.5; phần 2, mục 2.7. Ở D-07, chỉ 2/75 câu lệnh nhãn 1 có kết quả chấm cuối là `dung`; người chấm là tác tử AI (`implement/docs/reports/label-audit.md`).
+
+**Nhận xét:** (viết sau khi chạy)
+
+## 4.5. Vì sao không so trực tiếp với 91,40% và 89,77%
+
+Bài báo báo cáo Precision 91,40% và Recall 89,77% cho reentrancy [TL, trang 5; TL-20]. Nhóm không đặt hai số này cạnh kết quả của mình, vì năm lý do.
+
+1. **Khác mức.** Hai số đó là kết quả **cấp hợp đồng** [TL-20]. Kết quả chính của nhóm là mức câu lệnh.
+2. **Khác dữ liệu.**
+   - Nhóm tự xây `data-v1` từ `sbp_dataset` và SmartBugs-wild, lọc gần trùng và chia train/val/test theo nhóm (phần 2).
+   - Mã BSP_SC của tác giả xáo ngẫu nhiên (không đặt seed) rồi cắt 80/10/10 theo từng đồ thị, không theo nhóm hợp đồng [NTC-07]. Cách chia trong bài báo chưa rõ [CXM-04].
+3. **Khác luật nhãn.**
+   - Nhóm đặt nhãn ở câu lệnh có lời gọi ra ngoài (luật L1).
+   - Mẫu dữ liệu của tác giả cho thấy nhãn đặt ở nút modifier [NTC-04]. Bài báo làm cách nào vẫn chưa rõ [CXM-03].
+4. **Khác mô hình.** Nhóm hiện thực SS-GNN từ vài câu mô tả. Kiến trúc, siêu tham số và embedding của tác giả chưa biết [CXM-06, CXM-14].
+5. **Thiếu thông tin để đối chiếu.** Giá trị F1 tương ứng bị cắt trong bản in [TL-20]. Thiết lập thực nghiệm đầy đủ nằm ở phần nhóm chưa xem được [CXM-07].
+
+Phép so có ý nghĩa là phép so **trong cùng dữ liệu, cùng nhãn và cùng cách đo**: SS-GNN so với B0, B1, B2, B3 ở mục 4.4. Bảng mức hợp đồng có ở Bảng 4.2, nhưng chỉ để đọc cùng đơn vị với các phương pháp cấp hợp đồng, không để so với bài báo.
+
+## 4.6. Ưu và nhược điểm của phương pháp
+
+Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết quả dùng để kiểm. Cột "Kết quả" được điền sau lần chạy chính thức. Điểm nào kết quả không ủng hộ thì ghi đúng như vậy, không bỏ đi.
+
+**Ưu điểm (cần kiểm)**
+
+| # | Nhận định | Kiểm bằng | Kết quả |
+| --- | --- | --- | --- |
+| U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra demo (phần 3, mục 3.9) | (sau khi chạy) |
+| U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |
+| U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùng ý tưởng | (sau khi chạy) |
+| U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |
+
+**Nhược điểm**
+
+| # | Nhận định | Căn cứ hoặc cách kiểm | Kết quả |
+| --- | --- | --- | --- |
+| N1 | Huấn luyện chậm hơn GNN thường khoảng 4–6 lần mỗi epoch | **Đã đo:** 125–144 giây so với 24–31 giây của B2 (mục 4.3) | Đã có |
+| N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | (sau khi chạy) |
+| N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi chạy) |
+| N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | (sau khi chạy) |
+| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |
+
+## 4.7. Hạn chế và mối đe dọa tính hợp lệ
+
+- **Tính hợp lệ nội tại.**
+  - Kiến trúc được dựng từ mô tả ngắn của bài báo [CXM-06]. Kết quả là của SS-GNN theo cách hiểu của nhóm, không phải của mô hình gốc.
+  - Lưới siêu tham số nhỏ. Nếu dùng lưới thu gọn thì không gian tìm càng hẹp.
+- **Tính hợp lệ cấu trúc.** Nhãn SBP đo "câu lệnh lập trình viên thấy cần khóa", không đo "câu lệnh khai thác được". Kiểm tra nhãn D-07 do tác tử AI chấm, không phải chuyên gia (phần 2, mục 2.7).
+- **Tính hợp lệ bên ngoài.**
+  - Chỉ xét reentrancy, trên hợp đồng Solidity 0.4–0.8 từ `sbp_dataset` và SmartBugs-wild.
+  - Kết quả có thể không đúng với hợp đồng viết theo khuôn mẫu khác, ví dụ dùng thư viện khóa có sẵn.
+- **Tính hợp lệ thống kê.** Chỉ có 3 seed. Khoảng bootstrap cho biết độ dao động theo mẫu hợp đồng, nhưng không thay cho kiểm định chính thức.
+
+## 4.8. Nguồn số liệu
+
+| Số liệu | Nguồn |
+| --- | --- |
+| Số hàm, câu lệnh, tỷ lệ nhãn 1 của `data-v1` | `implement/docs/reports/data-stats.md` |
+| Kích thước từ vựng, `vocab_hash` | `implement/results/check/technical-check.json`; từ vựng dựng từ train |
+| Số tham số | `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml` |
+| Thời gian mỗi lô, mỗi epoch | `implement/docs/reproduce.md` mục 4 |
+| Độ phủ của Slither trên test | Phần 3, mục 3.8; báo cáo E-03 |
+| Kết quả chấm nhãn D-07 | `implement/docs/reports/label-audit.md` |
+| Mọi bảng ở mục 4.4 | `implement/results/registry.csv` → `implement/results/tables/*.md`, sinh bởi `run_full` |
+
+# 5. Kết luận
+
+> **NHÁP (R-05).** Mục 5.1 và 5.3 đã viết. Mục 5.2 viết sau khi có kết quả của `run_full` và E-05, theo đúng luật kết luận đã chốt ở phần 4, mục 4.4.
+
+## 5.1. Nhóm đã làm được gì
+
+- **Hiện thực các giai đoạn chính của bài báo**, theo nhánh "bài báo không có mã nguồn chia sẻ công khai" (phần 1, mục 1.7):
+  - xây dữ liệu mức câu lệnh bằng cách gỡ khóa chống gọi lại (phần 2);
+  - đồ thị mã với cây AST trong từng nút CFG, chạy trên solc 0.4 tới 0.8 (phần 3);
+  - mô hình SS-GNN theo cách hiểu của nhóm, cùng các phương pháp so sánh (phần 4).
+- **Kiểm chứng từng thành phần** bằng đáp án viết tay, đối chiếu với công cụ độc lập (Slither) và với dữ liệu của tác giả (phần 2, mục 2.8; phần 3, mục 3.5–3.6).
+- **Kiểm tra chất lượng nhãn** trên 150 câu lệnh của tập test, và báo cáo thẳng kết quả: nhãn 1 chủ yếu là khóa phòng xa (phần 2, mục 2.7).
+- **Thực nghiệm có kiểm soát**: siêu tham số chỉ chọn trên validation, khóa tập test trong mã, mọi con số truy được về `run_id`, một lệnh chạy lại toàn bộ (phần 4, mục 4.3).
+
+## 5.2. Kết quả trả lời các câu hỏi
+
+(viết sau khi chạy: một câu cho mỗi câu hỏi Q1–Q5 ở phần 4, mục 4.4, kèm số và `run_id`)
+
+## 5.3. Hạn chế chính và hướng tiếp
+
+- **Nhãn đo chỗ đặt khóa, không đo lỗ hổng đã xác nhận.** Hướng tiếp: kiểm tra nhãn bởi chuyên gia, và báo thêm chỉ số trên nhãn đã kiểm tra.
+- **Mô hình chỉ thấy thân hàm.** Hướng tiếp: thêm cạnh phụ thuộc dữ liệu (việc mở rộng X-05), phân tích liên thủ tục.
+- **Chỉ có reentrancy.** Hướng tiếp: thêm một loại SBP hoặc loại lỗ hổng thứ hai.
+- **Chưa đối chiếu được với toàn văn bài báo.** Các điểm cần xác minh nằm ở sổ căn cứ, mục 10; khi có toàn văn, làm theo mục 11 của sổ.
+
+# Đối chiếu tiêu chí chấm
+
+Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. Nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" (phần 1, mục 1.7). Mỗi dòng dưới đây dẫn tới tệp hoặc kết quả cụ thể. Cột "Còn thiếu" được cập nhật trước khi nộp.
+
+| # | Tiêu chí | Điểm | Minh chứng | Còn thiếu |
+| --- | --- | --- | --- | --- |
+| 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Buổi diễn tập đủ ba người có demo (`implement/slides/README.md` mục 4) |
+| 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào không có trong bản in đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md` | Không |
+| 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`) | Kết quả thực nghiệm và cột "Kết quả" của phần 4, mục 4.6; phân tích lỗi E-05; demo với checkpoint final |
+| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN được hiện thực và huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả của `run_full`. Chưa có: so bốn loại GNN như bài báo (việc mở rộng X-01), các loại lỗ hổng khác ngoài reentrancy |
+
+**Lưu ý khi chấm tiêu chí 4.** Kết quả của nhóm không so trực tiếp được với số của bài báo (phần 4, mục 4.5): khác mức đánh giá, dữ liệu, luật nhãn và mô hình. Điểm cộng, nếu có, dựa trên việc hiện thực và thực nghiệm được phương pháp, không dựa trên việc đạt bằng số của bài báo.
+
+# Phụ lục A. Đóng góp của từng thành viên
+
+Sinh từ `plan/trang-thai-cong-viec.md`. "Người thực hiện" lấy từ dòng nhật ký chuyển việc sang ✅; "làm thay" nghĩa là người đó làm việc của thành viên khác theo phân công lại của nhóm. Phần AI agent hỗ trợ ghi ở mục 8 của từng báo cáo việc trong `plan/bao-cao-viec/`.
+
+| Mã | Việc | Người chính (kế hoạch) | Người thực hiện | Trạng thái | Sửa lỗi, bổ sung sau |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A – Nhi | A – Nhi | ✅ Xong | — |
+| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A – Nhi | A – Nhi | ✅ Xong | — |
+| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B – Trường | C – Danh (làm hộ B – Trường) | ✅ Xong | — |
+| P-04 | Đặc tả mô hình và cách làm thí nghiệm | C – Danh | C – Danh | ✅ Xong | — |
+| P-05 | Khung repo và môi trường (làm đầu tiên) | C – Danh | C – Danh | ✅ Xong | — |
+| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A – Nhi | A – Nhi | ✅ Xong | — |
+| R-04 | Báo cáo và slide phần bối cảnh bài toán | A – Nhi | A – Nhi | ✅ Xong | bổ sung: B – Trường (làm thay A – Nhi) |
+| S-01 | Schema `sample-v1` và bộ kiểm tra | A – Nhi | A – Nhi | ✅ Xong | — |
+| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B – Trường | B – Trường | ✅ Xong | — |
+| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B – Trường | B – Trường | ✅ Xong | — |
+| M-01 | Child-sum Tree-LSTM xử lý theo tầng | C – Danh | C – Danh | ✅ Xong | — |
+| S-03 | Schema `prediction-v1` và `metrics-v1` | C – Danh | C – Danh | ✅ Xong | — |
+| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A – Nhi | A – Nhi | ✅ Xong | sửa lỗi: A – Nhi |
+| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B – Trường | B – Trường | ✅ Xong | — |
+| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B – Trường | B – Trường | ✅ Xong | — |
+| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C – Danh | C – Danh | ✅ Xong | — |
+| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A – Nhi | A – Nhi | ✅ Xong | — |
+| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B – Trường | B – Trường | ✅ Xong | — |
+| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C – Danh | C – Danh | ✅ Xong | — |
+| M-03 | Huấn luyện, lưu và nạp checkpoint | C – Danh | C – Danh | ✅ Xong | sửa lỗi: B – Trường |
+| M-04 | Xuất dự đoán | C – Danh | C – Danh | ✅ Xong | — |
+| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A – Nhi | A – Nhi | ✅ Xong | — |
+| D-05 | Gán nhãn câu lệnh, xuất `samples` | A – Nhi | A – Nhi | ✅ Xong | — |
+| I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
+| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A – Nhi | A – Nhi | ✅ Xong | — |
+| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
+| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B – Trường | B – Trường | ✅ Xong | — |
+| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
+| E-02 | Baseline B0 bằng luật (không học máy) | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
+| E-03 | Baseline Slither | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường |
+| I-03 | Demo CLI và 5 tệp mẫu | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
+| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | sửa lỗi: B – Trường (làm thay A – Nhi) |
+| R-01 | Báo cáo và slide phần dữ liệu SBP | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
+| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B – Trường | B – Trường | ✅ Xong | — |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C – Danh | — | 🟦 Đang làm | — |
+| E-05 | Phân tích cảnh báo nhầm và bỏ sót | B – Trường | — | ⬜ Chưa sẵn sàng | — |
+| R-03 | Báo cáo và slide phần mô hình và kết quả | C – Danh | — | ⬜ Chưa sẵn sàng | — |
+| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | A – Nhi | — | ⬜ Chưa sẵn sàng | — |
+| R-02 | Báo cáo và slide phần đồ thị và demo | B – Trường | — | ⬜ Chưa sẵn sàng | — |
+| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | B – Trường | — | ⬜ Chưa sẵn sàng | — |
+| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | C – Danh | — | ⬜ Chưa sẵn sàng | — |
+
+| Thành viên | Việc chính theo kế hoạch | Việc đã ✅ do người này thực hiện | Trong đó làm thay người khác |
+| --- | ---: | ---: | ---: |
+| A – Nhi | 15 | 10 | 0 |
+| B – Trường | 13 | 16 | 7 |
+| C – Danh | 14 | 9 | 1 |
+
+# Phụ lục B. Danh mục nguồn
+
+Bảng nguồn chép từ sổ căn cứ (`implement/docs/evidence-log.md`, mục 2). Mã TL-xx, NTC-xx, CXM-xx trong báo cáo tra ở mục 3, 4 và 10 của sổ, kèm đoạn trích nguyên văn.
+
+| Mã | Nguồn | Loại |
+| --- | --- | --- |
+| S1 | `docs/Fine-grained … - Science.pdf` | Bài báo |
+| S2 | `docs/Fine-grained … - Science.md` | Bản chuyển chữ của S1 |
+| S3 | `docs/Project.md` | Yêu cầu đồ án |
+| S4 | `docs/tong-quan-de-tai-smart-contract-vulnerability-detection.md` | Tổng quan của nhóm |
+| S5 | <https://github.com/smartcontract-detect-yzu/sbp_dataset> | Dữ liệu của nhóm tác giả |
+| S6 | <https://github.com/smartcontract-detect-yzu/BSP_SC> | Mã của nhóm tác giả |
+| S7 | [Semantic Scholar API](https://api.semanticscholar.org/graph/v1/paper/DOI:10.1016/j.jss.2023.111919?fields=title,isOpenAccess,openAccessPdf) | Siêu dữ liệu |
+| S8 | [OpenAlex](https://api.openalex.org/works/doi:10.1016/j.jss.2023.111919) | Siêu dữ liệu |
+| S9 | [Crossref](https://api.crossref.org/works/10.1016/j.jss.2023.111919) | Siêu dữ liệu |
+| S10 | Ressi và cộng sự, [arXiv 2407.18639](https://arxiv.org/abs/2407.18639) | Nguồn thứ cấp |
+| S11 | Zhu và cộng sự, [arXiv 2504.17977](https://arxiv.org/abs/2504.17977) | Nguồn thứ cấp |
+| S12 | [defect-datasets.github.io](https://defect-datasets.github.io/) | Danh mục bộ dữ liệu |
+| S13 | [Solidity 0.8.34, Security Considerations](https://docs.soliditylang.org/en/v0.8.34/security-considerations.html) | Tài liệu chính thức của Solidity |
+| S14 | [ethereum.org, Smart contract security](https://ethereum.org/en/developers/docs/smart-contracts/security/) | Tài liệu của cộng đồng Ethereum |
+
+**Công trình được nhắc trong báo cáo.** Các công trình dưới đây được bài báo trích (mã TL tương ứng trong sổ căn cứ), hoặc là công cụ, dữ liệu nhóm dùng.
+
+| Công trình | Dùng ở | Căn cứ |
+| --- | --- | --- |
+| Tai, Socher, Manning (2015). *Improved Semantic Representations From Tree-Structured Long Short-Term Memory Networks*. ACL | Child-sum Tree-LSTM (phần 4) | Bài báo trích [TL-05] |
+| Li và cộng sự (2015). *Gated Graph Sequence Neural Networks* | GGNN (phần 4) | Bài báo trích [TL-15]; tên mô hình là suy luận [CXM-09] |
+| Kipf, Welling (2016); Veličković và cộng sự (2017); Brody và cộng sự (2021) | Ba loại GNN còn lại bài báo so sánh; việc mở rộng X-01 | Bài báo trích [TL-15, TL-25] |
+| Zhou và cộng sự (2019) | Ví dụ dùng GNN trên đồ thị mã | Bài báo trích [TL-24] |
+| Feist và cộng sự (2019). Slither | Baseline B1, đối chiếu CFG (phần 3) | Bài báo trích [TL-14]; Slither là suy luận [CXM-08]; nhóm dùng Slither 0.11.6 |
+| Durieux và cộng sự (2020). Đánh giá công cụ phân tích hợp đồng Ethereum | Nguồn SmartBugs-wild (phần 2): `github.com/smartbugs/smartbugs-wild`, commit `91ec175` ghim trong `implement/configs/data.yaml` | Bài báo trích [TL-22] |
+| Bui và cộng sự. *InferCode* | Embedding token của BSP_SC; nhóm không dùng | Bài báo trích [TL-21]; [CXM-14] |
+| `sbp_dataset`, BSP_SC của nhóm tác giả | Nguồn hợp đồng; đọc mã để tham khảo; không phát hành lại | S5, S6 ở bảng trên |
+
+# Phụ lục C. Phần còn chờ
+
+- `00-mo-dau.md:3: > **NHÁP (R-05, chuẩn bị trước).** Khung báo cáo tổng đã ghép đủ bốn phần. Còn chờ: kết quả của lần `
+- `00-mo-dau.md:25: Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/7`
+- `03-bieu-dien-ma-demo.md:3: > **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần ch`
+- `03-bieu-dien-ma-demo.md:188: *(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*`
+- `03-bieu-dien-ma-demo.md:218: *(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*`
+- `03-bieu-dien-ma-demo.md:220: ## 3.10. Phân tích lỗi — chờ E-05`
+- `03-bieu-dien-ma-demo.md:233: *(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*`
+- `04-mo-hinh-thuc-nghiem.md:3: > **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5 và 4.7 đã viết xong. Mục 4.4 và 4.6 mới có k`
+- `04-mo-hinh-thuc-nghiem.md:177: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:183: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:189: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:195: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:201: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:207: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:213: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:220: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:226: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:232: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:238: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:244: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:270: | U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra `
+- `04-mo-hinh-thuc-nghiem.md:271: | U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |`
+- `04-mo-hinh-thuc-nghiem.md:272: | U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùn`
+- `04-mo-hinh-thuc-nghiem.md:273: | U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |`
+- `04-mo-hinh-thuc-nghiem.md:280: | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội b`
+- `04-mo-hinh-thuc-nghiem.md:281: | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi c`
+- `04-mo-hinh-thuc-nghiem.md:282: | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2`
+- `04-mo-hinh-thuc-nghiem.md:283: | N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |`
+- `05-ket-luan.md:3: > **NHÁP (R-05).** Mục 5.1 và 5.3 đã viết. Mục 5.2 viết sau khi có kết quả của `run_full` và E-05, t`
+- `05-ket-luan.md:17: (viết sau khi chạy: một câu cho mỗi câu hỏi Q1–Q5 ở phần 4, mục 4.4, kèm số và `run_id`)`

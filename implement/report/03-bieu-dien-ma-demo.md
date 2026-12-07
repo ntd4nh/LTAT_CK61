@@ -185,7 +185,7 @@ CFG của nhóm được so với CFG của Slither 0.11.6 trên 95 hàm (`imple
 - Slither không nhận ra khóa tự viết, và không dùng nhãn SBP. Nó đo một điều khác với nhãn của dữ liệu: dạng "gọi ra ngoài rồi mới ghi trạng thái".
 - Trên 499 hàm neutral lấy từ train, Slither cảnh báo 91 hàm (18,2%); trên 199 hàm nhãn 1 là 58 hàm (29,1%) (`docs/reports/data-stats.md` mục 6). Vì vậy F1 của B1 trên nhãn SBP sẽ thấp, dù Slither không hẳn sai.
 
-*(Kết quả B1 trên test: lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
+*(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
 
 ## 3.9. Demo
 
@@ -215,7 +215,7 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`).
 2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
 
-*(Điểm của từng câu lệnh với checkpoint final: lấy từ `results/demo/` sau khi `run_full` xong.)*
+*(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*
 
 ## 3.10. Phân tích lỗi — chờ E-05
 
