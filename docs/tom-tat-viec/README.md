@@ -39,3 +39,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 28 | [E-02](E-02.md) | Baseline B0 bằng luật (không học máy) | B – Trường (làm thay A – Nhi) | ✅ Xong | Mốc so sánh không cần huấn luyện cho bảng kết quả chính, đã chạy được trên val thật và chấm bằng E-01 |
 | 29 | [I-02](I-02.md) | Chạy thông cả chuỗi trên một ít dữ liệu thật | B – Trường (làm thay A – Nhi) | ✅ Xong | Chắc chắn các module ghép được trên hợp đồng thật và `data-v1` dựng lại được từ mã nguồn; có danh sách lỗi ghép nối đã xử lý |
 | 30 | [E-03](E-03.md) | Baseline Slither | B – Trường | ✅ Xong | Dự đoán của Slither trên toàn bộ hợp đồng test, gắn đúng vào câu lệnh, sẵn cho bảng kết quả chính |
+| 31 | [I-03](I-03.md) | Demo CLI và 5 tệp mẫu | B – Trường | ✅ Xong | Nhóm có lệnh demo từ tệp .sol ra câu lệnh nghi ngờ (text, JSON, HTML), 5 mẫu kèm đầu ra mong đợi và hướng dẫn chạy lại |

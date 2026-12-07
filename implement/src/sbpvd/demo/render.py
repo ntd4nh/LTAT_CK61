@@ -9,6 +9,12 @@ from sbpvd.demo.pipeline import DemoReport
 
 LIMITATION = ("Mô hình chỉ thấy thân hàm: modifier (ví dụ nonReentrant) không có trong đồ thị, "
               "nên câu lệnh trong hàm đã được khóa vẫn có thể bị báo (đặc tả P-03 mục 1).")
+MOCK_NOTE = ("CẢNH BÁO: đang dùng checkpoint mock của I-01 (huấn luyện trên dữ liệu giả); điểm không có ý nghĩa. "
+             "Dùng --checkpoint hoặc chạy run_full để có checkpoint final.")
+
+
+def _notes(r: DemoReport) -> list[str]:
+    return ([MOCK_NOTE] if r.model.get("mock") else []) + [LIMITATION]
 
 
 def to_text(r: DemoReport) -> str:
@@ -23,7 +29,7 @@ def to_text(r: DemoReport) -> str:
         lines.append("Không có câu lệnh nào có điểm vượt ngưỡng.")
     for s in r.skipped:
         lines.append(f"Bỏ qua {s['contract']}.{s['function']}: {s['reason']}")
-    lines += ["", LIMITATION]
+    lines += ["", *_notes(r)]
     return "\n".join(lines) + "\n"
 
 
@@ -60,7 +66,7 @@ table{{border-collapse:collapse}} .summary td,.summary th{{border:1px solid #ccc
 <h1>Câu lệnh nghi ngờ reentrancy — {html.escape(r.file)}</h1>
 <p>solc {html.escape(r.solc_version)} · ngưỡng {r.threshold} · {len(r.functions)} hàm · {len(r.findings)} câu lệnh nghi ngờ</p>
 <table class="summary"><tr><th>Dòng:cột</th><th>Điểm</th><th>Hợp đồng.hàm</th><th>Đoạn mã</th></tr>{table}</table>
-<p class="note">{html.escape(LIMITATION)}</p>
+{"".join(f'<p class="note">{html.escape(n)}</p>' for n in _notes(r))}
 <table class="src">{"".join(rows)}</table>
 </body></html>
 """
