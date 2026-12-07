@@ -131,6 +131,27 @@ def test_end_to_end_sample_lock_agree_report(tmp_path):
     assert "tác tử AI" in (tmp_path / "label-audit.md").read_text(encoding="utf-8")
 
 
+def test_sheet_reads_function_from_imported_file(tmp_path):
+    """Hàm nằm trong tệp được import (A056, A116 của lần lấy mẫu đầu): phiếu phải hiện mã của tệp chứa hàm, vì
+    ``span`` tính trên tệp đó chứ không phải ``file_path`` (tệp chính của đơn vị)."""
+    lib = "pragma solidity ^0.8.0;\ncontract Lib {\n  uint x;\n  function pay() public {\n    a.call();\n  }\n}\n"
+    unit = tmp_path / "u"
+    unit.mkdir()
+    (unit / "Lib.sol").write_text(lib, encoding="utf-8")
+    (unit / "Main.sol").write_text('pragma solidity ^0.8.0;\nimport "./Lib.sol";\ncontract Main is Lib {\n'
+                                   '  function g() public {\n    x = 1;\n  }\n}\n', encoding="utf-8")
+    start = lib.index("function pay")
+    graph = _graph("g", [(0, "low-level-call")], file_path="u/Main.sol")
+    graph["function_src"] = f"{start}:{lib.index('  }') + 3 - start}:0"   # chỉ số 0 = Lib.sol (sắp theo tên)
+    item = {"item_id": "A001", "stratum": "neutral", "file_path": "u/Main.sol", "solc_version": "0.8.34",
+            "contract": "Lib", "function": "pay", "start_line": 5, "end_line": 5, "node_kind": "ExpressionStatement",
+            "auto_label": 0, "call_kind": "low-level-call", "variant": "original_unguarded", "neutral_source": "",
+            "sbp": "", "original_file": ""}
+    text = A.sheet(item, graph, base=tmp_path)
+    assert ">>     5 |     a.call();" in text and "x = 1" not in text
+    assert "tệp được import `Lib.sol` (`u/Lib.sol`)" in text
+
+
 def test_training_code_never_reads_audit_results():
     """Kết quả kiểm tra nhãn không được dùng để chọn siêu tham số hay ngưỡng (giao thức mục 6)."""
     for path in (ROOT / "src" / "sbpvd" / "train").rglob("*.py"):

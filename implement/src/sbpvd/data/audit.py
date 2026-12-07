@@ -31,6 +31,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import sys
@@ -124,8 +125,8 @@ def samples_by_id(wanted: set[str], paths: Sequence[Path] = SAMPLE_FILES) -> dic
     return found
 
 
-def function_lines(file_path: str, function_src: str, base: Path = ROOT) -> tuple[int, list[str]]:
-    """(dòng đầu, các dòng) của hàm theo ``function_src`` (byte) trong tệp."""
+def function_lines(file_path: str | Path, function_src: str, base: Path = ROOT) -> tuple[int, list[str]]:
+    """(dòng đầu, các dòng) của hàm theo ``function_src`` (byte) trong tệp (đường dẫn tuyệt đối hoặc tính từ ``base``)."""
     start, length = (int(x) for x in function_src.split(":")[:2])
     data = (base / file_path).read_bytes()
     first = data[:start].count(b"\n") + 1
@@ -136,8 +137,14 @@ def function_lines(file_path: str, function_src: str, base: Path = ROOT) -> tupl
 
 
 def sheet(item: dict[str, Any], graph: dict[str, Any], base: Path = ROOT) -> str:
-    """Phiếu chấm Markdown của một mục: thông tin, rồi mã cả hàm với câu lệnh được đánh dấu ``>>``."""
-    first, lines = function_lines(graph["file_path"], graph["function_src"], base)
+    """Phiếu chấm Markdown của một mục: thông tin, rồi mã cả hàm với câu lệnh được đánh dấu ``>>``.
+
+    Mã lấy từ **tệp chứa hàm** (``eval.graph_source``). Tệp đó có thể là một tệp được import chứ không phải
+    ``file_path``, và ``span`` của nút tính trên tệp đó."""
+    from sbpvd.eval.graph_source import function_source
+
+    src = function_source(graph, base)
+    first, lines = function_lines(src.path, graph["function_src"], base)
     lo, hi = int(item["start_line"]), int(item["end_line"])
     body = []
     for i, text in enumerate(lines):
@@ -147,6 +154,8 @@ def sheet(item: dict[str, Any], graph: dict[str, Any], base: Path = ROOT) -> str
         f"# Mục {item['item_id']}",
         "",
         f"- Tệp: `{item['file_path']}` (solc {item['solc_version']})",
+        *([] if src.is_main else [f"- Hàm nằm trong tệp được import `{src.name}` "
+                                  f"(`{Path(os.path.relpath(src.path, base)).as_posix()}`); số dòng tính theo tệp này"]),
         f"- Hợp đồng, hàm: `{item['contract']}.{item['function']}`",
         f"- Câu lệnh được đánh dấu: dòng {lo}–{hi} (nút `{item['node_kind']}`)",
         f"- Nhãn tự động: **{item['auto_label']}**; `call_kind`: `{item['call_kind']}`",
