@@ -119,10 +119,17 @@ def build_vocabs(graphs: Iterable[dict[str, Any]], *, split: str, min_freq: int 
         raise VocabError(f"chỉ được xây từ vựng từ tập train, không phải {split!r} (P-04 mục 5.1)")
     if min_freq < 1:
         raise VocabError("min_freq phải ≥ 1")
-    graphs = list(graphs)
-    if not graphs:
+    seen = 0
+
+    def counted() -> Iterable[dict[str, Any]]:  # đọc theo luồng: không giữ cả tập train trong bộ nhớ (sửa M-03)
+        nonlocal seen
+        for g in graphs:
+            seen += 1
+            yield g
+
+    types, values = count_tokens(counted())
+    if not seen:
         raise VocabError("không có đồ thị nào để xây từ vựng")
-    types, values = count_tokens(graphs)
     return Vocabs(Vocab.from_counter(types, min_freq), Vocab.from_counter(values, min_freq), min_freq)
 
 
