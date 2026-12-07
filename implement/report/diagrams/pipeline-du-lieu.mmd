@@ -1,0 +1,13 @@
+%% Pipeline xây dữ liệu của nhóm, dựng theo mô tả ở trang 2–3 của bài báo [TL-03, TL-10] và đặc tả P-02.
+%% Số mẫu lấy từ docs/reports/data-stats.md mục 0 (manifest của D-06).
+flowchart TD
+    A["D-01 · Thu thập<br/>sbp_dataset của tác giả + SmartBugs-wild<br/>(ghim sha256)"]
+    B["D-02 · Biên dịch<br/>chọn solc theo pragma, lưu AST"]
+    C["D-03 · Nhận diện SBP chống reentrancy<br/>R1a: modifier khóa · R1b: khóa viết trong thân hàm"]
+    D["D-04 · Gỡ SBP<br/>biến thể strip-R1a / strip-R1b của tệp"]
+    E["D-05 · Gán nhãn câu lệnh (luật L1)<br/>hàm vừa gỡ khóa: câu lệnh có lời gọi ra ngoài → nhãn 1<br/>hàm không khóa: mọi câu lệnh → nhãn 0 (neutral)"]
+    F["G-04 · Đồ thị graph-v1<br/>nút câu lệnh mang cây AST, cạnh CFG"]
+    G["D-06 · Lọc trùng và chia theo nhóm<br/>1.101.072 mẫu → 130.520 mẫu"]
+    H[("data-v1<br/>train 104.283 · val 13.100 · test 13.137 hàm")]
+    A --> B --> C --> D --> E --> F --> G --> H
+    C -. "hàm không có SBP" .-> E
