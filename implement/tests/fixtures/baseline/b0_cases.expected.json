@@ -1,0 +1,10 @@
+{
+ "_doc": "Đáp án viết tay cho E-02: với mỗi hàm, mỗi câu lệnh (theo dòng bắt đầu của span) có [B0a, B0b]. B0a = 1 nếu câu lệnh có lời gọi ra ngoài; B0b = 1 nếu có lời gọi ra ngoài và có đường đi trên CFG (ít nhất một cạnh, theo chiều gốc) tới một câu lệnh ghi biến trạng thái (P-04 mục 3.2). Nút for gồm khởi tạo, điều kiện và cập nhật nằm ở dòng 34.",
+ "classic": {"19": [0, 0], "20": [1, 1], "21": [0, 0], "22": [0, 0]},
+ "cei": {"27": [0, 0], "28": [0, 0], "29": [1, 0]},
+ "loop": {"34": [0, 0], "35": [0, 0], "36": [1, 1]},
+ "inCondition": {"42": [1, 1], "43": [0, 0]},
+ "noCall": {"49": [0, 0]},
+ "callThenEmit": {"54": [1, 0], "55": [0, 0]},
+ "callAndWrite": {"60": [1, 0]}
+}
