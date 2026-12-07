@@ -59,7 +59,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ✅ Xong | [D-06](bao-cao-viec/D-06.md) |
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
-| I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | 🟦 Đang làm | — |
+| I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟩 Sẵn sàng | — |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
@@ -159,3 +159,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 65 | E-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/E-03-slither-baseline` | Dùng tiếp phần làm trước đã có trên `main`; chạy trên hợp đồng của test `data-v1` |
 | 66 | E-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: Slither 0.11.6 chạy trên đơn vị biên dịch D-02 dựng lại (kể cả biến thể), 3 tiến trình, timeout 600 giây; chạy được 2.321/2.327 tệp (99,74%), 3.336/3.347 hợp đồng (99,67%), 6 lỗi ghi ở `failures.jsonl`; 95.690 dự đoán qua validator `prediction-v1` (phủ đủ nút của 13.086 đồ thị); kiểm tra tay 10 cảnh báo (seed 0): ánh xạ đúng nút cả 10; chạy lại từ cache ra cùng tệp; không tính chỉ số trên test. Mở khóa E-04 (C – Danh; B – Trường làm thay) |
 | 67 | I-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/I-03-demo` | Dùng tiếp khung demo đã có trên `main`; thay bộ biên dịch tạm bằng D-02 và bộ chấm giả bằng checkpoint (mock của I-01, final của `run_full`) |
+| 68 | I-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: demo dùng D-02 → G-01…G-03 → M-04 với τ của checkpoint (final của `run_full` nếu có, không thì mock có cảnh báo); 5 mẫu (mẫu 5 thuộc test `data-v1`, chỉ lưu đường dẫn và sha256); test huấn luyện lại checkpoint mock cố định và so 5 JSON với `demo/expected/`; mã thoát 2–7 đúng; bản clone mới (Python 3.13, torch CPU) cài theo hướng dẫn và chạy demo được, 1516 test qua. Chưa mở trọn việc nào: R-02 còn chờ E-05; I-04, X-02 còn chờ E-04; R-06 còn chờ R-01, R-02, R-03 |
