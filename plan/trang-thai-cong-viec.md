@@ -61,9 +61,9 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ✅ Xong | [D-07](bao-cao-viec/D-07.md) |
-| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
+| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | 🟩 Sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
-| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | 🟩 Sẵn sàng | — |
+| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ✅ Xong | [D-09](bao-cao-viec/D-09.md) |
 | E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟩 Sẵn sàng | — |
 | E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-03 | Báo cáo và slide phần mô hình và kết quả | C | E-04 | 9 | ⬜ Chưa sẵn sàng | — |
@@ -164,3 +164,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 70 | I-03 | sửa lỗi | B – Trường | nhánh `fix/I-03-d5-formats` | Không có issue (máy không có `gh`). `demo.expected --all-formats` không còn ghi bản text, HTML của mẫu 5 (hai bản này in mã của tác giả), để `run_full` không đưa mã đó vào `results/demo/`; 1 test mới |
 | 71 | D-07 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/D-07-label-audit` | Theo thiết kế ở `plan/ban-giao-tam-dung.md` mục 4: giao thức, `audit.py`, lấy 75 + 75 câu lệnh từ test của `data-v1` (seed 20261207); người chấm là tác tử AI (Claude Opus 5.5, mức max): hai lượt chạy song song, mỗi lượt một thư mục riêng |
 | 72 | D-07 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | — | Tự kiểm tra đạt: 150 mục (75 nhãn 1, 75 neutral có lời gọi) từ test `data-v1`, seed 20261207; người chấm là tác tử AI (AI-1, AI-2, phân xử AI-3, Claude Opus 5.5), ghi rõ trong báo cáo; lượt 1 khóa sha256 `c07d7751…` trước lượt 2; κ 0,922 (5 mã, bootstrap 0,859–0,968), 0,933 (hai mức); 7 bất đồng đều phân xử có lý do; tầng nhãn 1 chỉ 2/75 `dung` (Wilson 0,7–9,2%), 56 `khong_khai_thac`, 17 `khong_lien_quan`; neutral 73/75 `dung`; tỷ lệ gia trọng 87,0% (83,5–89,6%); A056, A116 chấm lại sau khi sửa phiếu (hàm trong tệp import); mã train không đọc kết quả audit (test). Mở khóa D-09 (B – Trường) |
+| 73 | D-09 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/D-09-audit-round2` | Lượt 2 đã chấm song song với lượt 1 trong đợt của D-07 (tác tử AI-2, không được biết thư mục của lượt 1); việc này chỉ còn tự kiểm tra và đóng việc |
+| 74 | D-09 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: `audit check data/audit/audit_2.csv` 0 lỗi (150/150 mục, không ô trống, mã hợp lệ với tầng); 20 mục `khong_chac` đều có ghi chú; cùng `items.csv` của D-07; `audit_2.csv` (sha256 `f53b5f2f…`) đưa vào sau khi lượt 1 đã khóa; trùng lượt 1 ở 143/150 mục (κ 0,922). Người chấm là tác tử AI [ĐX]; không tham gia phân xử vì giao thức đòi người phân xử khác hai người chấm [ĐX]. Mở khóa D-08 (A – Nhi; B – Trường làm thay) |
