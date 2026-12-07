@@ -5,10 +5,13 @@
 #     pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 #   GPU NVIDIA: lấy lệnh trên https://pytorch.org/get-started/locally/ cho torch 2.15.0.
 #     GPU RTX 50xx (ví dụ máy làm P-05) cần bản dựng với CUDA 12.8 trở lên.
+#     torch 2.15.0 bản GPU hiện chỉ có ở chỉ mục cu132 và phải ghi rõ hậu tố (pip coi bản +cpu đã khớp "torch==2.15.0"):
+#     pip install "torch==2.15.0+cu132" --index-url https://download.pytorch.org/whl/cu132
 # Sau đó:
 #   pip install -r requirements-ml.txt
 #
 # Đã kiểm tra: Windows 11, Python 3.12.10, torch 2.15.0+cpu, torch_geometric 2.8.1 (G-05).
+# Đã kiểm tra thêm: Windows 11, Python 3.11.9, torch 2.15.0+cu132 trên RTX 3050 Ti 4 GB (driver 592.00), torch_geometric 2.8.1 (máy B – Trường, I-01).
 # Sinh bằng: pip freeze, trừ các gói đã có trong requirements-lock.txt.
 torch==2.15.0
 torch_geometric==2.8.1
