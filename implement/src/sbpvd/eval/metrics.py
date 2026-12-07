@@ -16,12 +16,12 @@ cộng khối tùy chọn ``by_call_kind`` (mục 8.2). Giá trị không xác �
 
 Nhãn **không** đọc từ tệp dự đoán (P-04 mục 8.2), để không ai sửa được nhãn khi đánh giá.
 
-Dùng::
+Dùng chung cho mọi phương pháp (mô hình, B0, B1) qua ``evaluate()``: kiểm tra tệp dự đoán bằng validator
+``prediction-v1`` của S-03 (kể cả phủ đủ nút câu lệnh), ghép nhãn, tính chỉ số, rồi kiểm tra bản ghi bằng
+validator ``metrics-v1`` trước khi trả về. Dòng lệnh::
 
     python -m sbpvd.eval.metrics --predictions runs/x/pred.jsonl --graphs data/graphs/test.jsonl \\
         --split test --threshold-contract 0.42 --out runs/x/metrics.json --md runs/x/metrics.md
-
-Ghi chú: schema ``prediction-v1``/``metrics-v1`` do S-03 (C) chốt; module này theo danh sách trường ở P-04 mục 8.2.
 """
 
 from __future__ import annotations
@@ -34,6 +34,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from sbpvd.eval.validate import validate_metrics, validate_prediction_records
+
+SCHEMA_VERSION = "metrics-v1"
+SPLITS = ("train", "val", "test")
 CONTINUOUS_METHODS = frozenset({"ssgnn", "b2", "b3"})
 METHODS = CONTINUOUS_METHODS | {"b0a", "b0b", "b1"}
 BLOCK_KEYS = ("tp", "fp", "fn", "tn", "precision", "recall", "f1", "fpr", "pr_auc", "support_pos", "support_neg")
@@ -98,34 +102,54 @@ def average_precision(labels: Sequence[int], scores: Sequence[float]) -> float |
     return ap
 
 
+def f1_score(tp: int, fp: int, fn: int) -> float | None:
+    """F1 = 2·P·R / (P + R), viết dạng tương đương 2·TP / (2·TP + FP + FN) để không có sai số làm tròn ở bước
+    trung gian: hai F1 bằng nhau về toán học luôn ra cùng một số thực. ``None`` khi không có nhãn dương; 0 khi
+    không có dự đoán dương (mục 7.1)."""
+    if tp + fn == 0:
+        return None
+    return 2 * tp / (2 * tp + fp + fn)
+
+
 def block(labels: Sequence[int], preds: Sequence[int], scores: Sequence[float] | None) -> dict[str, Any]:
     """Một khối chỉ số; ``scores=None`` thì không tính PR-AUC (B0, B1)."""
     tp, fp, fn, tn = confusion(labels, preds)
-    precision = tp / (tp + fp) if tp + fp else None
-    recall = tp / (tp + fn) if tp + fn else None
-    if recall is None:
-        f1 = None
-    elif precision is None or precision + recall == 0:
-        f1 = 0.0
-    else:
-        f1 = 2 * precision * recall / (precision + recall)
-    return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "precision": precision, "recall": recall, "f1": f1,
+    return {"tp": tp, "fp": fp, "fn": fn, "tn": tn,
+            "precision": tp / (tp + fp) if tp + fp else None,
+            "recall": tp / (tp + fn) if tp + fn else None,
+            "f1": f1_score(tp, fp, fn),
             "fpr": fp / (fp + tn) if fp + tn else None,
             "pr_auc": average_precision(labels, scores) if scores is not None else None,
             "support_pos": tp + fn, "support_neg": fp + tn}
 
 
 def best_threshold(labels: Sequence[int], scores: Sequence[float]) -> tuple[float, float]:
-    """Ngưỡng cho F1 cao nhất (P-04 mục 4.3): duyệt mọi giá trị điểm có trong dữ liệu, hòa thì lấy ngưỡng
-    lớn hơn. Trả về (τ, F1). Tiện ích cho M-03 (C) — chỉ dùng trên validation."""
-    best = (float("-inf"), -1.0)
-    for tau in sorted(set(scores), reverse=True):
-        f1 = block(labels, [int(s >= tau) for s in scores], None)["f1"] or 0.0
-        if f1 > best[1]:
-            best = (tau, f1)
-    if best[1] < 0:
+    """Ngưỡng cho F1 cao nhất (P-04 mục 4.3): duyệt mọi giá trị điểm có trong dữ liệu (dự đoán dương khi
+    ``score ≥ τ``), hòa thì lấy ngưỡng lớn hơn. Trả về (τ, F1). Chỉ dùng trên validation.
+
+    Một lượt sau khi sắp xếp (O(n log n)). F1 so sánh dưới dạng phân số 2·TP / (2·TP + FP + FN) bằng phép nhân
+    chéo số nguyên, nên ca hòa đúng về toán học luôn được nhận là hòa. Không có nhãn dương thì F1 ở mọi
+    ngưỡng là 0 và τ là điểm lớn nhất (giống ``best_f1_threshold`` của M-03)."""
+    if len(labels) != len(scores):
+        raise EvalError(f"labels ({len(labels)}) và scores ({len(scores)}) khác độ dài")
+    if not len(scores):
         raise EvalError("không có điểm nào để chọn ngưỡng")
-    return best
+    n_pos = sum(1 for y in labels if y == 1)
+    pairs = sorted(zip(scores, labels), key=lambda x: -x[0])
+    best_tau, best_num, best_den = pairs[0][0], -1, 1
+    tp = fp = i = 0
+    while i < len(pairs):
+        tau = pairs[i][0]
+        while i < len(pairs) and pairs[i][0] == tau:  # điểm bằng nhau cùng vượt một ngưỡng
+            if pairs[i][1] == 1:
+                tp += 1
+            else:
+                fp += 1
+            i += 1
+        num, den = 2 * tp, 2 * tp + fp + (n_pos - tp)  # den ≥ 1 vì đã có ít nhất một dự đoán dương
+        if num * best_den > best_num * den:  # lớn hơn hẳn mới đổi: hòa thì giữ ngưỡng lớn hơn đã gặp trước
+            best_tau, best_num, best_den = tau, num, den
+    return best_tau, best_num / best_den
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +187,8 @@ def compute_metrics(nodes: Sequence[NodeEval], *, method: str, threshold: float,
 
     by_kind = {kind: blk([n for n in candidates if n.call_kind == kind])
                for kind in sorted({n.call_kind for n in candidates})}
-    metrics = {"run_id": run_id, "method": method, "split": split, "seed": seed, "threshold": threshold,
+    metrics = {"schema_version": SCHEMA_VERSION,
+               "run_id": run_id, "method": method, "split": split, "seed": seed, "threshold": threshold,
                "threshold_contract": threshold_contract if continuous else None,
                "statement": blk(nodes), "statement_candidates": blk(candidates) if candidates else block([], [], None),
                "contract": contract, "by_call_kind": by_kind}
@@ -218,6 +243,31 @@ def join(predictions: Iterable[dict], graphs: Iterable[dict]) -> tuple[list[Node
     return out, {"run_id": run_id, "method": method, "seed": seed, "threshold": threshold}
 
 
+def _shown(issues: Sequence[Any], limit: int = 5) -> str:
+    text = "; ".join(str(i) for i in issues[:limit])
+    return text + (f"; … và {len(issues) - limit} lỗi khác" if len(issues) > limit else "")
+
+
+def evaluate(predictions: Sequence[dict], graphs: Sequence[dict], *, split: str,
+             threshold_contract: float | None = None) -> tuple[dict[str, Any], list[str]]:
+    """Đường dùng chung cho mô hình, B0 và B1: kiểm tra dự đoán bằng validator ``prediction-v1`` (S-03, có
+    kiểm tra phủ đủ nút câu lệnh của ``graphs``), ghép nhãn, tính chỉ số, rồi kiểm tra bản ghi bằng validator
+    ``metrics-v1`` trước khi trả về. Trả về (bản ghi ``metrics-v1``, các lưu ý cho người đọc).
+
+    Báo ``EvalError`` khi đầu vào không hợp lệ; bản ghi chỉ số không qua validator là lỗi của chính module này."""
+    if split not in SPLITS:
+        raise EvalError(f"split {split!r} không thuộc {list(SPLITS)}")
+    issues = validate_prediction_records(enumerate(predictions, start=1), graphs)
+    if issues:
+        raise EvalError(f"tệp dự đoán không qua validator prediction-v1 ({len(issues)} lỗi): {_shown(issues)}")
+    nodes, run = join(predictions, graphs)
+    metrics, warnings = compute_metrics(nodes, split=split, threshold_contract=threshold_contract, **run)
+    issues = validate_metrics(metrics)
+    if issues:  # không xảy ra nếu công thức đúng; để lỗi lộ ra ngay thay vì ghi một tệp sai
+        raise AssertionError(f"metrics.json không qua validator metrics-v1: {_shown(issues)}")
+    return metrics, warnings
+
+
 # ---------------------------------------------------------------------------
 # Bảng Markdown và dòng lệnh
 # ---------------------------------------------------------------------------
@@ -255,22 +305,26 @@ def read_jsonl(path: str | Path) -> list[dict]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Tính chỉ số từ dự đoán (prediction-v1) và đồ thị (graph-v1).")
     parser.add_argument("--predictions", required=True, help="tệp .jsonl dự đoán của một lần chạy")
     parser.add_argument("--graphs", required=True, nargs="+", help="tệp .jsonl đồ thị của tập được đánh giá")
-    parser.add_argument("--split", required=True, help="train | val | test")
+    parser.add_argument("--split", required=True, choices=SPLITS)
     parser.add_argument("--threshold-contract", type=float, default=None, help="τ_c (bắt buộc với ssgnn, b2, b3)")
     parser.add_argument("--out", help="ghi metrics.json")
     parser.add_argument("--md", help="ghi bảng Markdown")
     args = parser.parse_args(argv)
     graphs = [g for path in args.graphs for g in read_jsonl(path)]
     try:
-        nodes, run = join(read_jsonl(args.predictions), graphs)
-        metrics, warnings = compute_metrics(nodes, split=args.split, threshold_contract=args.threshold_contract, **run)
+        metrics, warnings = evaluate(read_jsonl(args.predictions), graphs, split=args.split,
+                                     threshold_contract=args.threshold_contract)
     except EvalError as exc:
         print(f"[LỖI] {exc}", file=sys.stderr)
         return 1
     if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(metrics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     table = to_markdown(metrics, warnings)
     if args.md:
