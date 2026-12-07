@@ -38,3 +38,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 27 | [D-06](D-06.md) | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | B – Trường (làm thay C – Danh) | ✅ Xong | Bộ dữ liệu cố định `data-v1` chia theo nhóm không rò rỉ giữa các tập, kèm tệp khóa sha256 để máy khác kiểm tra trước khi huấn luyện |
 | 28 | [E-02](E-02.md) | Baseline B0 bằng luật (không học máy) | B – Trường (làm thay A – Nhi) | ✅ Xong | Mốc so sánh không cần huấn luyện cho bảng kết quả chính, đã chạy được trên val thật và chấm bằng E-01 |
 | 29 | [I-02](I-02.md) | Chạy thông cả chuỗi trên một ít dữ liệu thật | B – Trường (làm thay A – Nhi) | ✅ Xong | Chắc chắn các module ghép được trên hợp đồng thật và `data-v1` dựng lại được từ mã nguồn; có danh sách lỗi ghép nối đã xử lý |
+| 30 | [E-03](E-03.md) | Baseline Slither | B – Trường | ✅ Xong | Dự đoán của Slither trên toàn bộ hợp đồng test, gắn đúng vào câu lệnh, sẵn cho bảng kết quả chính |
