@@ -1,0 +1,122 @@
+{
+ "format": "technical-check-v1",
+ "mock": false,
+ "note": "Kiểm tra kỹ thuật, không phải kết quả thí nghiệm: một epoch, không chọn cấu hình, không đọc test, không ghi registry.",
+ "preflight": {
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "torch": "2.15.0+cu132",
+  "torch_geometric": "2.8.1",
+  "cuda_available": true,
+  "grid": "full",
+  "mock": false,
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+   "vram_gb": 4.0
+  },
+  "device": "cuda",
+  "data": {
+   "tag": "data-v1",
+   "lock": "configs/data-v1.lock.json",
+   "manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7"
+  },
+  "disk_free_gb": 150.7
+ },
+ "load_seconds": 2.7,
+ "data": {
+  "train_graphs": 104283,
+  "val_graphs": 13100,
+  "packed_mb": 144.0,
+  "vocab_hash": "446bb26ce9143dc0"
+ },
+ "run": {
+  "run_id": "check-ssgnn-1ep-5c465f00",
+  "dir": "runs/check/check-ssgnn-1ep-5c465f00",
+  "config_hash": "5c465f005fbb31b5",
+  "config": {
+   "model": {
+    "d_h": 150,
+    "num_layers": 3,
+    "dropout": 0.1
+   },
+   "train": {
+    "lr": 0.001
+   }
+  },
+  "device": "cuda",
+  "epoch_seconds": 124.652,
+  "predictions": 97495,
+  "predict_device": "cpu",
+  "predict_val_seconds": 25.5,
+  "evaluate_val_seconds": 14.2,
+  "prediction_issues": 0,
+  "metrics_issues": 0,
+  "val_f1_checkpoint": 0.41729323308270677,
+  "val_f1_reloaded": 0.41729323308270677,
+  "val_f1_abs_diff": 0.0,
+  "val_f1_tolerance": 0.005,
+  "reload_matches_checkpoint": true,
+  "warnings": [],
+  "gpu_vs_cpu": {
+   "max_abs_diff_score": 2.682209014892578e-07,
+   "flips_at_threshold": 0
+  }
+ },
+ "timing": {
+  "batches_per_epoch": 3259,
+  "calibration": 1.131,
+  "ms_per_batch": {
+   "b2/d_h=100/K=2": 8.4,
+   "b2/d_h=100/K=3": 7.6,
+   "b2/d_h=100/K=4": 8.4,
+   "b2/d_h=150/K=2": 6.5,
+   "b2/d_h=150/K=3": 7.0,
+   "b2/d_h=150/K=4": 7.6,
+   "b3/d_h=100/K=0": 33.6,
+   "b3/d_h=150/K=0": 34.6,
+   "ssgnn/d_h=100/K=2": 36.2,
+   "ssgnn/d_h=100/K=3": 37.4,
+   "ssgnn/d_h=100/K=4": 39.1,
+   "ssgnn/d_h=150/K=2": 38.1,
+   "ssgnn/d_h=150/K=3": 33.8,
+   "ssgnn/d_h=150/K=4": 37.0
+  },
+  "epoch_seconds": {
+   "b2/d_h=100/K=2": 30.8,
+   "b2/d_h=100/K=3": 28.2,
+   "b2/d_h=100/K=4": 31.0,
+   "b2/d_h=150/K=2": 23.8,
+   "b2/d_h=150/K=3": 25.6,
+   "b2/d_h=150/K=4": 28.1,
+   "b3/d_h=100/K=0": 124.0,
+   "b3/d_h=150/K=0": 127.5,
+   "ssgnn/d_h=100/K=2": 133.3,
+   "ssgnn/d_h=100/K=3": 137.8,
+   "ssgnn/d_h=100/K=4": 144.2,
+   "ssgnn/d_h=150/K=2": 140.4,
+   "ssgnn/d_h=150/K=3": 124.7,
+   "ssgnn/d_h=150/K=4": 136.4
+  },
+  "predict_eval_seconds_per_split": 39.8,
+  "post_train_seconds_rough": 426.8
+ },
+ "estimate_seconds": {
+  "full": {
+   "11": 65539.2,
+   "30": 173057.0,
+   "100": 569175.4
+  },
+  "reduced": {
+   "11": 22756.8,
+   "30": 59261.9,
+   "100": 193754.5
+  }
+ },
+ "estimate_note": "Mỗi run dừng sớm sau ít nhất 11 epoch (patience 10) và nhiều nhất 100; 30 epoch là giả định [ĐX]. Ước tính tuyến tính theo thời gian một lô đo được, hiệu chỉnh theo epoch SS-GNN đo thật.",
+ "memory": {
+  "peak_rss_mb": 2235.3,
+  "peak_gpu_mb": 78.6
+ },
+ "seconds": 229.4,
+ "status": "đạt"
+}

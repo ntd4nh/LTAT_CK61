@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import csv
 import io
+import time
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 P05_COLUMNS = ("run_id", "commit", "config_hash", "manifest_hash", "vocab_hash", "seed", "split", "statement_precision",
                "statement_recall", "statement_f1", "checkpoint_path", "checkpoint_sha256")
@@ -70,7 +71,20 @@ def write(path: str | Path, rows: Iterable[dict[str, Any]]) -> None:
         w.writerow({c: _fmt(row.get(c)) for c in COLUMNS})
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(buf.getvalue(), encoding="utf-8", newline="")
-    tmp.replace(path)
+    _replace(tmp, path)
+
+
+def _replace(tmp: Path, path: Path, tries: int = 8, sleep: Callable[[float], None] = time.sleep) -> None:
+    """Thay ``path`` bằng ``tmp`` nguyên khối. Trên Windows, trình quét virus hay bộ đánh chỉ mục có thể đang mở
+    ``path`` trong chốc lát, khi đó thay tệp báo PermissionError: thử lại vài lần (tổng chờ 7 giây) [ĐX]."""
+    for i in range(tries):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            sleep(0.25 * (i + 1))
 
 
 def append(path: str | Path, row: dict[str, Any]) -> dict[str, str]:

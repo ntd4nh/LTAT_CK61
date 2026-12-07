@@ -188,6 +188,41 @@ def test_final_config_is_not_silently_overwritten(straight, tmp_path):
         ctx.log.close()
 
 
+def test_resume_refuses_a_different_grid(straight):
+    out, _ = straight
+    ctx = _ctx(out)
+    try:
+        ctx.grid = "reduced"
+        with pytest.raises(RF.RunFullError, match="đã chạy với --grid smoke"):
+            RF.preflight(ctx)
+    finally:
+        ctx.log.close()
+
+
+def test_technical_check_never_touches_test_or_registry(tmp_path, monkeypatch):
+    """``--check`` (chạy trước trên máy sẽ train): 1 epoch, nạp lại, dự đoán val qua validator và E-01, ước tính giờ
+    cho hai lưới; thư mục riêng, không registry, không đọc tệp test (trừ băm sha256 khi kiểm tra khóa dữ liệu)."""
+    from sbpvd.train import train as TR
+
+    read = []
+    real_read = TR.read_graphs
+    monkeypatch.setattr(TR, "read_graphs", lambda p: read.append(Path(p).name) or real_read(p))
+    rc = RF.main(["--check", "--mock", "--grid", "smoke", "--mock-dir", str(tmp_path), "--device", "cpu", "--quiet"])
+    assert rc == 0
+    info = json.loads((tmp_path / "results" / "check" / "technical-check.json").read_text(encoding="utf-8"))
+    run = info["run"]
+    assert run["run_id"].startswith("check-ssgnn-1ep-") and run["prediction_issues"] == 0
+    assert run["metrics_issues"] == 0 and run["reload_matches_checkpoint"] is True
+    assert set(info["estimate_seconds"]) == {"full", "reduced"}
+    full, reduced = info["estimate_seconds"]["full"], info["estimate_seconds"]["reduced"]
+    assert full["11"] < full["30"] < full["100"] and reduced["30"] < full["30"]
+    assert len(info["timing"]["ms_per_batch"]) == 14  # (phương pháp, d_h, K) của lưới đầy đủ
+    assert "test.jsonl" not in read
+    assert not (tmp_path / "results" / "registry.csv").exists()
+    assert not (tmp_path / "results" / "check" / "registry.csv").exists()
+    assert not list((tmp_path / "runs").rglob("test.jsonl"))
+
+
 def test_bootstrap_is_paired_by_contract_and_deterministic():
     a = {("f", f"c{i}"): (i % 3, 1, i % 2) for i in range(20)}
     b = {k: (0, 2, 1) for k in a}
@@ -198,3 +233,83 @@ def test_bootstrap_is_paired_by_contract_and_deterministic():
     assert A.mean_sd([0.5, 0.7, 0.6])[:2] == pytest.approx((0.6, 0.1))
     text = "a\n<!-- AUTO:main -->\ncũ\n<!-- /AUTO:main -->\nb\n"
     assert A.replace_block(text, "main", "mới") == "a\n<!-- AUTO:main -->\nmới\n<!-- /AUTO:main -->\nb\n"
+
+
+def test_rel_keeps_paths_under_implement_relative():
+    # runs/ có thể là junction sang ổ khác; đường dẫn ghi ra vẫn phải tính từ implement/
+    assert RF._rel(RF.ROOT / "runs" / "check" / "x") == "runs/check/x"
+    assert RF._rel(RF.ROOT / "results" / "check") == "results/check"
+
+
+def test_outputs_to_commit_have_no_machine_paths(tmp_path, monkeypatch):
+    # results/ được commit sau lần chạy chính thức: registry, DONE.json, log, con trỏ checkpoint không được lộ
+    # đường dẫn của máy (tên người dùng, ổ đĩa), chỉ ghi đường dẫn tính từ implement/
+    monkeypatch.setattr(RF, "REL_BASE", tmp_path)
+    out = tmp_path / "m"
+    _run(out)
+    res = out / "results"
+    for f in (res / "registry.csv", res / "DONE.json", res / "logs" / "run_full.log", res / "final-checkpoint.json",
+              res / "analysis.json"):  # tolerance.json chỉ có khi chạy GPU
+        text = f.read_text(encoding="utf-8")
+        for prefix in {str(tmp_path), tmp_path.as_posix(), str(tmp_path.resolve()), tmp_path.resolve().as_posix()}:
+            assert prefix not in text, (f.name, prefix)
+    rows = R.read(res / "registry.csv")
+    assert rows and all(r["checkpoint_path"].startswith("m/runs/") for r in rows if r["checkpoint_path"])
+
+
+def test_transient_file_lock_reruns_and_other_errors_do_not(monkeypatch):
+    # Windows: trình quét virus mở đúng tệp vừa ghi → os.replace báo PermissionError; run chạy tiếp được nên gọi lại
+    calls, waits, logged = [], [], []
+    ctx = type("C", (), {"log": staticmethod(logged.append)})()
+
+    def flaky(_ctx):
+        calls.append(1)
+        if len(calls) < 3:
+            raise PermissionError(5, "Access is denied", str(RF.REL_BASE / "runs" / "x" / "registry.csv"))
+        return {"ok": True}
+
+    monkeypatch.setattr(RF, "run", flaky)
+    assert RF.run_with_retry(ctx, sleep=waits.append) == {"ok": True}
+    assert len(calls) == 3 and waits == list(RF.TRANSIENT_WAITS[:2]) and len(logged) == 2
+
+    def missing(_ctx):
+        raise FileNotFoundError(2, "No such file", "x")
+
+    monkeypatch.setattr(RF, "run", missing)
+    with pytest.raises(FileNotFoundError):
+        RF.run_with_retry(ctx, sleep=waits.append)
+    assert len(waits) == 2  # lỗi không phải khóa tệp: không chờ, không chạy lại
+
+    def always(_ctx):
+        raise PermissionError(5, "Access is denied", "x")
+
+    monkeypatch.setattr(RF, "run", always)
+    with pytest.raises(PermissionError):
+        RF.run_with_retry(ctx, sleep=lambda s: None)
+
+
+def test_log_lines_drop_the_machine_prefix(tmp_path):
+    log = RF.Log(tmp_path / "l.log", echo=None)
+    base = RF.REL_BASE
+    log(f"[LỖI] PermissionError: [WinError 5] Access is denied: {str(base / 'runs' / 'a.tmp')!r} -> "
+        f"{str(base / 'runs' / 'a')!r}; xong → {(base / 'results' / 'DONE.json').as_posix()}")
+    log.close()
+    text = (tmp_path / "l.log").read_text(encoding="utf-8")
+    assert str(base) not in text and base.as_posix() not in text and str(base).replace("\\", "\\\\") not in text
+    assert "results/DONE.json" in text
+
+
+def test_registry_write_retries_a_briefly_locked_file(tmp_path, monkeypatch):
+    real, fails = Path.replace, []
+
+    def flaky(self, target):
+        if len(fails) < 2:
+            fails.append(1)
+            raise PermissionError(5, "Access is denied")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", flaky)
+    monkeypatch.setattr(R.time, "sleep", lambda s: None)
+    R.write(tmp_path / "registry.csv", [{"run_id": "a", "split": "val"}])
+    assert len(fails) == 2 and R.read(tmp_path / "registry.csv")[0]["run_id"] == "a"
+
