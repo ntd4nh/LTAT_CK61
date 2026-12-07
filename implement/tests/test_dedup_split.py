@@ -205,6 +205,13 @@ def test_same_seed_gives_identical_manifest(result, corpus):
     assert D.dumps_manifest(build(corpus).manifest) == D.dumps_manifest(result.manifest)
 
 
+def test_streamed_manifest_is_byte_identical(result, tmp_path):
+    path = tmp_path / "manifest.json"
+    sha = D.write_manifest(result.manifest, path)
+    text = D.dumps_manifest(result.manifest).encode("utf-8")
+    assert path.read_bytes() == text and sha == hashlib.sha256(text).hexdigest()
+
+
 def test_cli_twice_gives_identical_files(corpus, tmp_path):
     def run(out):
         return D.main(["run", "--samples", str(corpus.samples), "--graphs", str(corpus.graphs), "--sources",

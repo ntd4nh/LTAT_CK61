@@ -575,6 +575,24 @@ def dumps_manifest(manifest: dict[str, Any]) -> str:
     return json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=1) + "\n"
 
 
+def write_manifest(manifest: dict[str, Any], path: Path) -> str:
+    """Ghi manifest theo luồng (cùng từng byte với ``dumps_manifest``) và trả về sha256 của tệp.
+
+    Không dựng cả chuỗi JSON trong RAM: manifest thật có hơn một triệu mẫu, chuỗi đó cần vài trăm MB."""
+    h = hashlib.sha256()
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        enc = json.JSONEncoder(ensure_ascii=False, sort_keys=True, indent=1)
+        for chunk in enc.iterencode(manifest):
+            b = chunk.encode("utf-8")
+            h.update(b)
+            f.write(b)
+        f.write(b"\n")
+        h.update(b"\n")
+    tmp.replace(path)
+    return h.hexdigest()
+
+
 def write_split_graphs(manifest: dict[str, Any], graph_paths: list[Path], out_dir: Path) -> dict[str, int]:
     """Ghi đồ thị của mẫu được giữ vào ``<out_dir>/<tập>.jsonl``, giữ nguyên dòng gốc và thứ tự đầu vào."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -853,9 +871,7 @@ def run(samples: list[str], graphs: list[str], sources: str, out: str, *, base: 
     check = check_split(result.manifest, graph_paths, result.fingerprints)
     out_dir = _abs(out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    text = dumps_manifest(result.manifest)
-    (out_dir / "manifest.json").write_bytes(text.encode("utf-8"))
-    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    sha = write_manifest(result.manifest, out_dir / "manifest.json")
     graph_counts = write_split_graphs(result.manifest, graph_paths, out_dir) if write_graphs else {}
     run_info = {"manifest_sha256": sha, "commit": git_commit(), "python": platform.python_version(),
                 "numpy": np.__version__, "graph_files": graph_counts, "check_ok": check.ok}
