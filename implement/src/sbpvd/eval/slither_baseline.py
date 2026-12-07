@@ -92,12 +92,39 @@ def call_lines(results: Iterable[dict], file_path: str, checks: Iterable[str] = 
     return lines
 
 
-def iter_predict(graphs: Iterable[dict], lines_by_file: dict[str, set[int]], *, run_id: str) -> Iterator[dict]:
-    """Dự đoán ``prediction-v1`` của B1 cho mọi nút câu lệnh của các đồ thị có tệp trong ``lines_by_file``."""
+def other_call_lines(results: Iterable[dict], checks: Iterable[str] = B1_CHECKS) -> dict[str, set[int]]:
+    """{tên nguồn: dòng lời gọi} cho các tệp khác của đơn vị (tên ``unit:<tên nguồn>`` sau ``relabel``)."""
+    results = list(results)
+    names = {(e.get("source_mapping") or {}).get("filename_relative", "")[len(OTHER_FILE):]
+             for r in results for e in r.get("elements", [])
+             if ((e.get("source_mapping") or {}).get("filename_relative") or "").startswith(OTHER_FILE)}
+    out = {name: call_lines(results, OTHER_FILE + name, checks) for name in sorted(names)}
+    return {name: lines for name, lines in out.items() if lines}
+
+
+def iter_predict(graphs: Iterable[dict], lines_by_file: dict[str, set[int]], *, run_id: str,
+                 other_lines: dict[str, dict[str, set[int]]] | None = None, resolver=None) -> Iterator[dict]:
+    """Dự đoán ``prediction-v1`` của B1 cho mọi nút câu lệnh của các đồ thị có tệp trong ``lines_by_file``.
+
+    ``span`` của nút tính trên **tệp chứa hàm**, có thể là một tệp được import chứ không phải ``file_path``
+    (``graph_source``). Khi đó nút được so với dòng lời gọi của đúng tệp đó (``other_lines[file_path][tên nguồn]``),
+    không so với dòng của ``file_path``.
+
+    Gọi không có ``other_lines`` và ``resolver`` (cách gọi cũ) thì coi mọi hàm nằm trong ``file_path``: chỉ đúng với
+    đồ thị một tệp như fixture hay đồ thị giả. ``run`` và dòng lệnh luôn truyền ``other_lines`` nên luôn tìm tệp chứa hàm."""
+    from sbpvd.eval.graph_source import SourceResolver
+
+    resolve = other_lines is not None or resolver is not None
+    resolver = resolver or (SourceResolver() if resolve else None)
+    other_lines = other_lines or {}
     for g in graphs:
         if g["file_path"] not in lines_by_file:
             continue  # tệp làm Slither lỗi: loại khỏi phép so sánh
-        lines = lines_by_file[g["file_path"]]
+        src = resolver(g) if resolver is not None else None
+        if src is None or src.is_main:
+            lines = lines_by_file[g["file_path"]]
+        else:
+            lines = other_lines.get(g["file_path"], {}).get(src.name, set())
         for n in g["nodes"]:
             if n["virtual"]:
                 continue
@@ -108,8 +135,9 @@ def iter_predict(graphs: Iterable[dict], lines_by_file: dict[str, set[int]], *, 
                    "score": float(hit), "pred": hit, "threshold": 0.5}
 
 
-def predict(graphs: Iterable[dict], lines_by_file: dict[str, set[int]], *, run_id: str) -> list[dict]:
-    return list(iter_predict(graphs, lines_by_file, run_id=run_id))
+def predict(graphs: Iterable[dict], lines_by_file: dict[str, set[int]], *, run_id: str,
+            other_lines: dict[str, dict[str, set[int]]] | None = None, resolver=None) -> list[dict]:
+    return list(iter_predict(graphs, lines_by_file, run_id=run_id, other_lines=other_lines, resolver=resolver))
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +295,7 @@ class BaselineResult:
     failures: list[dict] = field(default_factory=list)
     files: int = 0
     lines_by_file: dict[str, set[int]] = field(default_factory=dict)
+    other_lines: dict[str, dict[str, set[int]]] = field(default_factory=dict)   # file_path → {tệp khác: dòng}
     alerts: list[dict] = field(default_factory=list)
     seconds: float = 0.0
 
@@ -373,11 +402,13 @@ def run(graphs: Iterable[dict], *, run_id: str, checks: tuple[str, ...] = B1_CHE
         ok, payload = outcomes[(file_path, version)]
         if ok:
             result.lines_by_file[file_path] = call_lines(payload, file_path, checks)
+            if other := other_call_lines(payload, checks):
+                result.other_lines[file_path] = other
             result.alerts.extend(_alerts(payload, file_path, checks))
         else:
             result.failures.append({"file_path": file_path, "solc_version": version, "error": payload})
     if predict_rows:
-        result.predictions = predict(graphs, result.lines_by_file, run_id=run_id)
+        result.predictions = predict(graphs, result.lines_by_file, run_id=run_id, other_lines=result.other_lines)
     result.seconds = round(time.perf_counter() - started, 1)
     return result
 
@@ -409,7 +440,10 @@ def write_outputs(paths: list[Path], result: BaselineResult, out: Path, *, run_i
     out.mkdir(parents=True, exist_ok=True)
     pred_path = out / "predictions.jsonl"
     tmp = pred_path.with_name(pred_path.name + ".tmp")
-    n_rows = flagged = expected = 0
+    from sbpvd.eval.graph_source import SourceResolver
+
+    resolver = SourceResolver()
+    n_rows = flagged = expected = imported = 0
     contracts_all: set[tuple[str, str]] = set()
     contracts_ok: set[tuple[str, str]] = set()
     try:
@@ -419,7 +453,9 @@ def write_outputs(paths: list[Path], result: BaselineResult, out: Path, *, run_i
                 if g["file_path"] in result.lines_by_file:
                     contracts_ok.add((g["file_path"], g["contract"]))
                     expected += sum(1 for n in g["nodes"] if not n["virtual"])
-                for row in iter_predict([g], result.lines_by_file, run_id=run_id):
+                    imported += not resolver(g).is_main
+                for row in iter_predict([g], result.lines_by_file, run_id=run_id, other_lines=result.other_lines,
+                                        resolver=resolver):
                     f.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
                     n_rows += 1
                     flagged += row["pred"]
@@ -441,6 +477,7 @@ def write_outputs(paths: list[Path], result: BaselineResult, out: Path, *, run_i
         "contracts": len(contracts_all), "contracts_ok": len(contracts_ok),
         "contract_success_rate": round(len(contracts_ok) / len(contracts_all), 4) if contracts_all else 0.0,
         "predictions": n_rows, "flagged_nodes": flagged, "alerts": len(result.alerts),
+        "graphs_in_imported_file": imported,
         "failure_kinds": dict(sorted(kinds.items())), "seconds": result.seconds, **meta_extra}
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return meta
