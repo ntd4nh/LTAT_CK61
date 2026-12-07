@@ -66,6 +66,8 @@ GPU NVIDIA dòng RTX 50xx cần bản PyTorch dựng với CUDA 12.8 trở lên;
 | `python -m pytest` | Chạy toàn bộ test |
 | `python -m sbpvd.solidity.compile batch --install` | Biên dịch cả corpus theo `data/manifest.csv` (D-02): cache ở `data/compiled/`, trạng thái từng tệp ở `data/compiled/status.csv`, thống kê ở [docs/reports/compile-stats.md](docs/reports/compile-stats.md). Chạy lại thì lấy từ cache |
 | `python -m sbpvd.solidity.compile file <tệp.sol>` | Biên dịch một tệp (tự chọn solc theo `pragma`) và in kết quả |
+| `python -m sbpvd.graph.export run [--workers N] [--report docs/reports/graph-stats.md]` | Xuất đồ thị `graph-v1` cho mọi mẫu `data/samples/*.jsonl` (D-05) và ghép nhãn (G-04). Cần `data/raw`, `data/variants`, `data/samples`; có `data/compiled` (cache D-02) thì không gọi solc. Ghi `data/graphs/<nguồn>.jsonl` (chỉ đồ thị), `data/graphs/meta/skipped.jsonl` (mẫu bị bỏ, kèm lý do), `meta/stats.json`; cuối lệnh tự chạy `check`. `--limit N` chỉ lấy N nhóm đầu mỗi tệp để chạy thử. Mỗi tiến trình cần vài trăm MB RAM |
+| `python -m sbpvd.graph.export check [--workers N]` | Đọc lại `data/graphs`: mọi đồ thị qua validator `graph-v1`, mỗi mẫu có đúng một đồ thị hoặc một dòng `skipped`, tổng nhãn dương khớp với mẫu; ghi `meta/check.json` (G-04) |
 | `python -m sbpvd.eval.mock_predictions [--method ssgnn] [--seed 0]` | Sinh dự đoán giả `prediction-v1` cho đồ thị giả `data/mock/graphs.jsonl` (S-03), ghi vào `data/mock/predictions.jsonl` |
 | `python -m sbpvd.eval.validate predictions <tệp.jsonl> [--graphs <đồ thị.jsonl>]` | Kiểm tra tệp dự đoán theo `prediction-v1`; có `--graphs` thì kiểm tra thêm việc phủ đủ nút câu lệnh (S-03) |
 | `python -m sbpvd.eval.validate metrics <tệp.json>` | Kiểm tra bản ghi chỉ số theo `metrics-v1` (S-03) |

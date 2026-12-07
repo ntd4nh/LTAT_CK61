@@ -168,6 +168,11 @@ def _samples_file(path: Path) -> list[dict]:
     return rows
 
 
+def test_rel_path_hides_machine_specific_prefix(tmp_path):
+    assert ex.rel_path(ex.ROOT / "data" / "samples" / "sbp_dataset.jsonl") == "data/samples/sbp_dataset.jsonl"
+    assert ex.rel_path(tmp_path / "x.jsonl") == (tmp_path / "x.jsonl").resolve().as_posix()  # ngoài implement/: giữ nguyên
+
+
 def test_iter_groups_and_default_files(tmp_path):
     rows = _samples_file(tmp_path / "a.jsonl")
     groups = list(ex.iter_groups(tmp_path / "a.jsonl"))
@@ -241,12 +246,19 @@ def test_check_catches_tampered_output(tmp_path):
 
 def test_cli_run_check_report_and_limit(tmp_path, capsys):
     _samples_file(tmp_path / "src.jsonl")
+    (tmp_path / "excluded.jsonl").write_text(  # hàm bị loại ở D-05, nằm cạnh tệp mẫu như data/samples/
+        "".join(json.dumps({"excluded_reason": r}) + "\n" for r in ["empty_body"] * 3 + ["no_external_call"]),
+        encoding="utf-8")
     out, report = tmp_path / "graphs", tmp_path / "graph-stats.md"
     base = [str(tmp_path / "src.jsonl"), "--out", str(out), "--workers", "1"]
     assert ex.main(["run", *base, "--compiler", "solcx", "--report", str(report)]) == 0
+    assert json.loads((out / "meta" / "check.json").read_text(encoding="utf-8"))["ok"]
     text = report.read_text(encoding="utf-8")
     assert "| `exit_unreachable` | 1 | 16,67% | 0 |" in text and "| `label_mismatch` | 1 | 16,67% | 1 |" in text
     assert "**0 lỗi validator `graph-v1`**" in text and "**khớp**" in text and "Độ sâu cây AST con" in text
+    # mục 5: 4 hàm bị loại ở D-05 trên 6 + 4 = 10 hàm đã xét; empty_body là lý do của G-02 (★)
+    assert "| `empty_body` ★ | 3 | 30,00% |" in text and "| `no_external_call` | 1 | 10,00% |" in text
+    assert "| **Tổng bị loại hoặc bỏ (D-05 + G-04)** | **6** | **60,00%** |" in text
     assert "[OK] 4/6 mẫu ra đồ thị" in capsys.readouterr().out
     first = (out / "src.jsonl").read_bytes()
     assert ex.main(["check", *base]) == 0 and json.loads((out / "meta" / "check.json").read_text(encoding="utf-8"))["ok"]

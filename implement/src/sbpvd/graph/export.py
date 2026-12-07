@@ -418,6 +418,31 @@ def _ordered(pool: Executor | None, groups: Iterator[list[dict]], inflight: int,
         yield result
 
 
+def rel_path(p: str | Path) -> str:
+    """Đường dẫn tính từ ``implement/`` nếu nằm trong đó (để báo cáo không chứa đường dẫn riêng của từng máy)."""
+    p = Path(p).resolve()
+    try:
+        return p.relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+def upstream_excluded(sample_files: list[Path]) -> dict[str, Any] | None:
+    """Hàm bị loại TRƯỚC G-04: ``excluded.jsonl`` của D-05 nằm cạnh tệp mẫu (P-02 mục 8). None nếu không có."""
+    if not sample_files:
+        return None
+    path = Path(sample_files[0]).parent / "excluded.jsonl"
+    if not path.exists():
+        return None
+    reasons: Counter = Counter()
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                reasons[json.loads(line).get("excluded_reason")] += 1
+    return {"path": rel_path(path), "total": sum(reasons.values()),
+            "by_reason": dict(sorted(reasons.items(), key=lambda x: (-x[1], str(x[0]))))}
+
+
 def default_sample_files(samples_dir: Path = SAMPLES_DIR) -> list[Path]:
     """``data/samples/*.jsonl`` của D-05, trừ ``excluded.jsonl`` (hàm bị loại, không phải mẫu)."""
     return sorted(p for p in samples_dir.glob("*.jsonl") if p.name != "excluded.jsonl")
@@ -468,7 +493,7 @@ def run_export(sample_files: list[Path], out_dir: Path = GRAPHS_DIR, *, workers:
     for tmp, final in tmp_graphs:
         os.replace(tmp, final)
     os.replace(tmp_skipped, out_dir / META / "skipped.jsonl")
-    result = {**total.to_dict(), "sources": {n: str(Path(p).as_posix()) for n, p in zip(names, sample_files)},
+    result = {**total.to_dict(), "sources": {n: rel_path(p) for n, p in zip(names, sample_files)},
               "by_source": {n: {k: s[k] for k in ("samples", "graphs", "skipped", "positives")} for n, s in per_file.items()},
               "groups": groups_done, "ast_loads": loads, "limit": limit}
     (out_dir / META / "stats.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n",
@@ -585,10 +610,14 @@ def _num(x: Any) -> str:
     return str(x)
 
 
-def render_report(s: dict[str, Any], check: dict[str, Any] | None = None) -> str:
+G02_REASONS = frozenset({"no_body", "empty_body", "too_many_nodes", "unsupported_construct"})
+
+
+def render_report(s: dict[str, Any], check: dict[str, Any] | None = None,
+                  excluded: dict[str, Any] | None = None) -> str:
     lines = ["# Thống kê đồ thị (G-04)", "",
              "Sinh tự động bằng `python -m sbpvd.graph.export run --report docs/reports/graph-stats.md`. "
-             "Nguồn mẫu (D-05): " + ", ".join(f"`{p}`" for p in s["sources"].values()) + ". "
+             "Nguồn mẫu (D-05): " + ", ".join(f"`{rel_path(p)}`" for p in s["sources"].values()) + ". "
              "Đồ thị ở `data/graphs/<nguồn>.jsonl`, mẫu bị bỏ ở `data/graphs/meta/skipped.jsonl` (không đưa lên Git).", "",
              "## 1. Tổng quan", "", "| Chỉ số | Giá trị |", "| --- | ---: |",
              f"| Mẫu đầu vào | {_num(s['samples'])} |", f"| Đồ thị xuất ra | {_num(s['graphs'])} ({_pct(s['graphs'], s['samples'])}) |",
@@ -616,13 +645,25 @@ def render_report(s: dict[str, Any], check: dict[str, Any] | None = None) -> str
         lines.append(f"| `{name}` | {_num(v.get('samples', 0))} | {_num(v.get('graphs', 0))} | {_num(v.get('skipped', 0))} | "
                      f"{_pct(v.get('skipped', 0), v.get('samples', 0))} | {_num(v.get('positives_samples', 0))} → "
                      f"{_num(v.get('positives_graphs', 0))} |")
-    lines += ["", "## 4. Mẫu bị bỏ theo lý do", "", "| Lý do | Số mẫu | Tỷ lệ trên mọi mẫu | Nhãn dương mất theo |",
+    lines += ["", "## 4. Mẫu bị bỏ ở G-04 theo lý do", "", "| Lý do | Số mẫu | Tỷ lệ trên mọi mẫu | Nhãn dương mất theo |",
               "| --- | ---: | ---: | ---: |"]
     for reason, v in s["skipped_by_reason"].items():
         lines.append(f"| `{reason}` | {_num(v['count'])} | {_pct(v['count'], s['samples'])} | {_num(v['positives'])} |")
     if not s["skipped_by_reason"]:
         lines.append("| — | 0 | 0% | 0 |")
-    lines += ["", "## 5. Kích thước đồ thị", "", "| Đại lượng | Nhỏ nhất | Trung vị | Trung bình | Lớn nhất |",
+    if excluded is not None:
+        considered = s["samples"] + excluded["total"]
+        lines += ["", "## 5. Hàm bị loại trước G-04 (D-05) theo lý do", "",
+                  f"D-05 loại hàm trước khi xuất mẫu (P-02 mục 8; tệp `{excluded['path']}`). Lý do đánh dấu ★ là của "
+                  "G-02, vì D-05 gọi chính bộ tách câu lệnh của G-02. Tỷ lệ tính trên mọi hàm đã xét = mẫu + hàm bị "
+                  f"loại = {_num(considered)}.", "",
+                  "| Lý do | Số hàm | Tỷ lệ trên mọi hàm đã xét |", "| --- | ---: | ---: |"]
+        for reason, c in excluded["by_reason"].items():
+            star = " ★" if reason in G02_REASONS else ""
+            lines.append(f"| `{reason}`{star} | {_num(c)} | {_pct(c, considered)} |")
+        dropped = excluded["total"] + s["skipped"]
+        lines.append(f"| **Tổng bị loại hoặc bỏ (D-05 + G-04)** | **{_num(dropped)}** | **{_pct(dropped, considered)}** |")
+    lines += ["", f"## {6 if excluded is not None else 5}. Kích thước đồ thị", "", "| Đại lượng | Nhỏ nhất | Trung vị | Trung bình | Lớn nhất |",
               "| --- | ---: | ---: | ---: | ---: |"]
     for name, key in (("Nút câu lệnh mỗi đồ thị", "statement_nodes"), ("Cạnh mỗi đồ thị", "edges"),
                       ("Độ sâu cây AST con", "tree_depth"), ("Số nút cây AST con", "tree_nodes")):
@@ -664,16 +705,15 @@ def main(argv: list[str] | None = None) -> int:
     out = _path(args.out)
     if args.cmd == "run":
         compiler = compile_with_solcx if args.compiler == "solcx" else default_compiler()
-        stats = run_export(files, out, workers=args.workers, compiler=compiler, limit=args.limit)
-        check = run_check(files, out, workers=args.workers) if args.limit is None else None
-        if args.report and args.limit is None:
-            Path(args.report).write_text(render_report(stats, check), encoding="utf-8", newline="\n")
-        return 0 if check is None or check["ok"] else 1
+        run_export(files, out, workers=args.workers, compiler=compiler, limit=args.limit)
+        if args.limit is not None:  # lát thử: không kiểm tra phủ đủ mẫu, không ghi báo cáo
+            return 0
     check = run_check(files, out, workers=args.workers)
     (out / META / "check.json").write_text(json.dumps(check, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if args.report:
         stats = json.loads((out / META / "stats.json").read_text(encoding="utf-8"))
-        Path(args.report).write_text(render_report(stats, check), encoding="utf-8", newline="\n")
+        Path(args.report).write_text(render_report(stats, check, upstream_excluded(files)), encoding="utf-8",
+                                     newline="\n")
     return 0 if check["ok"] else 1
 
 
