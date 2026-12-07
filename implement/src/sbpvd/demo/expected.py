@@ -6,7 +6,8 @@
 - 4 mẫu do nhóm viết nằm ở ``demo/samples/*.sol``.
 - Mẫu thứ 5 là một hợp đồng thuộc tập test của ``data-v1``. Mã của nó là dữ liệu của tác giả nên **không** được
   chép vào Git: ``demo/samples/d5_test_contract.json`` chỉ ghi đường dẫn trong ``data/`` và sha256. Máy không có
-  ``data/`` thì bỏ qua mẫu này. Đầu ra mong đợi của mẫu 5 bỏ trường ``code`` (đoạn mã) vì cùng lý do.
+  ``data/`` thì bỏ qua mẫu này. Đầu ra mong đợi của mẫu 5 bỏ trường ``code`` (đoạn mã) vì cùng lý do, và
+  ``--all-formats`` không ghi bản text, HTML của mẫu 5 (hai bản này in cả mã nguồn).
 
 ``demo/expected/`` gắn với **checkpoint mock cố định** của I-01 (``smoke_mock`` seed 0, 5 epoch, CPU): test
 ``tests/test_demo.py`` huấn luyện lại checkpoint đó rồi so khớp. Đầu ra với checkpoint final của E-04 do
@@ -62,7 +63,7 @@ def write_all(checkpoint: str | Path | None, out: Path = EXPECTED, *, all_format
         (out / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
                                           newline="\n")
         written.append(f"{name}.json")
-        if all_formats:
+        if all_formats and keep:  # text và HTML in cả mã nguồn: không ghi cho mẫu 5 (mã của tác giả)
             report = analyze(path, scorer=ckpt.scorer, threshold=ckpt.threshold)
             report.model = data["model"]
             for fmt in ("text", "html"):
