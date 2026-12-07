@@ -42,3 +42,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 31 | [I-03](I-03.md) | Demo CLI và 5 tệp mẫu | B – Trường | ✅ Xong | Nhóm có lệnh demo từ tệp .sol ra câu lệnh nghi ngờ (text, JSON, HTML), 5 mẫu kèm đầu ra mong đợi và hướng dẫn chạy lại |
 | 32 | [D-07](D-07.md) | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | B – Trường (làm thay C – Danh) | ✅ Xong | Biết nhãn tự động đúng tới đâu: nhãn 0 gần như luôn đúng, còn nhãn 1 phần lớn là khóa phòng xa chứ không phải lỗ hổng thật; có nhãn đã kiểm tra cho 150 câu lệnh test |
 | 33 | [D-09](D-09.md) | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B – Trường | ✅ Xong | Có lượt chấm thứ hai độc lập để đo độ thống nhất, nên kết luận về chất lượng nhãn của D-07 có căn cứ |
+| 34 | [D-08](D-08.md) | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | B – Trường (làm thay A – Nhi) | ✅ Xong | Bảng thống kê data-v1 sinh lại được, khớp manifest, có mục hạn chế nhãn kèm số liệu (Slither cảnh báo 18,2% hàm neutral) |

@@ -1,0 +1,347 @@
+{
+ "format": "data-stats-v1",
+ "tag": "data-v1",
+ "manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7",
+ "samples_with_meta": 130520,
+ "counts": {
+  "contracts_in": 50904,
+  "contracts_kept": 21479,
+  "exact_dup_clusters": 548,
+  "function_dup_clusters": 55443,
+  "groups": 16684,
+  "label_conflicts": 123,
+  "near_dup_pairs": 4795,
+  "removed": {
+   "dup_contract": 69583,
+   "dup_function": 900969,
+   "no_graph": 0
+  },
+  "samples_in": 1101072,
+  "samples_kept": 130520
+ },
+ "splits": {
+  "train": {
+   "graphs": 104283,
+   "contracts": 17157,
+   "statements": 774083,
+   "positives": 5775,
+   "positive_rate": 0.007460440288702891,
+   "graphs_with_positive": 2876,
+   "call_statements": 52435,
+   "kind_label": {
+    "delegatecall|0": 141,
+    "delegatecall|1": 13,
+    "external-call|0": 27853,
+    "external-call|1": 2926,
+    "low-level-call|0": 411,
+    "low-level-call|1": 16,
+    "low-level-call-value|0": 1083,
+    "low-level-call-value|1": 275,
+    "send|0": 2305,
+    "send|1": 23,
+    "transfer|0": 11086,
+    "transfer|1": 392,
+    "wrapper|0": 3781,
+    "wrapper|1": 2130
+   },
+   "solc": {
+    "0.4": 69979,
+    "0.5": 9725,
+    "0.6": 5695,
+    "0.7": 3636,
+    "0.8": 15248
+   },
+   "variant": {
+    "original_unguarded": 101407,
+    "stripped": 2876
+   },
+   "dataset": {
+    "sbp_dataset": 27312,
+    "smartbugs_wild": 76971
+   },
+   "neutral_source": {
+    "contract_without_sbp": 89344,
+    "unguarded_in_sbp_contract": 12063
+   },
+   "neutral_calls": {
+    "contract_without_sbp": 42215,
+    "unguarded_in_sbp_contract": 4445
+   },
+   "sbp_types": {
+    "R1a": 2854,
+    "R1b": 22
+   },
+   "stmt_per_fn": {
+    "mean": 7.42,
+    "median": 5,
+    "p90": 15,
+    "p99": 37,
+    "max": 402
+   },
+   "ast_per_stmt": {
+    "mean": 7.17,
+    "median": 6,
+    "p90": 12,
+    "p99": 22,
+    "max": 256
+   }
+  },
+  "val": {
+   "graphs": 13100,
+   "contracts": 2147,
+   "statements": 97495,
+   "positives": 716,
+   "positive_rate": 0.00734396635724909,
+   "graphs_with_positive": 358,
+   "call_statements": 6752,
+   "kind_label": {
+    "delegatecall|0": 10,
+    "delegatecall|1": 4,
+    "external-call|0": 3604,
+    "external-call|1": 401,
+    "low-level-call|0": 38,
+    "low-level-call|1": 5,
+    "low-level-call-value|0": 123,
+    "low-level-call-value|1": 40,
+    "send|0": 272,
+    "send|1": 2,
+    "transfer|0": 1473,
+    "transfer|1": 36,
+    "wrapper|0": 516,
+    "wrapper|1": 228
+   },
+   "solc": {
+    "0.4": 8708,
+    "0.5": 1212,
+    "0.6": 666,
+    "0.7": 348,
+    "0.8": 2166
+   },
+   "variant": {
+    "original_unguarded": 12742,
+    "stripped": 358
+   },
+   "dataset": {
+    "sbp_dataset": 3442,
+    "smartbugs_wild": 9658
+   },
+   "neutral_source": {
+    "contract_without_sbp": 11287,
+    "unguarded_in_sbp_contract": 1455
+   },
+   "neutral_calls": {
+    "contract_without_sbp": 5512,
+    "unguarded_in_sbp_contract": 524
+   },
+   "sbp_types": {
+    "R1a": 355,
+    "R1b": 3
+   },
+   "stmt_per_fn": {
+    "mean": 7.44,
+    "median": 5,
+    "p90": 15,
+    "p99": 37,
+    "max": 164
+   },
+   "ast_per_stmt": {
+    "mean": 7.26,
+    "median": 6,
+    "p90": 12,
+    "p99": 22,
+    "max": 119
+   }
+  },
+  "test": {
+   "graphs": 13137,
+   "contracts": 2175,
+   "statements": 96032,
+   "positives": 717,
+   "positive_rate": 0.0074662612462512495,
+   "graphs_with_positive": 371,
+   "call_statements": 6588,
+   "kind_label": {
+    "delegatecall|0": 16,
+    "delegatecall|1": 1,
+    "external-call|0": 3679,
+    "external-call|1": 381,
+    "low-level-call|0": 40,
+    "low-level-call-value|0": 159,
+    "low-level-call-value|1": 38,
+    "send|0": 266,
+    "transfer|0": 1325,
+    "transfer|1": 47,
+    "wrapper|0": 386,
+    "wrapper|1": 250
+   },
+   "solc": {
+    "0.4": 8823,
+    "0.5": 1134,
+    "0.6": 771,
+    "0.7": 441,
+    "0.8": 1968
+   },
+   "variant": {
+    "original_unguarded": 12766,
+    "stripped": 371
+   },
+   "dataset": {
+    "sbp_dataset": 3587,
+    "smartbugs_wild": 9550
+   },
+   "neutral_source": {
+    "contract_without_sbp": 11286,
+    "unguarded_in_sbp_contract": 1480
+   },
+   "neutral_calls": {
+    "contract_without_sbp": 5282,
+    "unguarded_in_sbp_contract": 589
+   },
+   "sbp_types": {
+    "R1a": 369,
+    "R1b": 2
+   },
+   "stmt_per_fn": {
+    "mean": 7.31,
+    "median": 5,
+    "p90": 15,
+    "p99": 35,
+    "max": 189
+   },
+   "ast_per_stmt": {
+    "mean": 7.19,
+    "median": 6,
+    "p90": 12,
+    "p99": 22,
+    "max": 162
+   }
+  }
+ },
+ "label_conflicts": {
+  "clusters": 123,
+  "copies": 13974,
+  "positive_copies": 851,
+  "positive_share": {
+   "≥ 75%": 19,
+   "50–75%": 41,
+   "< 25%": 42,
+   "25–50%": 21
+  },
+  "kept_split": {
+   "test": 13,
+   "train": 103,
+   "val": 7
+  },
+  "kept_variant": {
+   "stripped": 123
+  },
+  "largest": [
+   {
+    "copies": 4532,
+    "kept": "sbp-0x3da5cba01937d38644334e2c24d2c6167426a2fb__KeenSight__airDrop__strip-R1a",
+    "positive_copies": 1
+   },
+   {
+    "copies": 2327,
+    "kept": "sbw-0x0187247c7a9091fb4577581e47eaffd979043ea2__ERC20Base__approveAndCall__strip-R1a",
+    "positive_copies": 5
+   },
+   {
+    "copies": 1927,
+    "kept": "sbp-0x01b3892660a844ca9f8606a149787fd394d4094d__MoonshotMusic__mint__strip-R1a",
+    "positive_copies": 87
+   },
+   {
+    "copies": 803,
+    "kept": "sbw-0x4f62e6629e4f1cd8b72e7db8ff097f055a6ed4c0__RefundableTokenOffering__policyMaintenance__strip-R1a",
+    "positive_copies": 1
+   },
+   {
+    "copies": 655,
+    "kept": "sbp-0x643e3ef26ed2a0881ccd84b117f02fef276a5a2f__HumblGalleryERC721__safeTransferFrom__strip-R1a",
+    "positive_copies": 2
+   }
+  ]
+ },
+ "audit": {
+  "duong": {
+   "n": 75,
+   "codes": {
+    "dung": 2,
+    "khong_khai_thac": 56,
+    "khong_lien_quan": 17
+   },
+   "dung": 2,
+   "wilson_95": [
+    0.0073436890061313945,
+    0.09211488187759151
+   ]
+  },
+  "neutral": {
+   "n": 75,
+   "codes": {
+    "dung": 73,
+    "nghi_lo_hong": 2
+   },
+   "dung": 73,
+   "wilson_95": [
+    0.9078851181224086,
+    0.9926563109938686
+   ]
+  }
+ },
+ "slither": {
+  "neutral": {
+   "sample": {
+    "kind": "neutral",
+    "n": 500,
+    "seed": 0,
+    "population": 27727,
+    "source": "train.jsonl"
+   },
+   "graphs": 500,
+   "analyzed": 499,
+   "failed_files": 1,
+   "flagged": 91,
+   "rate": 0.18236472945891782,
+   "wilson_95": [
+    0.15095348571574527,
+    0.21862912439071866
+   ],
+   "by_neutral_source": {
+    "contract_without_sbp": {
+     "flagged": 81,
+     "analyzed": 444
+    },
+    "unguarded_in_sbp_contract": {
+     "flagged": 10,
+     "analyzed": 55
+    }
+   }
+  },
+  "positive": {
+   "sample": {
+    "kind": "positive",
+    "n": 200,
+    "seed": 0,
+    "population": 2876,
+    "source": "train.jsonl"
+   },
+   "graphs": 200,
+   "analyzed": 199,
+   "failed_files": 1,
+   "flagged": 58,
+   "rate": 0.2914572864321608,
+   "wilson_95": [
+    0.23274467652438652,
+    0.35806875736355664
+   ],
+   "by_neutral_source": {
+    "(không ghi)": {
+     "flagged": 58,
+     "analyzed": 199
+    }
+   }
+  }
+ }
+}
