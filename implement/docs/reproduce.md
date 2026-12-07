@@ -111,6 +111,14 @@ Trên máy khác, chạy lại `.\run-full.ps1 -Check` để có ước tính c�
 
 Lệnh in `XONG` và ghi `implement/results/DONE.json`. Tệp này liệt kê các bước đã chạy, run được chọn và những phần còn thiếu, ví dụ B1 khi không có `runs/slither-test/`.
 
+Sau đó đối chiếu registry với các tệp trên đĩa (chạy ở `implement/`):
+
+```powershell
+.venv\Scripts\python -m sbpvd.scripts.run_full --verify
+```
+
+Lệnh kiểm từng dòng hợp lệ của registry: checkpoint và tệp dự đoán đúng sha256, sáu cột chỉ số trùng tệp metrics, dòng test chỉ thuộc cấu hình final và mỗi (phương pháp, seed) đúng một dòng. Kết quả ở `implement/results/verify.json`; mã thoát 0 khi không có lỗi. Lệnh không đọc tập test và không ghi registry.
+
 **Mang về hoặc commit:**
 
 - `implement/results/`: registry, bảng, hình, `bootstrap.json`, `analysis.json`, demo, `DONE.json`. Commit được, vì không có mã của tác giả.

@@ -37,6 +37,9 @@ Các bước:
 10. **``results/DONE.json``** và in bước tiếp theo (``prompt/prompt-sau-train.md``). ``--post-train-agent`` (mặc định
     tắt) mở một phiên Claude Code không tương tác chạy prompt đó, với đúng các quyền nó cần.
 
+``--verify`` (sau lần chạy chính thức): đối chiếu từng dòng registry với checkpoint, dự đoán (sha256), tệp metrics và
+khóa test; ghi ``results/verify.json``.
+
 ``--reproduce RUN_ID`` (I-04, sau lần chạy chính thức, thường trên một bản clone mới): huấn luyện lại một run học của
 registry trong ``runs/reproduce/``, dự đoán validation trên CPU và so P/R/F1 với registry; không đọc test, không ghi
 registry. Kết quả: ``results/reproduce/<RUN_ID>.json``.
@@ -882,6 +885,76 @@ def error_sampling(ctx: Ctx) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Đối chiếu registry với tệp trên đĩa (--verify; phiên sau huấn luyện, E-04)
+# ---------------------------------------------------------------------------
+
+METRIC_COLUMNS = (("statement_precision", "statement", "precision"), ("statement_recall", "statement", "recall"),
+                  ("statement_f1", "statement", "f1"), ("statement_pr_auc", "statement", "pr_auc"),
+                  ("candidate_f1", "statement_candidates", "f1"), ("contract_f1", "contract", "f1"))
+
+
+def verify(ctx: Ctx) -> dict[str, Any]:
+    """Kiểm từng dòng hợp lệ của registry theo chuỗi ``run_id`` → cấu hình → checkpoint → dự đoán → chỉ số:
+
+    - checkpoint (nếu có) và tệp dự đoán tồn tại, đúng sha256 ghi trong registry;
+    - tệp metrics tồn tại, cùng ``run_id``, và sáu cột chỉ số của registry trùng tệp đó;
+    - dòng test chỉ thuộc E4-main, có ``final = true``, mỗi (phương pháp, seed) đúng một dòng; với SS-GNN, B2, B3,
+      ``config_hash`` trùng cấu hình final trong ``configs/experiments/`` với seed của dòng (khóa test, P-04 mục 5.2).
+
+    Không đọc tập test, không ghi registry; kết quả ở ``results/verify.json``."""
+    from sbpvd.eval import registry as R
+    from sbpvd.train import train as TR
+
+    rows = R.find(R.read(ctx.registry))
+    issues: list[str] = []
+    for r in rows:
+        tag = f"{r['run_id']}/{r['split']}"
+        for col, sha_col in (("checkpoint_path", "checkpoint_sha256"), ("predictions_path", "predictions_sha256")):
+            if not r[col]:
+                if col == "predictions_path":
+                    issues.append(f"{tag}: thiếu predictions_path")
+                continue
+            path = _abs(r[col])
+            if not path.exists():
+                issues.append(f"{tag}: không thấy {col} {r[col]}")
+            elif r[sha_col] and sha256_file(path) != r[sha_col]:
+                issues.append(f"{tag}: sha256 của {r[col]} khác {sha_col} trong registry")
+        mpath = _abs(r["metrics_path"]) if r["metrics_path"] else None
+        if mpath is None or not mpath.exists():
+            issues.append(f"{tag}: không thấy metrics_path {r['metrics_path'] or '(trống)'}")
+        else:
+            m = json.loads(mpath.read_text(encoding="utf-8"))
+            if m.get("run_id") != r["run_id"] or m.get("split") != r["split"]:
+                issues.append(f"{tag}: {r['metrics_path']} là của {m.get('run_id')}/{m.get('split')}")
+            for col, block, key in METRIC_COLUMNS:
+                want = m.get(block, {}).get(key)
+                have = float(r[col]) if r[col] else None
+                if (want is None) != (have is None) or (want is not None and float(want) != have):
+                    issues.append(f"{tag}: {col} = {r[col] or '(trống)'} trong registry, {want} trong tệp metrics")
+    tests = [r for r in rows if r["split"] == "test"]
+    seen: dict[tuple[str, str], int] = {}
+    for r in tests:
+        tag = f"{r['run_id']}/test"
+        seen[(r["method"], r["seed"])] = seen.get((r["method"], r["seed"]), 0) + 1
+        if r["final"] != "true" or r["experiment"] != "E4-main":
+            issues.append(f"{tag}: dòng test phải là E4-main với final = true (đang {r['experiment']}, {r['final']})")
+        if r["method"] in LEARNED:
+            try:
+                doc = load_final(ctx, r["method"])
+                cfg = TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"], "seed": int(r["seed"])}})
+                if TR.config_hash(cfg) != r["config_hash"]:
+                    issues.append(f"{tag}: config_hash {r['config_hash']} khác cấu hình final seed {r['seed']}")
+            except (RunFullError, ValueError) as exc:
+                issues.append(f"{tag}: {exc}")
+    issues += [f"test: ({m}, seed {s or '—'}) có {n} dòng" for (m, s), n in seen.items() if n != 1]
+    out = {"registry": _rel(ctx.registry), "rows": len(rows), "test_rows": len(tests), "issues": issues,
+           "ok": not issues}
+    (ctx.results / "verify.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[verify] {len(rows)} dòng ({len(tests)} dòng test): " + ("đạt" if not issues else f"{len(issues)} lỗi"))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Tái lập một run từ registry (--reproduce RUN_ID; I-04)
 # ---------------------------------------------------------------------------
 
@@ -1336,6 +1409,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--max-epochs", type=int, help="chỉ với --mock: ghi đè max_epochs")
     p.add_argument("--check", action="store_true",
                    help="kiểm tra kỹ thuật trên dữ liệu thật (1 epoch SS-GNN, không đọc test) và ước tính thời gian")
+    p.add_argument("--verify", action="store_true",
+                   help="đối chiếu registry với checkpoint, dự đoán, metrics và khóa test; ghi results/verify.json "
+                        "(không đọc test, không ghi registry)")
     p.add_argument("--reproduce", metavar="RUN_ID",
                    help="I-04: huấn luyện lại một run học của registry trong runs/reproduce/, so P/R/F1 trên val "
                         "(không đọc test, không ghi registry); kết quả ở results/reproduce/<RUN_ID>.json")
@@ -1353,14 +1429,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.grid == "smoke" and not args.mock:
         print("[LỖI] --grid smoke chỉ dùng với --mock", file=sys.stderr)
         return 2
-    if args.reproduce and (args.check or args.post_train_agent):
-        print("[LỖI] --reproduce không đi cùng --check hay --post-train-agent", file=sys.stderr)
+    if (args.reproduce or args.verify) and (args.check or args.post_train_agent or (args.reproduce and args.verify)):
+        print("[LỖI] --verify, --reproduce, --check, --post-train-agent: mỗi lần chỉ dùng một", file=sys.stderr)
         return 2
     if args.max_epochs is not None and not args.mock:
         print("[LỖI] --max-epochs chỉ dùng với --mock (thí nghiệm thật giữ max_epochs = 100 của P-04)", file=sys.stderr)
         return 2
     ctx = build_ctx(args)
     try:
+        if args.verify:
+            out = verify(ctx)
+            ctx.log.close()
+            print(json.dumps(out, ensure_ascii=False, indent=1))
+            return 0 if out["ok"] else 1
         if args.reproduce:
             out = reproduce(ctx, args.reproduce)
             ctx.log.close()

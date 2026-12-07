@@ -375,3 +375,30 @@ def test_post_train_agent_gets_only_the_tools_it_needs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(RF.shutil, "which", lambda name: None)
     assert RF.post_train_agent(calls.append) == 1 and "không thấy lệnh claude" in calls[0]
+
+
+def test_verify_traces_every_registry_row_and_catches_tampering(straight, tmp_path):
+    """``--verify``: trên lần chạy giả liền mạch thì đạt; sửa một số, một sha256 hay một đường dẫn trong registry thì
+    báo đúng dòng đó."""
+    import shutil
+
+    out, _ = straight
+    clone = tmp_path / "copy"
+    shutil.copytree(out, clone, ignore=shutil.ignore_patterns("runs", "cache"))  # registry trỏ tới tệp của `out`
+    base = ["--mock", "--grid", "smoke", "--mock-dir", str(clone), "--device", "cpu", "--quiet", "--verify"]
+    assert RF.main(base) == 0
+    rep = json.loads((clone / "results" / "verify.json").read_text(encoding="utf-8"))
+    assert rep["ok"] and rep["test_rows"] == 12 and rep["rows"] > rep["test_rows"]
+    rows = R.read(clone / "results" / "registry.csv")
+    t = next(i for i, r in enumerate(rows) if r["split"] == "test" and r["method"] == "ssgnn")
+    rows[t]["statement_f1"] = "0.123"
+    v = next(i for i, r in enumerate(rows) if r["split"] == "val" and r["checkpoint_sha256"])
+    rows[v]["checkpoint_sha256"] = "0" * 64
+    b = next(i for i, r in enumerate(rows) if r["method"] == "b0a" and r["split"] == "val")
+    rows[b]["predictions_path"] = str(tmp_path / "khong-co.jsonl")
+    R.write(clone / "results" / "registry.csv", rows)
+    assert RF.main(base) == 1
+    issues = "\n".join(json.loads((clone / "results" / "verify.json").read_text(encoding="utf-8"))["issues"])
+    assert f"{rows[t]['run_id']}/test: statement_f1 = 0.123" in issues
+    assert f"{rows[v]['run_id']}/val: sha256 của" in issues
+    assert f"{rows[b]['run_id']}/val: không thấy predictions_path" in issues
