@@ -1,0 +1,20 @@
+%% Kiến trúc SS-GNN theo cách hiểu của nhóm [ĐX, CXM-06], vẽ theo mô tả ở trang 2–3 của bài báo [TL-05, TL-06]
+%% và đặc tả P-04 mục 3. Không dựa trên Fig. 11 của bài báo (nhóm chưa xem được, CXM-15).
+%% Hai nhánh nét đứt là chỗ B2 và B3 khác SS-GNN.
+flowchart LR
+    subgraph N["Với mỗi nút câu lệnh v (làm song song cho mọi nút)"]
+        direction TB
+        T["Cây AST con của v<br/>types, values, parent"]
+        X["Embedding token<br/>x_j = E_type[types_j] + E_value[values_j]<br/>d_x = 100, học từ đầu"]
+        L["Child-sum Tree-LSTM<br/>tính từ lá lên gốc"]
+        Z["z_v = trạng thái ẩn ở gốc cây<br/>d_h ∈ {100, 150}"]
+        T --> X --> L --> Z
+    end
+    G["GGNN, K bước (K ∈ {2, 3, 4})<br/>trên cạnh CFG hai chiều,<br/>không phân biệt loại cạnh"]
+    H["Đầu phân loại<br/>d_h → d_h/2 → 1, ReLU, dropout"]
+    P["p(v) = σ(logit_v)<br/>ŷ(v) = 1 nếu p(v) ≥ τ<br/>τ chọn trên validation"]
+    Z --> G --> H --> P
+    B2["B2: thay Tree-LSTM bằng<br/>W_p · trung bình x_j"]
+    B3["B3: K = 0<br/>bỏ bước GGNN"]
+    B2 -.-> L
+    B3 -.-> G
