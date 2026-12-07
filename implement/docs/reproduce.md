@@ -121,10 +121,10 @@ Lệnh kiểm từng dòng hợp lệ của registry: checkpoint và tệp dự 
 
 **Mang về hoặc commit:**
 
-- `implement/results/`: registry, bảng, hình, `bootstrap.json`, `analysis.json`, demo, `DONE.json`. Commit được, vì không có mã của tác giả.
+- `implement/results/`: registry, bảng, hình, `bootstrap.json`, `analysis.json`, demo, `DONE.json`. Commit được, vì không có mã của tác giả. Riêng `results/vocab.json` không lên Git (đã có trong `.gitignore`): từ vựng sinh từ mã của dữ liệu, dựng lại được từ train, và hash của nó đã ghi trong registry.
 - `implement/configs/experiments/*.yaml`: cấu hình final. Commit được.
 - `implement/docs/reports/experiments.md`: các bảng đã được điền. Commit được.
-- `implement/runs/`: **không** lên Git, vì chứa checkpoint và mẫu lỗi có mã của tác giả. Nếu việc sau train làm ở máy khác, chép cả thư mục này sang. Ít nhất cần `runs/<run final của SS-GNN>/` (do `results/final-checkpoint.json` trỏ tới) và `runs/analysis/error-samples.jsonl`.
+- `implement/runs/`: **không** lên Git, vì chứa checkpoint và mẫu lỗi có mã của tác giả. Nếu việc sau train làm ở máy khác, chép cả thư mục này sang: `--verify` kiểm checkpoint và tệp dự đoán của mọi run trong registry, demo cần run final của SS-GNN (do `results/final-checkpoint.json` trỏ tới), E-05 cần `runs/analysis/`.
 
 Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prompt-sau-train.md](../../prompt/prompt-sau-train.md). Lệnh `.\run-full.ps1 -Grid full -PostTrainAgent` tự mở phiên đó sau khi chạy xong, nếu máy có lệnh `claude`; mặc định tùy chọn này tắt.
 
