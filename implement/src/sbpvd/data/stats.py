@@ -347,11 +347,11 @@ def render(st: dict[str, Any], audit: dict[str, Any] | None, slither: dict[str, 
         pos_total, neg_total = pos_total + p, neg_total + z
         if p:
             pos_kinds.add(k)
-        L.append(f"| `{k}` | {_n(p)} | {_n(z)} | {_pct(p, p + z)} | {_n(round(z / p, 1)) if p else '—'} |")
+        L.append(f"| `{k}` | {_n(p)} | {_n(z)} | {_pct(p, p + z)} | {_n(z / p) if p else '—'} |")
     same = sum(sp[s]["kind_label"].get(f"{k}|0", 0) for s in SPLITS for k in pos_kinds)
     neutral_all = tot["statements"] - tot["positives"]
     L += [f"| **Tổng** | {_n(pos_total)} | {_n(neg_total)} | {_pct(pos_total, pos_total + neg_total)} | "
-          f"{_n(round(neg_total / pos_total, 1)) if pos_total else '—'} |", "",
+          f"{_n(neg_total / pos_total) if pos_total else '—'} |", "",
           f"Câu lệnh nhãn 1 nào cũng có lời gọi ra ngoài ({_n(pos_total)}/{_n(tot['positives'])}). Có {_n(same)} câu lệnh "
           f"nhãn 0 ({_pct(same, neutral_all)} số câu lệnh nhãn 0) mang cùng loại lời gọi với một câu lệnh nhãn 1. Đây là "
           "những câu lệnh mà mô hình phải phân biệt chỉ bằng ngữ cảnh, không bằng dạng của lời gọi.", ""]

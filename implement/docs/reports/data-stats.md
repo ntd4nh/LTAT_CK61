@@ -37,14 +37,14 @@ Tỷ lệ lớp: cứ khoảng 134 câu lệnh mới có một câu lệnh nhãn
 
 | `call_kind` | Nhãn 1 | Nhãn 0 | Tỷ lệ nhãn 1 | Nhãn 0 trên mỗi nhãn 1 |
 | --- | ---: | ---: | ---: | ---: |
-| `delegatecall` | 18 | 167 | 9,73% | 9,30 |
-| `external-call` | 3.708 | 35.136 | 9,55% | 9,50 |
-| `low-level-call` | 21 | 489 | 4,12% | 23,30 |
-| `low-level-call-value` | 353 | 1.365 | 20,55% | 3,90 |
-| `send` | 25 | 2.843 | 0,87% | 113,70 |
-| `transfer` | 475 | 13.884 | 3,31% | 29,20 |
+| `delegatecall` | 18 | 167 | 9,73% | 9,28 |
+| `external-call` | 3.708 | 35.136 | 9,55% | 9,48 |
+| `low-level-call` | 21 | 489 | 4,12% | 23,29 |
+| `low-level-call-value` | 353 | 1.365 | 20,55% | 3,87 |
+| `send` | 25 | 2.843 | 0,87% | 113,72 |
+| `transfer` | 475 | 13.884 | 3,31% | 29,23 |
 | `wrapper` | 2.608 | 4.683 | 35,77% | 1,80 |
-| **Tổng** | 7.208 | 58.567 | 10,96% | 8,10 |
+| **Tổng** | 7.208 | 58.567 | 10,96% | 8,13 |
 
 Câu lệnh nhãn 1 nào cũng có lời gọi ra ngoài (7.208/7.208). Có 58.567 câu lệnh nhãn 0 (6,10% số câu lệnh nhãn 0) mang cùng loại lời gọi với một câu lệnh nhãn 1. Đây là những câu lệnh mà mô hình phải phân biệt chỉ bằng ngữ cảnh, không bằng dạng của lời gọi.
 
