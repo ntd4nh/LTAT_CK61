@@ -56,11 +56,11 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ✅ Xong | [D-10](bao-cao-viec/D-10.md) |
 | I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | 🟩 Sẵn sàng | — |
 | G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | ✅ Xong | [G-04](bao-cao-viec/G-04.md) |
-| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | 🟩 Sẵn sàng | — |
+| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ✅ Xong | [D-06](bao-cao-viec/D-06.md) |
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | 🟩 Sẵn sàng | — |
-| E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ⬜ Chưa sẵn sàng | — |
+| E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | 🟩 Sẵn sàng | — |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | 🟩 Sẵn sàng | — |
-| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ⬜ Chưa sẵn sàng | — |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟩 Sẵn sàng | — |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ⬜ Chưa sẵn sàng | — |
@@ -149,3 +149,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 55 | G-04 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt trên dữ liệu thật (D-01…D-05 chép từ máy Nhi vào `implement/data/`): 1.101.072/1.101.072 mẫu ra đồ thị, 0 bỏ; `check` đọc lại hai lần: 0 lỗi validator `graph-v1`, không thiếu, không trùng, nhãn dương 16.807 = 16.807 − 0; báo cáo `docs/reports/graph-stats.md` có tỷ lệ hàm bị loại theo lý do (kể cả 54.636 hàm D-05 loại trước, 4,73%); 8 nhãn 1 kiểm tra tay đều đúng; 1 và 2 tiến trình ra giống từng byte; 10 test, cả repo 1418 qua, bản clone mới 1310 qua, 6 bỏ qua. `data/graphs` 2,7 GB không lên Git (sha256 ở báo cáo). Mở khóa D-06 (C – Danh), E-02, I-02 (A – Nhi) |
 | 56 | I-01 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/I-01-smoke-mock` | Bắt đầu lệnh smoke trên dữ liệu giả; cài torch GPU cho máy B |
 | 57 | I-01 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | — | Tự kiểm tra đạt: `smoke_mock` một lệnh từ 200 đồ thị giả đến `metrics.json` qua validator `metrics-v1` (5,3 giây, CPU), có kiểm tra split manifest; 308 dự đoán = số nút test; checkpoint mock `runs/smoke-mock/checkpoint.pt` cho I-03; 5 test; máy B cài torch 2.15.0+cu132, chạy SS-GNN/B2/B3 trên GPU RTX 3050 Ti. Mở khóa I-03 (B – Trường) |
+| 58 | D-06 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/D-06-dedup-split` | Dùng tiếp phần làm trước của Danh; gộp `main` vào nhánh; chạy trên dữ liệu thật của G-04 |
+| 59 | D-06 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | tag `data-v1` | Tự kiểm tra đạt trên dữ liệu thật: giữ 130.520/1.101.072 mẫu, 16.684 nhóm; train 104.283, val 13.100, test 13.137 đồ thị; nhãn 1 là 0,75/0,73/0,75%; không nhóm, hàm trùng hay cặp gần trùng nào ở hai tập (Jaccard lớn nhất 0,7969 < 0,8), `check` chạy độc lập cho cùng kết quả; chạy lại ra manifest và ba tệp đồ thị giống từng byte (manifest `31aa3311…`); 339 giây, đỉnh 1,4 GB RAM; nhóm lớn nhất 88 hợp đồng; rừng khung cho cặp gần trùng, ghi manifest theo luồng; tệp khóa `configs/data-v1.lock.json`; 53 test D-06. Mở khóa E-03 (B – Trường), D-07 (C – Danh) |

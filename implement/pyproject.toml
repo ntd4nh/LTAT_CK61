@@ -20,7 +20,7 @@ dev = ["pytest>=8.0"]
 # Mô hình (C cài khi bắt đầu M-01). Xem README, mục "Cài thêm khi cần".
 ml = ["torch>=2.2", "torch_geometric>=2.5"]
 # Đánh giá, lọc trùng, baseline Slither (B cài khi làm E-01/E-03, C khi làm D-06).
-eval = ["scikit-learn>=1.4", "datasketch>=1.6", "slither-analyzer>=0.10"]
+eval = ["scikit-learn>=1.4", "datasketch>=1.6", "slither-analyzer>=0.10", "numpy>=1.24"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

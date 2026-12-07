@@ -1,0 +1,23 @@
+# Lọc trùng và chia tập (D-06, C – Danh). Đặc tả: docs/specs/model-eval-protocol.md mục 5.1 (P-04).
+# Lệnh: python -m sbpvd.data.dedup_split run ...   (ghi data/splits/manifest.json)
+#
+# Đổi bất kỳ giá trị nào ở đây thì manifest đổi theo: phải chia lại và gắn tag dữ liệu mới (data-v2, ...).
+
+seed: 0
+
+# Tỷ lệ chia theo nhóm, phân tầng theo nhóm có / không có nhãn 1 (P-04 mục 5.1).
+ratios:
+  train: 0.8
+  val: 0.1
+  test: 0.1
+
+# Gần trùng cấp hợp đồng (P-04 mục 5.1): MinHash trên tập k-gram token của mã nguồn đã bỏ chú thích và khoảng trắng.
+near_dup:
+  num_perm: 128      # số hoán vị MinHash
+  shingle: 5         # k của k-gram token
+  bands: 32          # LSH: 32 dải × 4 hàng = 128; cặp có Jaccard 0,8 gần như chắc chắn thành ứng viên [ĐX]
+  threshold: 0.8     # Jaccard ước lượng ≥ ngưỡng → cùng nhóm
+
+# Nhóm có trọng số ≥ tỷ lệ này của tầng được xếp trước, từ lớn đến nhỏ, để nhóm lớn không rơi vào val/test
+# khi các tập đó đã gần đủ [ĐX]. Các nhóm còn lại xếp theo thứ tự ngẫu nhiên tất định theo seed.
+large_group: 0.05

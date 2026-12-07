@@ -35,3 +35,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 24 | [E-01](E-01.md) | Bộ tính Precision, Recall, F1, PR-AUC | B – Trường | ✅ Xong | Một bộ chấm điểm chung cho mô hình và mọi baseline, ở mức câu lệnh, tập ứng viên và hợp đồng; tệp sai định dạng bị chặn ngay |
 | 25 | [G-04](G-04.md) | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B – Trường | ✅ Xong | 1,1 triệu đồ thị có nhãn câu lệnh, đã kiểm tra đủ định dạng và đủ 16.807 nhãn 1; đầu vào cho chia tập, huấn luyện và các baseline |
 | 26 | [I-01](I-01.md) | Chạy thông cả chuỗi trên dữ liệu giả | B – Trường (làm thay C – Danh) | ✅ Xong | Một lệnh kiểm tra cả chuỗi đồ thị → mô hình → dự đoán → chỉ số; có checkpoint mock cho demo |
+| 27 | [D-06](D-06.md) | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | B – Trường (làm thay C – Danh) | ✅ Xong | Bộ dữ liệu cố định `data-v1` chia theo nhóm không rò rỉ giữa các tập, kèm tệp khóa sha256 để máy khác kiểm tra trước khi huấn luyện |
