@@ -8,7 +8,7 @@ Huấn luyện mô hình là bước cuối cùng, chỉ chạy sau khi mọi vi
 
 Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
 
-1. Mọi việc không cần kết quả huấn luyện đã ✅ trên `main`, đi đúng quy trình ở mục 2 của AGENTS.md. Gồm: I-01, G-04, D-06 (kèm tag `data-v1`), I-02, E-02, E-03, D-07, D-09, D-08, R-01.
+1. Mọi việc không cần kết quả huấn luyện đã ✅ trên `main`, đi đúng quy trình ở mục 2 của AGENTS.md. Gồm: I-01, D-06 (kèm tag `data-v1`), I-02, E-02, E-03, D-07, D-09, D-08, R-01.
 2. Các việc cần kết quả huấn luyện (E-04, E-05, I-03, I-04, R-02, R-03, R-05, R-06) đã xong mọi phần không phụ thuộc số liệu: mã, cấu hình, khung báo cáo, slide, và script tự điền số liệu.
 3. Có **một lệnh PowerShell** chạy từ gốc repo, làm hết phần việc của máy từ huấn luyện đến bảng kết quả cuối. Lệnh phải chạy tiếp được nếu bị ngắt giữa chừng (yêu cầu ở mục 4).
 4. Có tệp `prompt/prompt-sau-train.md`. Sau khi lệnh trên chạy xong, một phiên agent mới dùng tệp này để đóng các việc còn lại mà không cần ai quyết thêm (mục 5).
@@ -36,18 +36,16 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
 ## 2. Xuất phát điểm, máy, dữ liệu và môi trường
 
 - **Xuất phát điểm.** Lần kiểm tra gần nhất:
-  - `origin/main` ở `5831710`: E-01 đã xong, I-01 và G-04 đang 🟩;
+  - `origin/main` ở `6aa0375`: E-01 và G-04 đã xong; I-01, I-02, D-06, E-02 đang 🟩;
   - nhánh `task/D-06-dedup-split` có phần làm trước của D-06 (tách từ `13d5b89`).
 
   Fetch rồi lấy hiện trạng mới nhất làm căn cứ. Gộp `main` mới vào nhánh D-06 trước khi dùng.
-- **Máy.** Chạy `python -m sbpvd.env_check --inventory`, rồi điền dòng của B vào `implement/docs/compute-inventory.md`. Từ đó quyết định dùng GPU hay CPU, và ước lượng RAM, đĩa cho từng bước.
+- **Máy.** Chạy `python -m sbpvd.env_check --inventory`, rồi điền dòng của B vào `implement/docs/compute-inventory.md`. Từ đó quyết định dùng GPU hay CPU, và ước lượng RAM, đĩa cho từng bước. Khi làm G-04, máy này từng thiếu RAM (báo cáo G-04 mục 6), nên bước nào nặng phải đo RAM trước.
 - **Dữ liệu** (không có trong Git):
-  - lấy `data.rar` từ A – Nhi hoặc C – Danh;
-  - giải nén vào một thư mục mới, rồi đặt `raw/`, `variants/`, `samples/` vào `implement/data/`;
-  - làm các bước ở mục 3 của tệp bàn giao:
-    - dựng lại `manifest.csv` (111.047 tệp) và so sha256 với báo cáo D-01, rồi chạy `collect --verify`. Khớp sha256 nghĩa là mã nguồn giống hệt D-01;
-    - dựng lại cache biên dịch của D-02 và tệp `sbp_hits.jsonl`;
-    - chạy kiểm tra của D-05. Kết quả phải khớp: 1.101.072 mẫu, 16.807 nhãn dương, 197.048 lời gọi ánh xạ đúng một nút, 0 lỗi validator. Nếu có sai khác, tìm ra nguyên nhân trước khi đi tiếp.
+  - máy này đã có `data/raw`, `data/variants`, `data/samples`, `data/compiled` chép từ máy Nhi, và `data/graphs` do G-04 xuất ra. Kiểm tra `data/graphs` bằng sha256 trong mục 4 của báo cáo G-04. Nếu chạy trên máy chưa có dữ liệu, lấy `data.rar` từ A – Nhi hoặc C – Danh, rồi làm theo mục 3 của tệp bàn giao và mục 4 của báo cáo G-04;
+  - dựng lại các tệp còn thiếu theo mục 3 của tệp bàn giao:
+    - `data/manifest.csv` mà D-06 cần: dựng từ `raw/` (111.047 tệp), so sha256 với báo cáo D-01, rồi chạy `collect --verify`. Khớp sha256 nghĩa là mã nguồn giống hệt D-01;
+    - `sbp_hits.jsonl` mà D-08 cần.
 - **Đĩa:** kiểm tra dung lượng trước mỗi bước sinh dữ liệu lớn. Giữ nguyên bản gốc; dùng lại các đầu ra đã xác minh.
 - **Môi trường:**
   - nếu máy có GPU NVIDIA, cài PyTorch bản CUDA hợp với GPU, driver và PyG, rồi xác nhận bằng một batch có cả forward và backward trên GPU. Nếu không có GPU, dùng bản CPU;
@@ -57,12 +55,9 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
 ## 3. Các việc trước huấn luyện, theo thứ tự phụ thuộc
 
 - **I-01:** `python -m sbpvd.scripts.smoke_mock` chạy thông từ đồ thị giả đến checkpoint, dự đoán và metrics hợp lệ.
-- **G-04:**
-  - nối exporter vào `compile_for_export` của D-02; kiểm tra cả dự án nhiều tệp và mẫu biến thể;
-  - exporter hiện đọc toàn bộ JSONL vào RAM và giữ cả danh sách đồ thị lẫn cache AST. Đo trên một phần nhỏ dữ liệu thật, rồi sửa để chạy hết corpus trong RAM của máy này;
-  - đối chiếu số đồ thị, lý do bỏ mẫu và số nhãn dương theo tiêu chí của G-04.
 - **D-06:**
-  - chạy phần mã đã viết trên đồ thị thật, giữ các lựa chọn đã chốt trong báo cáo nháp; đo thời gian và kích thước nhóm lớn nhất;
+  - chạy phần mã đã viết trên `data/graphs/*.jsonl`, `data/samples/*.jsonl` và `data/manifest.csv`, giữ các lựa chọn đã chốt trong báo cáo nháp. G-04 không chia tệp theo tập (báo cáo G-04 mục 5), nên D-06 ghi đồ thị đã chia ra `data/splits/`;
+  - đo thời gian, RAM và kích thước nhóm lớn nhất. Nếu vượt RAM của máy, sửa cách đọc nhưng giữ nguyên kết quả chia;
   - kiểm tra rò rỉ giữa các tập; chứng minh chạy lại cùng seed cho cùng hash manifest;
   - gắn tag `data-v1` rồi push tag.
 - **I-02, E-02, E-03:**
@@ -85,6 +80,7 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
 Lệnh này là `python -m sbpvd.scripts.run_full` của I-04, kèm một tệp `.ps1` để gọi từ gốc repo. Yêu cầu:
 
 - **Kiểm tra trước khi chạy:** môi trường; GPU nếu có; hash dữ liệu khớp tag `data-v1`; dung lượng đĩa. Giữ máy không ngủ trong lúc chạy.
+- **Nạp dữ liệu vừa RAM:** `train.py` hiện dựng tensor cho toàn bộ train và val trong RAM. Đo trên `data-v1`; nếu vượt RAM hoặc VRAM của máy train, sửa đường nạp (ví dụ đọc theo lô) mà vẫn giữ đúng split, nhãn và giao thức.
 - **Các bước, theo P-04 mục 6:**
   1. E4-tune trên lưới đã chọn.
   2. Chọn cấu hình final chỉ bằng kết quả validation, rồi ghi `final: true`.
