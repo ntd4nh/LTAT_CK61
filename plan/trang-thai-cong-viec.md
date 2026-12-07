@@ -62,7 +62,7 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ✅ Xong | [D-07](bao-cao-viec/D-07.md) |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ✅ Xong | [D-08](bao-cao-viec/D-08.md) |
-| R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | 🟩 Sẵn sàng | — |
+| R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | 🟦 Đang làm | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ✅ Xong | [D-09](bao-cao-viec/D-09.md) |
 | E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟩 Sẵn sàng | — |
 | E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | — |
@@ -168,3 +168,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 74 | D-09 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: `audit check data/audit/audit_2.csv` 0 lỗi (150/150 mục, không ô trống, mã hợp lệ với tầng); 20 mục `khong_chac` đều có ghi chú; cùng `items.csv` của D-07; `audit_2.csv` (sha256 `f53b5f2f…`) đưa vào sau khi lượt 1 đã khóa; trùng lượt 1 ở 143/150 mục (κ 0,922). Người chấm là tác tử AI [ĐX]; không tham gia phân xử vì giao thức đòi người phân xử khác hai người chấm [ĐX]. Mở khóa D-08 (A – Nhi; B – Trường làm thay) |
 | 75 | D-08 | 🟩 → 🟦 Đang làm | B – Trường (làm thay A – Nhi) | nhánh `task/D-08-data-stats` | Viết `sbpvd.data.stats` (đếm lại từ `data/splits` sau khi kiểm tra khóa, so với manifest; mẫu hàm train cho Slither; tóm tắt D-07/D-09) để sinh `docs/reports/data-stats.md` |
 | 76 | D-08 | 🟦 → ✅ Xong | B – Trường (làm thay A – Nhi) | — | Tự kiểm tra đạt: `python -m sbpvd.data.stats report` kiểm tra khóa `data-v1` rồi đếm lại, khớp manifest ở cả 3 tập (130.520 hàm, 967.610 câu lệnh, 7.208 nhãn 1); chạy lại giống từng byte; mục 6 "hạn chế nhãn" có 6 điểm kèm số (nhãn 1 chỉ 2/75 là lỗ hổng gây hại được; Slither cảnh báo 91/499 hàm neutral của train, 18,2%); 5 test mới, 1533 test qua. Mẫu Slither lấy từ train [ĐX]. Mở khóa R-01 (A – Nhi; B – Trường làm thay) |
+| 77 | R-01 | 🟩 → 🟦 Đang làm | B – Trường (làm thay A – Nhi) | nhánh `task/R-01-data-report` | Viết `report/02-du-lieu-sbp.md` (sơ đồ pipeline, ví dụ thật trước/sau khi gỡ khóa, số liệu từ `data-stats.md`, `label-audit.md`) và slide phần 2 |
