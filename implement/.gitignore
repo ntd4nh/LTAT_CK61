@@ -24,3 +24,6 @@ dist/
 # Kiểm tra kỹ thuật (run_full --check): chỉ đưa technical-check.json lên Git
 /results/check/logs/
 /results/check/vocab.json
+
+# Từ vựng của lần chạy chính thức: sinh từ mã của dữ liệu, dựng lại được từ train; hash đã ghi trong registry
+/results/vocab.json

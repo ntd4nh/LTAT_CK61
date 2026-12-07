@@ -377,6 +377,40 @@ def test_post_train_agent_gets_only_the_tools_it_needs(tmp_path, monkeypatch):
     assert RF.post_train_agent(calls.append) == 1 and "không thấy lệnh claude" in calls[0]
 
 
+def test_post_train_prompt_matches_the_repository(straight, capsys):
+    """``prompt/prompt-sau-train.md`` được một phiên không có ngữ cảnh làm theo, nên phải khớp repo:
+
+    - mọi tệp đầu vào nó nhắc tới đều có (trừ đầu ra của lần chạy và tệp phiên đó tạo mới);
+    - mọi ``python -m <mô-đun>`` đều có mô-đun;
+    - đoạn Python so bảng với registry (mục 1) chạy được trên lần chạy giả và cho ``True`` ở mọi bảng."""
+    import importlib.util
+    import re
+    import textwrap
+
+    text = RF.POST_TRAIN_PROMPT.read_text(encoding="utf-8")
+    outputs = ("results/", "runs/", "data/", "configs/experiments/", "plan/bao-cao-viec/", "docs/tom-tat-viec/")
+    missing = []
+    for tick in set(re.findall(r"`([^`\s<>]+\.(?:md|py|ps1|sh|txt|csv|json|yaml))`", text)):
+        rel = tick.removeprefix("../").removeprefix("implement/")
+        if "/" not in tick or rel.startswith(outputs) or "*" in rel:
+            continue
+        if not ((RF.REPO / tick).exists() or (RF.ROOT / rel).exists()):
+            missing.append(tick)
+    assert not missing, f"prompt nhắc tới tệp không có: {sorted(missing)}"
+    modules = set(re.findall(r"python -m (sbpvd[\w.]*)", text))
+    assert {"sbpvd.scripts.run_full", "sbpvd.eval.error_analysis", "sbpvd.scripts.build_report"} <= modules
+    assert all(importlib.util.find_spec(m) is not None for m in modules), modules
+    for flag in set(re.findall(r"run_full[^`\n]*?(--[a-z-]+)", text)):
+        assert flag in {a for act in RF.parser()._actions for a in act.option_strings}, flag
+
+    out, _ = straight
+    code = textwrap.dedent(re.search(r"```python\n(.*?)```", text, re.S).group(1))  # khối mã nằm trong danh sách
+    assert 'res = Path("results")' in code
+    exec(code.replace('Path("results")', f"Path({str(out / 'results')!r})"), {})
+    printed = capsys.readouterr().out.split()
+    assert printed == ["main", "True", "bootstrap", "True", "break", "True", "audit", "True", "tolerance", "True"]
+
+
 def test_verify_traces_every_registry_row_and_catches_tampering(straight, tmp_path):
     """``--verify``: trên lần chạy giả liền mạch thì đạt; sửa một số, một sha256 hay một đường dẫn trong registry thì
     báo đúng dòng đó."""
