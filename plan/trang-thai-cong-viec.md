@@ -60,10 +60,10 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
 | E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
 | I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
-| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | 🟩 Sẵn sàng | — |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ✅ Xong | [D-07](bao-cao-viec/D-07.md) |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ⬜ Chưa sẵn sàng | — |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ⬜ Chưa sẵn sàng | — |
-| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ⬜ Chưa sẵn sàng | — |
+| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | 🟩 Sẵn sàng | — |
 | E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟩 Sẵn sàng | — |
 | E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | — |
 | R-03 | Báo cáo và slide phần mô hình và kết quả | C | E-04 | 9 | ⬜ Chưa sẵn sàng | — |
@@ -162,3 +162,5 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 68 | I-03 | 🟩 → 🟦 Đang làm | B – Trường | nhánh `task/I-03-demo` | Dùng tiếp khung demo đã có trên `main`; thay bộ biên dịch tạm bằng D-02 và bộ chấm giả bằng checkpoint (mock của I-01, final của `run_full`) |
 | 69 | I-03 | 🟦 → ✅ Xong | B – Trường | — | Tự kiểm tra đạt: demo dùng D-02 → G-01…G-03 → M-04 với τ của checkpoint (final của `run_full` nếu có, không thì mock có cảnh báo); 5 mẫu (mẫu 5 thuộc test `data-v1`, chỉ lưu đường dẫn và sha256); test huấn luyện lại checkpoint mock cố định và so 5 JSON với `demo/expected/`; mã thoát 2–7 đúng; bản clone mới (Python 3.13, torch CPU) cài theo hướng dẫn và chạy demo được, 1516 test qua. Chưa mở trọn việc nào: R-02 còn chờ E-05; I-04, X-02 còn chờ E-04; R-06 còn chờ R-01, R-02, R-03 |
 | 70 | I-03 | sửa lỗi | B – Trường | nhánh `fix/I-03-d5-formats` | Không có issue (máy không có `gh`). `demo.expected --all-formats` không còn ghi bản text, HTML của mẫu 5 (hai bản này in mã của tác giả), để `run_full` không đưa mã đó vào `results/demo/`; 1 test mới |
+| 71 | D-07 | 🟩 → 🟦 Đang làm | B – Trường (làm thay C – Danh) | nhánh `task/D-07-label-audit` | Theo thiết kế ở `plan/ban-giao-tam-dung.md` mục 4: giao thức, `audit.py`, lấy 75 + 75 câu lệnh từ test của `data-v1` (seed 20261207); người chấm là tác tử AI (Claude Opus 5.5, mức max): hai lượt chạy song song, mỗi lượt một thư mục riêng |
+| 72 | D-07 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | — | Tự kiểm tra đạt: 150 mục (75 nhãn 1, 75 neutral có lời gọi) từ test `data-v1`, seed 20261207; người chấm là tác tử AI (AI-1, AI-2, phân xử AI-3, Claude Opus 5.5), ghi rõ trong báo cáo; lượt 1 khóa sha256 `c07d7751…` trước lượt 2; κ 0,922 (5 mã, bootstrap 0,859–0,968), 0,933 (hai mức); 7 bất đồng đều phân xử có lý do; tầng nhãn 1 chỉ 2/75 `dung` (Wilson 0,7–9,2%), 56 `khong_khai_thac`, 17 `khong_lien_quan`; neutral 73/75 `dung`; tỷ lệ gia trọng 87,0% (83,5–89,6%); A056, A116 chấm lại sau khi sửa phiếu (hàm trong tệp import); mã train không đọc kết quả audit (test). Mở khóa D-09 (B – Trường) |
