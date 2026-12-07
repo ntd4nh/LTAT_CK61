@@ -23,6 +23,15 @@ Nạp checkpoint với từ vựng khác hash thì báo ``CheckpointError`` ghi 
 Thư mục một lần chạy ``runs/<run_id>/``: ``checkpoint.pt``, ``vocab.json``, ``config.yaml`` (cấu hình đã điền mặc
 định), ``train_log.jsonl`` (một dòng mỗi epoch), ``summary.json`` (các trường cho ``results/registry.csv``).
 
+**Chạy tiếp sau khi bị ngắt** (sửa M-03, phục vụ I-04): khi ``train_model`` được truyền ``run_dir``, sau mỗi epoch
+ghi ``state.pt`` gồm trọng số, trạng thái Adam, mọi trạng thái ngẫu nhiên (``random``, ``numpy``, ``torch``, CUDA,
+bộ sinh xáo thứ tự), trọng số tốt nhất, bộ đếm dừng sớm và nhật ký; ghi nối ``train_log.jsonl``. Gọi lại với cùng
+cấu hình và dữ liệu thì chạy tiếp từ epoch sau epoch cuối đã ghi; trên CPU kết quả giống hệt khi chạy liền một mạch
+(``tests/test_train_resume.py``). Thư mục run đã có ``checkpoint.pt`` thì bị từ chối **trước** khi huấn luyện.
+
+**Nạp dữ liệu vừa RAM:** dòng lệnh đọc tệp đồ thị theo luồng thành ``PackedGraphs`` (``sbpvd.train.packed``), kiểm
+tra split manifest ngay khi đọc; lô ghép từ bản đóng gói giống hệt từng phần tử với ``Batch.from_data_list``.
+
 Dùng (trong ``implement/``)::
 
     python -m sbpvd.train.train --config configs/model/ssgnn.yaml \\
@@ -43,7 +52,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Iterator, Sequence
 
 import torch
 import yaml
@@ -52,6 +61,7 @@ from torch import Tensor, nn
 from sbpvd.features import tensorize as T
 from sbpvd.features.vocab import Vocabs, build_vocabs
 from sbpvd.models import ssgnn as S
+from sbpvd.train.packed import PackError, PackedGraphs, iter_jsonl
 
 ROOT = Path(__file__).resolve().parents[3]
 CHECKPOINT_FORMAT = "checkpoint-v1"
@@ -63,6 +73,7 @@ TRAIN_DEFAULTS: dict[str, Any] = {
 }
 TRAIN_SPLITS = ("train", "val")
 DEFAULT_RUNS = "runs"
+STATE_FORMAT = "train-state-v1"
 
 
 class TrainError(ValueError):
@@ -177,6 +188,19 @@ def check_split(graphs: Iterable[dict[str, Any]], expected: str, manifest: dict[
     return n
 
 
+def checked_graphs(graphs: Iterable[dict[str, Any]], expected: str, manifest: dict[str, str] | None
+                   ) -> Iterator[dict[str, Any]]:
+    """Như ``check_split`` nhưng theo luồng: trả lại từng đồ thị sau khi kiểm tra (``manifest=None``: không kiểm)."""
+    if manifest is None:
+        yield from graphs
+        return
+    if expected not in TRAIN_SPLITS:
+        raise SplitLeakError(f"mã huấn luyện chỉ đọc train và val, không đọc {expected!r}")
+    for g in graphs:
+        check_split([g], expected, manifest)
+        yield g
+
+
 # ---------------------------------------------------------------------------
 # Chọn ngưỡng (P-04 mục 4.3)
 # ---------------------------------------------------------------------------
@@ -244,8 +268,10 @@ class GraphSet:
         return len(self.items)
 
 
-def count_labels(items: Iterable[T.CodeGraphData]) -> tuple[int, int]:
+def count_labels(items: Iterable[T.CodeGraphData] | PackedGraphs) -> tuple[int, int]:
     """(số nút nhãn 1, số nút nhãn 0), chỉ đếm nút không ảo."""
+    if isinstance(items, PackedGraphs):
+        return items.count_labels()
     pos = neg = 0
     for d in items:
         y = d.y[d.stmt_mask]
@@ -254,7 +280,7 @@ def count_labels(items: Iterable[T.CodeGraphData]) -> tuple[int, int]:
     return pos, neg
 
 
-def pos_weight(items: Iterable[T.CodeGraphData], cap: float) -> float:
+def pos_weight(items: Iterable[T.CodeGraphData] | PackedGraphs, cap: float) -> float:
     """w₊ = min(N_neg / N_pos, cap) trên tập train (P-04 mục 4.1)."""
     pos, neg = count_labels(items)
     if pos == 0:
@@ -271,14 +297,34 @@ def masked_loss(logits: Tensor, batch, loss_fn: nn.Module) -> tuple[Tensor, int]
     return loss_fn(logits[mask], batch.y[mask].float()), n
 
 
-def batches(items: Sequence[T.CodeGraphData], batch_size: int, order: Sequence[int] | None = None):
+Data = Sequence[T.CodeGraphData] | PackedGraphs
+
+
+def batches(items: Data, batch_size: int, order: Sequence[int] | None = None):
+    """Lô theo thứ tự ``order``; ``PackedGraphs`` cho cùng tensor với ``T.collate`` (test_packed.py)."""
+    if isinstance(items, PackedGraphs):
+        yield from items.batches(batch_size, order)
+        return
     idx = list(order) if order is not None else list(range(len(items)))
     for i in range(0, len(idx), batch_size):
         yield T.collate([items[j] for j in idx[i:i + batch_size]])
 
 
+def _per_graph(data: "GraphSet | PackedGraphs"):
+    """(nhãn [N], mặt nạ nút không ảo [N], khóa hợp đồng) của từng đồ thị, theo thứ tự."""
+    if isinstance(data, PackedGraphs):
+        y = torch.from_numpy(data.y.astype("int64"))
+        mask = torch.from_numpy(data.stmt_mask.astype(bool))
+        for i, key in enumerate(data.contracts):
+            sl = data.node_slice(i)
+            yield y[sl], mask[sl], key
+    else:
+        for d, key in zip(data.items, data.contracts):
+            yield d.y, d.stmt_mask, key
+
+
 @torch.no_grad()
-def logits_items(model: nn.Module, items: Sequence[T.CodeGraphData], batch_size: int,
+def logits_items(model: nn.Module, items: Data, batch_size: int,
                  device: str | torch.device = "cpu") -> list[Tensor]:
     """Logit của mọi nút câu lệnh (kể cả nút ảo) của từng đồ thị, theo đúng thứ tự ``items``, ở chế độ eval."""
     was_training = model.training
@@ -294,7 +340,7 @@ def logits_items(model: nn.Module, items: Sequence[T.CodeGraphData], batch_size:
     return out
 
 
-def score_items(model: nn.Module, items: Sequence[T.CodeGraphData], batch_size: int,
+def score_items(model: nn.Module, items: Data, batch_size: int,
                 device: str | torch.device = "cpu") -> list[Tensor]:
     """Xác suất p(v) = σ(logit) cho mọi nút câu lệnh của từng đồ thị.
 
@@ -303,19 +349,19 @@ def score_items(model: nn.Module, items: Sequence[T.CodeGraphData], batch_size: 
     return [torch.sigmoid(x) for x in logits_items(model, items, batch_size, device)]
 
 
-def evaluate(model: nn.Module, data: GraphSet, batch_size: int, device: str | torch.device,
+def evaluate(model: nn.Module, data: "GraphSet | PackedGraphs", batch_size: int, device: str | torch.device,
              loss_fn: nn.Module | None = None) -> dict[str, Any]:
     """F1 tốt nhất mức câu lệnh và mức hợp đồng trên một tập (dùng cho validation), kèm τ, τ_c và loss."""
-    all_logits = logits_items(model, data.items, batch_size, device)
+    all_logits = logits_items(model, data if isinstance(data, PackedGraphs) else data.items, batch_size, device)
     labels: list[int] = []
     scores: list[float] = []
     per_graph = []
     loss_sum = 0.0
     n = 0
-    for d, x, key in zip(data.items, all_logits, data.contracts):
-        y = d.y[d.stmt_mask]
-        logit = x[d.stmt_mask]
-        s = torch.sigmoid(x)[d.stmt_mask]  # cùng phép tính với score_items (M-04): điểm trùng từng bit
+    for (y_all, mask, key), x in zip(_per_graph(data), all_logits):
+        y = y_all[mask]
+        logit = x[mask]
+        s = torch.sigmoid(x)[mask]  # cùng phép tính với score_items (M-04): điểm trùng từng bit
         labels += y.tolist()
         scores += s.tolist()
         per_graph.append((key, y.tolist(), s.tolist()))
@@ -342,31 +388,113 @@ class TrainResult:
     log: list[dict[str, Any]]
 
 
-def train_model(cfg: dict[str, Any], train_graphs: Sequence[dict[str, Any]], val_graphs: Sequence[dict[str, Any]], *,
+GraphsIn = Sequence[dict[str, Any]] | PackedGraphs
+
+
+def _as_packed(graphs: GraphsIn, vocabs: Vocabs, split: str, split_manifest: dict[str, str] | None,
+               manifest_hash: str | None) -> PackedGraphs:
+    """Đồ thị đầu vào → ``PackedGraphs``. Bản đã đóng gói phải khớp từ vựng và đã được kiểm tra đúng tập."""
+    if isinstance(graphs, PackedGraphs):
+        if graphs.meta.get("vocab_hash") != vocabs.hash:
+            raise TrainError(f"bản đóng gói {split} dựng với từ vựng {graphs.meta.get('vocab_hash')}, "
+                             f"khác từ vựng huấn luyện {vocabs.hash}")
+        if split_manifest is not None and (graphs.meta.get("split_check") != "manifest"
+                                           or graphs.meta.get("split") != split
+                                           or graphs.meta.get("manifest_hash") != manifest_hash):
+            raise SplitLeakError(f"bản đóng gói {split} chưa được kiểm tra với split manifest này "
+                                 f"(meta: {graphs.meta.get('split')}, {graphs.meta.get('split_check')})")
+        return graphs
+    try:
+        return PackedGraphs.from_graphs(graphs, vocabs, meta={"split": split, "manifest_hash": manifest_hash,
+                                                              "split_check": "manifest" if split_manifest is not None
+                                                              else "skipped"})
+    except PackError as exc:
+        raise TrainError(str(exc)) from exc
+
+
+def _rng_state(shuffle: torch.Generator) -> dict[str, Any]:
+    """Mọi trạng thái ngẫu nhiên, ở dạng nạp được với ``weights_only=True`` (tensor, số, chuỗi)."""
+    import numpy as np
+
+    py = random.getstate()
+    name, keys, pos, has_gauss, cached = np.random.get_state()
+    return {
+        "python": [py[0], torch.tensor(py[1], dtype=torch.int64), py[2]],
+        "numpy": [name, torch.from_numpy(keys.astype(np.int64)), int(pos), int(has_gauss), float(cached)],
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+        "shuffle": shuffle.get_state(),
+    }
+
+
+def _set_rng_state(state: dict[str, Any], shuffle: torch.Generator) -> None:
+    import numpy as np
+
+    version, keys, gauss = state["python"]
+    random.setstate((version, tuple(int(k) for k in keys.tolist()), gauss))
+    name, keys, pos, has_gauss, cached = state["numpy"]
+    np.random.set_state((name, keys.numpy().astype(np.uint32), pos, has_gauss, cached))
+    torch.set_rng_state(state["torch"])
+    if state["cuda"] and torch.cuda.is_available() and len(state["cuda"]) == torch.cuda.device_count():
+        torch.cuda.set_rng_state_all(state["cuda"])
+    shuffle.set_state(state["shuffle"])
+
+
+def _atomic_save(obj: Any, path: Path) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    tmp.replace(path)
+
+
+def _write_log(rows: Sequence[dict[str, Any]], path: Path) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+
+
+def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsIn, *,
                 split_manifest: dict[str, str] | None, manifest_hash: str | None = None, vocabs: Vocabs | None = None,
                 min_freq: int = 2, run_id: str | None = None, device: str = "cpu",
-                on_epoch: Callable[[dict[str, Any]], None] | None = None) -> TrainResult:
+                on_epoch: Callable[[dict[str, Any]], None] | None = None, state_dir: str | Path | None = None,
+                log: Callable[[str], None] | None = None) -> TrainResult:
     """Huấn luyện một mô hình theo ``cfg`` (``{"model": ..., "train": ...}``) và trả về mô hình ở epoch tốt nhất
-    cùng checkpoint (chưa ghi ra đĩa; dùng ``save_checkpoint``).
+    cùng checkpoint (chưa ghi ra đĩa; dùng ``write_run`` hoặc ``train_run``).
 
     ``split_manifest`` bắt buộc phải truyền: bảng sample_id → tập (từ ``load_split_manifest``), hoặc ``None`` để nói
-    rõ là bỏ qua kiểm tra (chỉ cho dữ liệu giả)."""
+    rõ là bỏ qua kiểm tra (chỉ cho dữ liệu giả). ``train_graphs``, ``val_graphs``: danh sách bản ghi đồ thị, hoặc
+    ``PackedGraphs`` đã đóng gói và kiểm tra tập khi đọc (``PackedGraphs.from_file``; khi đó phải truyền ``vocabs``).
+
+    ``state_dir``: thư mục run. Sau mỗi epoch ghi ``state.pt`` và ``train_log.jsonl``; nếu đã có ``state.pt`` của cùng
+    cấu hình, từ vựng và dữ liệu thì chạy tiếp từ đó. Thư mục đã có ``checkpoint.pt`` thì bị từ chối ngay."""
     cfg = resolve_config(cfg)
     t = cfg["train"]
-    if not train_graphs:
+    if not len(train_graphs):
         raise TrainError("không có đồ thị train")
-    if not val_graphs:
+    if not len(val_graphs):
         raise TrainError("không có đồ thị validation (cần để dừng sớm và chọn ngưỡng)")
+    state_path = None
+    if state_dir is not None:
+        state_dir = Path(state_dir)
+        if (state_dir / "checkpoint.pt").exists():
+            raise TrainError(f"{state_dir} đã có checkpoint.pt: run này đã xong; xóa thư mục hoặc đổi run id")
+        state_dir.mkdir(parents=True, exist_ok=True)
+        state_path = state_dir / "state.pt"
     if split_manifest is not None:
-        check_split(train_graphs, "train", split_manifest)
-        check_split(val_graphs, "val", split_manifest)
+        for graphs, split in ((train_graphs, "train"), (val_graphs, "val")):
+            if not isinstance(graphs, PackedGraphs):
+                check_split(graphs, split, split_manifest)
 
     set_seed(t["seed"])
     if vocabs is None:
+        if isinstance(train_graphs, PackedGraphs):
+            raise TrainError("đồ thị train đã đóng gói: phải truyền từ vựng đã dùng để đóng gói")
         vocabs = build_vocabs(train_graphs, split="train", min_freq=min_freq)
-    train_set = GraphSet.build(train_graphs, vocabs)
-    val_set = GraphSet.build(val_graphs, vocabs)
-    w_pos = pos_weight(train_set.items, t["pos_weight_cap"])
+    train_set = _as_packed(train_graphs, vocabs, "train", split_manifest, manifest_hash)
+    val_set = _as_packed(val_graphs, vocabs, "val", split_manifest, manifest_hash)
+    w_pos = pos_weight(train_set, t["pos_weight_cap"])
+    run_id = run_id or default_run_id(cfg, vocabs)
 
     set_seed(t["seed"])  # khởi tạo trọng số chỉ phụ thuộc seed, không phụ thuộc việc dựng dữ liệu ở trên
     model = S.build_model(cfg["model"], vocabs).to(device)
@@ -375,17 +503,44 @@ def train_model(cfg: dict[str, Any], train_graphs: Sequence[dict[str, Any]], val
     opt = torch.optim.Adam(model.parameters(), lr=t["lr"], weight_decay=0.0)
     shuffle = torch.Generator().manual_seed(t["seed"])
 
-    log: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
     best_f1 = float("-inf")
     best_state: dict[str, Tensor] | None = None
     best_epoch = 0
     stale = 0
-    for epoch in range(1, t["max_epochs"] + 1):
+    done = False
+    resumes = 0
+    fingerprint = {"run_id": run_id, "config_hash": config_hash(cfg), "vocab_hash": vocabs.hash,
+                   "train": train_set.digest(), "val": val_set.digest(), "manifest_hash": manifest_hash,
+                   "split_check": "manifest" if split_manifest is not None else "skipped"}
+    if state_path is not None and state_path.exists():
+        try:
+            st = torch.load(state_path, map_location="cpu", weights_only=True)
+        except Exception as exc:  # noqa: BLE001
+            raise TrainError(f"{state_path}: không đọc được trạng thái để chạy tiếp ({exc}); xóa tệp để chạy lại") from exc
+        if not isinstance(st, dict) or st.get("format") != STATE_FORMAT:
+            raise TrainError(f"{state_path}: không phải {STATE_FORMAT}")
+        if st["fingerprint"] != fingerprint:
+            diff = sorted(k for k in fingerprint if st["fingerprint"].get(k) != fingerprint[k])
+            raise TrainError(f"{state_path} thuộc một lần chạy khác (khác {diff}); xóa thư mục run hoặc đổi run id")
+        model.load_state_dict(st["model_state"])
+        opt.load_state_dict(st["optimizer"])
+        _set_rng_state(st["rng"], shuffle)
+        rows, best_f1, best_epoch, stale, done = st["log"], st["best_f1"], st["best_epoch"], st["stale"], st["done"]
+        best_state = st["best_state"]
+        resumes = st["resumes"] + 1
+        if log is not None:
+            log(f"chạy tiếp {run_id} từ sau epoch {len(rows)} (best epoch {best_epoch}, F1 val {best_f1:.4f})")
+
+    start = len(rows) + 1
+    for epoch in range(start, t["max_epochs"] + 1):
+        if done:
+            break
         started = time.perf_counter()
         model.train()
         total, count = 0.0, 0
         order = torch.randperm(len(train_set), generator=shuffle).tolist()
-        for batch in batches(train_set.items, t["batch_size"], order):
+        for batch in batches(train_set, t["batch_size"], order):
             batch = batch.to(device)
             loss, n = masked_loss(model(batch), batch, loss_fn)
             if n == 0:
@@ -407,17 +562,28 @@ def train_model(cfg: dict[str, Any], train_graphs: Sequence[dict[str, Any]], val
         row = {"epoch": epoch, "train_loss": total / count if count else None, "val_loss": val["loss"],
                "val_f1": val["f1"], "val_threshold": val["threshold"], "val_contract_f1": val["contract_f1"],
                "best_epoch": best_epoch, "seconds": round(time.perf_counter() - started, 3)}
-        log.append(row)
+        rows.append(row)
+        done = stale >= t["patience"] or epoch == t["max_epochs"]
+        if state_path is not None:
+            _atomic_save({"format": STATE_FORMAT, "fingerprint": fingerprint, "epoch": epoch,
+                          "model_state": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                          "optimizer": opt.state_dict(), "rng": _rng_state(shuffle), "best_state": best_state,
+                          "best_f1": best_f1, "best_epoch": best_epoch, "stale": stale, "done": done, "log": rows,
+                          "resumes": resumes}, state_path)
+            _write_log(rows, state_dir / "train_log.jsonl")
         if on_epoch is not None:
             on_epoch(row)
-        if stale >= t["patience"]:
+        if done:
             break
 
     assert best_state is not None
     model.load_state_dict(best_state)
     model.eval()
     final = evaluate(model, val_set, t["batch_size"], device, report_loss)
-    run_id = run_id or default_run_id(cfg, vocabs)
+    data = {"train_graphs": len(train_set), "val_graphs": len(val_set), "train_positives": count_labels(train_set)[0]}
+    for split, packed in (("train", train_set), ("val", val_set)):
+        if packed.meta.get("source_sha256"):
+            data[f"{split}_sha256"] = packed.meta["source_sha256"]
     ckpt = {
         "format": CHECKPOINT_FORMAT,
         "run_id": run_id,
@@ -432,18 +598,44 @@ def train_model(cfg: dict[str, Any], train_graphs: Sequence[dict[str, Any]], val
         "threshold": final["threshold"],
         "threshold_contract": final["threshold_contract"],
         "best_epoch": best_epoch,
-        "epochs_run": len(log),
+        "epochs_run": len(rows),
         "val": {k: final[k] for k in ("f1", "contract_f1", "loss", "positives", "statements", "contracts")},
         "pos_weight": w_pos,
         "split_check": "manifest" if split_manifest is not None else "skipped",
         "split_manifest_hash": manifest_hash,
-        "data": {"train_graphs": len(train_set), "val_graphs": len(val_set),
-                 "train_positives": count_labels(train_set.items)[0]},
+        "data": data,
+        "resumes": resumes,
+        "device": str(device),
         "versions": {"python": platform.python_version(), "torch": str(torch.__version__),  # TorchVersion → str
                      "torch_geometric": _pyg_version()},
         "model_state": {k: v.detach().cpu() for k, v in model.state_dict().items()},
     }
-    return TrainResult(model, vocabs, ckpt, log)
+    return TrainResult(model, vocabs, ckpt, rows)
+
+
+def train_run(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsIn, run_dir: str | Path, *,
+              split_manifest: dict[str, str] | None, manifest_hash: str | None = None, vocabs: Vocabs | None = None,
+              min_freq: int = 2, run_id: str | None = None, device: str = "cpu",
+              on_epoch: Callable[[dict[str, Any]], None] | None = None, log: Callable[[str], None] | None = None,
+              overwrite: bool = False, keep_state: bool = False, train_path: str | Path | None = None,
+              val_path: str | Path | None = None) -> dict[str, Any]:
+    """Huấn luyện có thể chạy tiếp, rồi ghi thư mục run (``write_run``). Trả về ``summary``.
+
+    Thư mục đã có ``checkpoint.pt``: báo lỗi trước khi huấn luyện, trừ khi ``overwrite`` (khi đó xóa checkpoint và
+    trạng thái cũ, chạy lại từ đầu). Xong thì xóa ``state.pt`` (trừ khi ``keep_state``)."""
+    run_dir = Path(run_dir)
+    if (run_dir / "checkpoint.pt").exists():
+        if not overwrite:
+            raise TrainError(f"{run_dir} đã có checkpoint; thêm --overwrite hoặc đổi --run-id")
+        for name in ("checkpoint.pt", "state.pt", "train_log.jsonl", "summary.json"):
+            (run_dir / name).unlink(missing_ok=True)
+    result = train_model(cfg, train_graphs, val_graphs, split_manifest=split_manifest, manifest_hash=manifest_hash,
+                         vocabs=vocabs, min_freq=min_freq, run_id=run_id, device=device, on_epoch=on_epoch,
+                         state_dir=run_dir, log=log)
+    summary = write_run(result, run_dir, train_path=train_path, val_path=val_path)
+    if not keep_state:
+        (run_dir / "state.pt").unlink(missing_ok=True)
+    return summary
 
 
 def _pyg_version() -> str:
@@ -564,6 +756,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-epochs", type=int, help="ghi đè train.max_epochs")
     parser.add_argument("--device", default="cpu", help="cpu | cuda")
     parser.add_argument("--overwrite", action="store_true", help="cho ghi đè thư mục run đã có checkpoint")
+    parser.add_argument("--cache-dir", default="data/cache/packed", help="cache bản đóng gói .npz (mặc định "
+                        "data/cache/packed)")
+    parser.add_argument("--no-cache", action="store_true", help="không đọc, không ghi cache bản đóng gói")
+    parser.add_argument("--keep-state", action="store_true", help="giữ state.pt sau khi xong (mặc định xóa)")
     args = parser.parse_args(argv)
 
     resolve = lambda p: Path(p) if Path(p).is_absolute() else ROOT / p  # noqa: E731
@@ -579,18 +775,28 @@ def main(argv: list[str] | None = None) -> int:
         if args.split_manifest:
             manifest, manifest_hash = load_split_manifest(resolve(args.split_manifest))
         train_path, val_path = resolve(args.train), resolve(args.val)
-        vocabs = Vocabs.load(resolve(args.vocab)) if args.vocab else None
         if args.no_split_check:
             print("CẢNH BÁO: không kiểm tra split manifest (--no-split-check); chỉ dùng cho dữ liệu giả.")
-        result = train_model(
-            cfg, read_graphs(train_path), read_graphs(val_path), split_manifest=manifest, manifest_hash=manifest_hash,
-            vocabs=vocabs, min_freq=args.min_freq, run_id=args.run_id, device=args.device,
-            on_epoch=lambda r: print(f"epoch {r['epoch']:3d}  train_loss {r['train_loss']:.4f}  val_f1 {r['val_f1']:.4f}"
-                                     f"  τ {r['val_threshold']:.4f}  best {r['best_epoch']}  {r['seconds']:.1f}s"))
-        run_dir = resolve(args.runs_dir) / result.checkpoint["run_id"]
-        if (run_dir / "checkpoint.pt").exists() and not args.overwrite:
+        if args.vocab:
+            vocabs = Vocabs.load(resolve(args.vocab))
+        else:  # đọc theo luồng; kiểm tra tập ngay khi đọc, trước khi đếm token
+            vocabs = build_vocabs(checked_graphs(iter_jsonl(train_path), "train", manifest), split="train",
+                                  min_freq=args.min_freq)
+        run_id = args.run_id or default_run_id(cfg, vocabs)
+        run_dir = resolve(args.runs_dir) / run_id
+        if (run_dir / "checkpoint.pt").exists() and not args.overwrite:  # báo trước khi đọc dữ liệu và huấn luyện
             raise TrainError(f"{run_dir} đã có checkpoint; thêm --overwrite hoặc đổi --run-id")
-        summary = write_run(result, run_dir, train_path=train_path, val_path=val_path)
+        cache = None if args.no_cache else resolve(args.cache_dir)
+        packed = {split: PackedGraphs.from_file(path, vocabs, split=split, manifest=manifest,
+                                                manifest_hash=manifest_hash, cache_dir=cache, log=print)
+                  for split, path in (("train", train_path), ("val", val_path))}
+        summary = train_run(
+            cfg, packed["train"], packed["val"], run_dir, split_manifest=manifest, manifest_hash=manifest_hash,
+            vocabs=vocabs, run_id=run_id, device=args.device, log=print, overwrite=args.overwrite,
+            keep_state=args.keep_state,
+            on_epoch=lambda r: print(f"epoch {r['epoch']:3d}  train_loss {r['train_loss']:.4f}  val_f1 {r['val_f1']:.4f}"
+                                     f"  τ {r['val_threshold']:.4f}  best {r['best_epoch']}  {r['seconds']:.1f}s",
+                                     flush=True))
     except (ValueError, OSError) as exc:  # TrainError, ConfigError, CheckpointError, VocabError, JSON hỏng
         print(f"LỖI: {exc}", file=sys.stderr)
         return 1

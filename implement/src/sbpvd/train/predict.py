@@ -35,6 +35,7 @@ from sbpvd.eval.validate import validate_predictions_jsonl
 from sbpvd.features.vocab import Vocabs
 from sbpvd.models.ssgnn import SSGNN
 from sbpvd.train import train as TR
+from sbpvd.train.packed import iter_jsonl
 
 ROOT = TR.ROOT
 SCHEMA_VERSION = "prediction-v1"
@@ -106,7 +107,7 @@ def predict_file(checkpoint: str | Path, graphs_path: str | Path, out: str | Pat
     count = 0
     try:
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            for row in iter_predictions(model, vocabs, meta, TR.read_graphs(graphs_path), device=device):
+            for row in iter_predictions(model, vocabs, meta, iter_jsonl(graphs_path), device=device):  # theo luồng
                 f.write(dumps(row) + "\n")
                 count += 1
         issues = validate_predictions_jsonl(tmp, graphs_path)
