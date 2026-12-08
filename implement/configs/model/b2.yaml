@@ -1,18 +1,23 @@
-# B2: GNN không học cú pháp (trung bình embedding token thay cho Tree-LSTM).
-# Mẫu theo đặc tả P-04 mục 6.1. Phần `model` do M-02 đọc; phần `train` do M-03 đọc.
-# Chỉ khác ssgnn.yaml ở `variant`.
+# B2: bỏ Tree-LSTM (h_syn = chiếu trung bình embedding token); giữ attention theo loại câu lệnh, nút ảo và MLP.
+# Đặc tả: P-04 mục 3.1 và 6.1. Phần `model` do M-02 đọc; phần `train` do M-03 đọc. Cấu hình cũ (GGNN): legacy/.
 model:
-  variant: b2          # ssgnn | b2 | b3
-  d_x: 100                 # embedding token (P-04: theo BSP_SC [NTC])
-  d_h: 150                 # Tree-LSTM và GNN
-  tree_readout: root       # root | mean
-  gnn_type: ggnn           # ggnn | gcn | gat | gatv2 (X-01 thay đổi khóa này)
-  num_layers: 3            # số bước GNN
-  bidirectional_edges: true
-  dropout: 0.1
+  arch: paper
+  variant: b2              # ssgnn | b2 | b3
+  d_x: 100                 # embedding token và loại câu lệnh [TL tr. 9]
+  d_h: 64                  # vector ẩn của nút [TL tr. 9]
+  tree_readout: root       # gốc Tree-LSTM (Eq. 2) [TL]
+  gnn_type: typeattn       # typeattn (bài báo) | gcn | ggnn | gat | gatv2 (X-01, RQ3)
+  num_layers: 2            # số lớp Eq. 1 chồng lên nhau [ĐX]
+  heads: 4                 # K đầu attention (Eq. 4) [ĐX]
+  edge_direction: both     # both [ĐX] | forward (đúng chiều cạnh của bài báo)
+  virtual_nodes: true      # v_fun, v_loop [TL tr. 7]
+  self_loops: true         # [ĐX]
+  dropout: 0.1             # [TL tr. 9]
 train:
-  lr: 0.001
-  batch_size: 32
+  optimizer: adamax        # Adamax [TL tr. 9]
+  lr: 0.002                # bài báo không nêu; mặc định của Adamax [ĐX]
+  warmup_epochs: 1         # "linear warmup" [TL tr. 9]; độ dài 1 epoch [ĐX]
+  batch_size: 1024         # [TL tr. 9]; đơn vị là đồ thị hàm [CXM]
   max_epochs: 100
   patience: 10
   pos_weight_cap: 50

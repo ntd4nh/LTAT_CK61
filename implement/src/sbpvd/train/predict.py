@@ -3,7 +3,9 @@
 Từ một checkpoint ``checkpoint-v1`` (M-03) và một tệp đồ thị ``graph-v1``, ghi một tệp JSONL: mỗi dòng là một nút
 câu lệnh **không ảo**, theo thứ tự đồ thị trong tệp rồi theo ``id`` nút:
 
-- ``run_id``, ``method`` (= ``variant`` của mô hình), ``seed`` lấy từ checkpoint;
+- ``run_id``, ``method``, ``seed`` lấy từ checkpoint. ``method`` thuộc tập của ``prediction-v1`` (``ssgnn``, ``b2``,
+  ``b3``); run X-01 (``rq3-gcn``...) ghi họ mô hình (``variant``, tức ``b2``), còn tên ``rq3-…`` nằm trong checkpoint,
+  ``summary.json`` và registry, nên schema không đổi;
 - ``graph_id``, ``node_id``, ``file_path``, ``contract``, ``span`` lấy từ đồ thị;
 - ``score`` = σ(logit) ∈ [0, 1]; ``threshold`` = τ đã chọn trên validation và lưu trong checkpoint;
   ``pred`` = 1[score ≥ τ].
@@ -31,7 +33,7 @@ from typing import Any, Iterable, Iterator, Sequence
 
 import torch
 
-from sbpvd.eval.validate import validate_predictions_jsonl
+from sbpvd.eval.validate import CONTINUOUS_METHODS, validate_predictions_jsonl
 from sbpvd.features.vocab import Vocabs
 from sbpvd.models.ssgnn import SSGNN
 from sbpvd.train import train as TR
@@ -51,7 +53,8 @@ def iter_predictions(model: SSGNN, vocabs: Vocabs, meta: dict[str, Any], graphs:
     """Sinh từng dòng ``prediction-v1`` cho mọi nút câu lệnh không ảo của ``graphs``, theo thứ tự đầu vào."""
     batch_size = int(meta["config"]["train"]["batch_size"])
     tau = float(meta["threshold"])
-    common = {"schema_version": SCHEMA_VERSION, "run_id": meta["run_id"], "method": meta["method"],
+    method = meta["method"] if meta["method"] in CONTINUOUS_METHODS else meta["config"]["model"]["variant"]
+    common = {"schema_version": SCHEMA_VERSION, "run_id": meta["run_id"], "method": method,
               "seed": int(meta["seed"])}
     chunk: list[dict[str, Any]] = []
     for g in graphs:

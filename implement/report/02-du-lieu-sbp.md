@@ -29,7 +29,7 @@ Nói gọn: nhãn không do người đọc từng câu lệnh gán, mà lấy t
 | **R1a** | Trong một modifier (đoạn mã bọc quanh thân hàm) | `function claimRefund() nonReentrant external { … }` |
 | **R1b** | Viết thẳng trong thân hàm | `require(!locked); locked = true; … locked = false;` |
 
-Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10; CXM-13]. Phạm vi của nhóm vì vậy là phạm vi rút gọn.
+Bài báo xét 7 loại lỗ hổng ở mức câu lệnh, reentrancy là một [TLT-20, trang 11 của toàn văn]. Phạm vi của nhóm vì vậy là phạm vi rút gọn.
 
 **Nhận khóa theo hành vi, không theo tên [ĐX, P-02 mục 3].** Một modifier được coi là khóa khi thân của nó có mẫu khóa thật, không phụ thuộc tên:
 

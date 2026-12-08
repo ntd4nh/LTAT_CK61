@@ -4,8 +4,12 @@ Vòng huấn luyện cho SS-GNN, B2, B3 (M-02) trên đồ thị ``graph-v1`` đ
 
 - **Hàm mất mát:** ``BCEWithLogitsLoss(pos_weight = w₊)`` chỉ trên nút không ảo, ``w₊ = min(N_neg / N_pos, 50)``
   đếm trên tập train (mục 4.1).
-- **Tối ưu:** Adam, ``weight_decay = 0``, cắt chuẩn gradient ở ``grad_clip``; lô ``batch_size`` đồ thị, xáo thứ tự
-  mỗi epoch bằng bộ sinh số có seed (mục 4.2).
+- **Tối ưu:** ``optimizer`` = ``adam`` (mặc định, cấu hình cũ) hoặc ``adamax`` (bài báo [TL tr. 9]),
+  ``weight_decay = 0``, cắt chuẩn gradient ở ``grad_clip``; ``warmup_epochs`` > 0 thì tốc độ học tăng tuyến tính từ
+  ``lr/s`` tới ``lr`` trong ``s`` bước đầu (``s`` = ``warmup_epochs`` × số lô một epoch), sau đó giữ nguyên ("linear
+  warmup" [TL tr. 9]; độ dài và việc không giảm dần là [ĐX]). Lô ``batch_size`` đồ thị, xáo thứ tự mỗi epoch bằng bộ
+  sinh số có seed (mục 4.2). Hai khóa ``optimizer``, ``warmup_epochs`` không được điền mặc định, để ``config_hash``
+  của cấu hình cũ không đổi.
 - **Dừng sớm:** mỗi epoch tính F1 mức câu lệnh trên validation ở ngưỡng cho F1 cao nhất; dừng khi F1 không tăng
   trong ``patience`` epoch liên tiếp; giữ trọng số của epoch có F1 cao nhất (mục 4.2).
 - **Chọn ngưỡng:** sau khi huấn luyện, τ (mức câu lệnh) và τ_c (mức hợp đồng) chọn trên validation, duyệt mọi
@@ -59,6 +63,7 @@ import yaml
 from torch import Tensor, nn
 
 from sbpvd.features import tensorize as T
+from sbpvd.features.stmt_types import STMT_TYPES_VERSION
 from sbpvd.features.vocab import Vocabs, build_vocabs
 from sbpvd.models import ssgnn as S
 from sbpvd.train.packed import PackError, PackedGraphs, iter_jsonl
@@ -71,6 +76,9 @@ TRAIN_DEFAULTS: dict[str, Any] = {
     "lr": 0.001, "batch_size": 32, "max_epochs": 100, "patience": 10, "pos_weight_cap": 50, "grad_clip": 1.0,
     "seed": 0,
 }
+# Khóa tùy chọn: chỉ có trong cấu hình khi được ghi; vắng mặt nghĩa là giá trị dưới đây (cấu hình cũ giữ hash)
+TRAIN_OPTIONAL: dict[str, Any] = {"optimizer": "adam", "warmup_epochs": 0}
+OPTIMIZERS = ("adam", "adamax")
 TRAIN_SPLITS = ("train", "val")
 DEFAULT_RUNS = "runs"
 STATE_FORMAT = "train-state-v1"
@@ -94,7 +102,7 @@ class CheckpointError(ValueError):
 
 def check_train_config(t: dict[str, Any]) -> dict[str, Any]:
     t = {**TRAIN_DEFAULTS, **(t or {})}
-    unknown = set(t) - set(TRAIN_DEFAULTS)
+    unknown = set(t) - set(TRAIN_DEFAULTS) - set(TRAIN_OPTIONAL)
     if unknown:
         raise S.ConfigError(f"khóa lạ trong train: {sorted(unknown)}")
     for key in ("batch_size", "max_epochs", "patience"):
@@ -107,12 +115,37 @@ def check_train_config(t: dict[str, Any]) -> dict[str, Any]:
             raise S.ConfigError(f"train.{key} phải là số ≥ 0")
     if t["pos_weight_cap"] < 1:
         raise S.ConfigError("train.pos_weight_cap phải ≥ 1")
+    if "optimizer" in t and t["optimizer"] not in OPTIMIZERS:
+        raise S.ConfigError(f"train.optimizer phải thuộc {OPTIMIZERS}")
+    if "warmup_epochs" in t and (not isinstance(t["warmup_epochs"], (int, float)) or t["warmup_epochs"] < 0):
+        raise S.ConfigError("train.warmup_epochs phải là số ≥ 0")
     return t
+
+
+def make_optimizer(params, t: dict[str, Any]) -> torch.optim.Optimizer:
+    """Adam (mặc định) hoặc Adamax [TL tr. 9], ``weight_decay = 0``."""
+    name = t.get("optimizer", TRAIN_OPTIONAL["optimizer"])
+    cls = torch.optim.Adamax if name == "adamax" else torch.optim.Adam
+    return cls(params, lr=t["lr"], weight_decay=0.0)
+
+
+def warmup_steps(t: dict[str, Any], n_train: int) -> int:
+    """Số bước tăng dần tốc độ học: ``warmup_epochs`` × số lô một epoch (làm tròn lên); 0 là không warmup."""
+    w = float(t.get("warmup_epochs", TRAIN_OPTIONAL["warmup_epochs"]))
+    if w <= 0:
+        return 0
+    per_epoch = -(-n_train // t["batch_size"])
+    return max(1, int(-(-w * per_epoch // 1)))
+
+
+def lr_at(t: dict[str, Any], step: int, warmup: int) -> float:
+    """Tốc độ học ở bước tối ưu thứ ``step`` (đếm từ 0)."""
+    return t["lr"] if warmup <= 0 or step >= warmup else t["lr"] * (step + 1) / warmup
 
 
 def resolve_config(cfg: dict[str, Any]) -> dict[str, Any]:
     """Cấu hình đầy đủ ``{"model": ..., "train": ...}`` đã điền mặc định và kiểm tra."""
-    return {"model": S.check_model_config({**S.MODEL_DEFAULTS, **(cfg.get("model") or {})}),
+    return {"model": S.resolve_model_config(cfg.get("model") or {}),
             "train": check_train_config(cfg.get("train") or {})}
 
 
@@ -458,7 +491,7 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
                 split_manifest: dict[str, str] | None, manifest_hash: str | None = None, vocabs: Vocabs | None = None,
                 min_freq: int = 2, run_id: str | None = None, device: str = "cpu",
                 on_epoch: Callable[[dict[str, Any]], None] | None = None, state_dir: str | Path | None = None,
-                log: Callable[[str], None] | None = None) -> TrainResult:
+                log: Callable[[str], None] | None = None, method: str | None = None) -> TrainResult:
     """Huấn luyện một mô hình theo ``cfg`` (``{"model": ..., "train": ...}``) và trả về mô hình ở epoch tốt nhất
     cùng checkpoint (chưa ghi ra đĩa; dùng ``write_run`` hoặc ``train_run``).
 
@@ -467,7 +500,9 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
     ``PackedGraphs`` đã đóng gói và kiểm tra tập khi đọc (``PackedGraphs.from_file``; khi đó phải truyền ``vocabs``).
 
     ``state_dir``: thư mục run. Sau mỗi epoch ghi ``state.pt`` và ``train_log.jsonl``; nếu đã có ``state.pt`` của cùng
-    cấu hình, từ vựng và dữ liệu thì chạy tiếp từ đó. Thư mục đã có ``checkpoint.pt`` thì bị từ chối ngay."""
+    cấu hình, từ vựng và dữ liệu thì chạy tiếp từ đó. Thư mục đã có ``checkpoint.pt`` thì bị từ chối ngay.
+
+    ``method``: tên phương pháp ghi vào checkpoint và registry (mặc định là ``variant``; X-01 dùng ``rq3-gcn``...)."""
     cfg = resolve_config(cfg)
     t = cfg["train"]
     if not len(train_graphs):
@@ -500,7 +535,9 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
     model = S.build_model(cfg["model"], vocabs).to(device)
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(w_pos, device=device))
     report_loss = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(w_pos))
-    opt = torch.optim.Adam(model.parameters(), lr=t["lr"], weight_decay=0.0)
+    opt = make_optimizer(model.parameters(), t)
+    warmup = warmup_steps(t, len(train_set))
+    step = 0
     shuffle = torch.Generator().manual_seed(t["seed"])
 
     rows: list[dict[str, Any]] = []
@@ -528,6 +565,7 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
         _set_rng_state(st["rng"], shuffle)
         rows, best_f1, best_epoch, stale, done = st["log"], st["best_f1"], st["best_epoch"], st["stale"], st["done"]
         best_state = st["best_state"]
+        step = int(st.get("step", 0))
         resumes = st["resumes"] + 1
         if log is not None:
             log(f"chạy tiếp {run_id} từ sau epoch {len(rows)} (best epoch {best_epoch}, F1 val {best_f1:.4f})")
@@ -549,7 +587,11 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
             loss.backward()
             if t["grad_clip"] > 0:
                 nn.utils.clip_grad_norm_(model.parameters(), t["grad_clip"])
+            if warmup:
+                for group in opt.param_groups:
+                    group["lr"] = lr_at(t, step, warmup)
             opt.step()
+            step += 1
             total += loss.detach().item() * n
             count += n
         val = evaluate(model, val_set, t["batch_size"], device, report_loss)
@@ -569,7 +611,7 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
                           "model_state": {k: v.detach().cpu() for k, v in model.state_dict().items()},
                           "optimizer": opt.state_dict(), "rng": _rng_state(shuffle), "best_state": best_state,
                           "best_f1": best_f1, "best_epoch": best_epoch, "stale": stale, "done": done, "log": rows,
-                          "resumes": resumes}, state_path)
+                          "resumes": resumes, "step": step}, state_path)
             _write_log(rows, state_dir / "train_log.jsonl")
         if on_epoch is not None:
             on_epoch(row)
@@ -587,13 +629,16 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
     ckpt = {
         "format": CHECKPOINT_FORMAT,
         "run_id": run_id,
-        "method": cfg["model"]["variant"],
+        "method": method or cfg["model"]["variant"],
+        "architecture": S.architecture_id(cfg["model"]),
         "seed": t["seed"],
         "config": cfg,
         "config_hash": config_hash(cfg),
         "vocab": vocabs.to_dict(),
         "vocab_hash": vocabs.hash,
-        "schema_versions": {"graph": GRAPH_SCHEMA, "prediction": PREDICTION_SCHEMA, "vocab": vocabs.to_dict()["format"]},
+        "schema_versions": {"graph": GRAPH_SCHEMA, "prediction": PREDICTION_SCHEMA, "vocab": vocabs.to_dict()["format"],
+                            "stmt_types": STMT_TYPES_VERSION, "tensor": T.TENSOR_FORMAT},
+        "optimizer_steps": step,
         "commit": git_commit(),
         "threshold": final["threshold"],
         "threshold_contract": final["threshold_contract"],
@@ -618,7 +663,7 @@ def train_run(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsIn,
               min_freq: int = 2, run_id: str | None = None, device: str = "cpu",
               on_epoch: Callable[[dict[str, Any]], None] | None = None, log: Callable[[str], None] | None = None,
               overwrite: bool = False, keep_state: bool = False, train_path: str | Path | None = None,
-              val_path: str | Path | None = None) -> dict[str, Any]:
+              val_path: str | Path | None = None, method: str | None = None) -> dict[str, Any]:
     """Huấn luyện có thể chạy tiếp, rồi ghi thư mục run (``write_run``). Trả về ``summary``.
 
     Thư mục đã có ``checkpoint.pt``: báo lỗi trước khi huấn luyện, trừ khi ``overwrite`` (khi đó xóa checkpoint và
@@ -631,7 +676,7 @@ def train_run(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsIn,
             (run_dir / name).unlink(missing_ok=True)
     result = train_model(cfg, train_graphs, val_graphs, split_manifest=split_manifest, manifest_hash=manifest_hash,
                          vocabs=vocabs, min_freq=min_freq, run_id=run_id, device=device, on_epoch=on_epoch,
-                         state_dir=run_dir, log=log)
+                         state_dir=run_dir, log=log, method=method)
     summary = write_run(result, run_dir, train_path=train_path, val_path=val_path)
     if not keep_state:
         (run_dir / "state.pt").unlink(missing_ok=True)
@@ -689,7 +734,15 @@ def load_checkpoint(path: str | Path, vocabs: Vocabs | None = None, device: str 
                               f"trong cùng thư mục run, hoặc bỏ tham số từ vựng để dùng từ vựng lưu trong checkpoint")
     if config_hash(ckpt["config"]) != ckpt["config_hash"]:
         raise CheckpointError(f"{path}: cấu hình trong checkpoint không khớp config_hash")
-    model = S.build_model(ckpt["config"]["model"], stored)
+    if S.arch_of(ckpt["config"]["model"]) == "paper":
+        have = ckpt["schema_versions"].get("stmt_types")
+        if have != STMT_TYPES_VERSION:
+            raise CheckpointError(f"{path}: checkpoint dùng bảng loại câu lệnh {have}, mã hiện tại dùng "
+                                  f"{STMT_TYPES_VERSION}: chỉ số loại câu lệnh sẽ trỏ sai embedding")
+    try:
+        model = S.build_model(ckpt["config"]["model"], stored)
+    except S.ConfigError as exc:
+        raise CheckpointError(f"{path}: cấu hình mô hình trong checkpoint không dựng được ({exc})") from exc
     try:
         model.load_state_dict(ckpt["model_state"])
     except RuntimeError as exc:
@@ -725,7 +778,8 @@ def write_run(result: TrainResult, run_dir: str | Path, *, train_path: str | Pat
         for row in result.log:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     summary = {
-        "run_id": ckpt["run_id"], "method": ckpt["method"], "commit": ckpt["commit"],
+        "run_id": ckpt["run_id"], "method": ckpt["method"], "architecture": ckpt.get("architecture", ""),
+        "commit": ckpt["commit"],
         "config_hash": ckpt["config_hash"], "manifest_hash": ckpt["split_manifest_hash"],
         "vocab_hash": ckpt["vocab_hash"], "seed": ckpt["seed"], "split_check": ckpt["split_check"],
         "threshold": ckpt["threshold"], "threshold_contract": ckpt["threshold_contract"],

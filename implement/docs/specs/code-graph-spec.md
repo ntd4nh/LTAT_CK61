@@ -67,6 +67,7 @@ Duyệt thân hàm theo cây AST của solc. Mỗi câu lệnh dưới đây th�
 
 - **ENTRY** có `id = 0`; **EXIT** có `id` lớn nhất.
 - Cả hai có `virtual = true`, `label = -1`, `src = null`, `span = null`, và cây một nút với token `ENTRY` hoặc `EXIT`.
+- Hai nút ảo `v_fun`, `v_loop` của bài báo (toàn văn trang 7, sổ căn cứ TLT-06) và loại câu lệnh (TLT-05) **không** nằm trong `graph-v1`. Mô hình theo bài báo thêm chúng ở bước tensor hóa (`features/stmt_types.py`, định dạng `tensor-v2`/`packed-v2`), tính từ cây AST, `call_kind`, `writes_state` và cạnh của đồ thị này; xem P-04 mục 3.1 (3). Nhờ vậy `graph-v1` và `data-v1` không đổi.
 
 ### 2.3. Thứ tự và mã nút
 
@@ -395,7 +396,7 @@ Khi G-02 và G-03 xong, test của hai việc đó so đầu ra của mã với 
 
 | Điểm | Có thể phải đổi |
 | --- | --- |
-| Bài báo có cạnh khác ngoài CFG không (ví dụ cạnh phụ thuộc dữ liệu) | Mục 3; X-05 thử cạnh def-use |
+| **Đã trả lời** (toàn văn trang 6–7, TLT-04): bài báo có thêm cạnh luồng dữ liệu def-use, có hướng. `graph-v1` thay tên biến bằng token vai trò (mục 5.2) nên không dựng lại được chuỗi def-use; X-05 cần một phiên bản schema mới | Mục 3; X-05 |
 | Tác giả xử lý modifier thế nào (mẫu dữ liệu cho thấy có nút `v_modifier`) | Mục 1; X-07 |
 | Cách tác giả định nghĩa nút cho câu lệnh điều khiển | Mục 2.1 |
-| Cách tác giả chuẩn hóa token (mã BSP_SC dùng embedding InferCode) | Mục 5 |
+| Cách tác giả chuẩn hóa token. Toàn văn chỉ nói dùng embedding InferCode (TLT-07), không nói cách chuẩn hóa | Mục 5 |

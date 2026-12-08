@@ -21,8 +21,10 @@ import numpy as np
 
 LEARNED = ("ssgnn", "b2", "b3")
 RULES = ("b0a", "b0b", "b1")
-METHOD_NAMES = {"ssgnn": "SS-GNN", "b2": "B2 (không Tree-LSTM)", "b3": "B3 (K = 0)", "b0a": "B0a (mọi lời gọi)",
-                "b0b": "B0b (gọi rồi ghi trạng thái)", "b1": "B1 (Slither)"}
+METHOD_NAMES = {"ssgnn": "SS-GNN", "b2": "B2 (không Tree-LSTM)", "b3": "B3 (không học trên đồ thị)",
+                "b0a": "B0a (mọi lời gọi)", "b0b": "B0b (gọi rồi ghi trạng thái)", "b1": "B1 (Slither)",
+                # X-01 (RQ3 của bài báo): B2 với lớp GNN khác thay cho attention theo loại câu lệnh
+                "rq3-gcn": "RQ3 GCN", "rq3-ggnn": "RQ3 GGNN", "rq3-gat": "RQ3 GAT", "rq3-gatv2": "RQ3 GATv2"}
 BOOTSTRAP_N = 1000
 BOOTSTRAP_SEED = 0
 
@@ -128,11 +130,12 @@ def main_table_md(rows: Sequence[dict[str, str]], *, methods: Sequence[str] = LE
 
 
 def bootstrap_table_md(results: Sequence[dict[str, Any]]) -> str:
-    lines = ["| So sánh | Hiệu F1 trung bình (SS-GNN − X) | Khoảng 95% | Rõ? | Số giá trị gộp |",
+    lines = ["| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |",
              "| --- | --- | --- | --- | --- |"]
     for r in results:
         clear = "có" if r["low"] > 0 or r["high"] < 0 else "không"
-        lines.append(f"| SS-GNN − {METHOD_NAMES.get(r['other'], r['other'])} | {_num(r['mean'])} | "
+        base = METHOD_NAMES.get(r.get("base", "ssgnn"), r.get("base", "ssgnn"))
+        lines.append(f"| {base} − {METHOD_NAMES.get(r['other'], r['other'])} | {_num(r['mean'])} | "
                      f"[{_num(r['low'])}; {_num(r['high'])}] | {clear} | {r['n']} |")
     return "\n".join(lines) + "\n"
 
@@ -250,7 +253,7 @@ def bar_svg(items: Sequence[tuple[str, float | None, float | None]], *, title: s
 
 
 def forest_svg(results: Sequence[dict[str, Any]], *, title: str, width: int = 640) -> str:
-    """Khoảng bootstrap 95% của hiệu F1 (SS-GNN − X); đường dọc ở 0."""
+    """Khoảng bootstrap 95% của hiệu F1 (A − B; A mặc định là SS-GNN); đường dọc ở 0."""
     row_h, top, left, right = 30, 36, 230, 40
     height = top + row_h * len(results) + 30
     vals = [v for r in results for v in (r["low"], r["high"])] + [0.0]
@@ -268,7 +271,8 @@ def forest_svg(results: Sequence[dict[str, Any]], *, title: str, width: int = 64
            f'<text class="ink2" x="{width - right}" y="{height - 8}" text-anchor="end">{_num(hi_v, 2)}</text>']
     for i, r in enumerate(results):
         y = top + i * row_h + 14
-        label = f"SS-GNN − {METHOD_NAMES.get(r['other'], r['other'])}"
+        base = r.get("base", "ssgnn")
+        label = f"{METHOD_NAMES.get(base, base)} − {METHOD_NAMES.get(r['other'], r['other'])}"
         tip = f"{label}: {_num(r['mean'])} [{_num(r['low'])}; {_num(r['high'])}]"
         out.append(f'<text class="ink" x="{left - 10}" y="{y + 4}" text-anchor="end">{escape(label)}</text>')
         out.append(f'<g><title>{escape(tip)}</title>'

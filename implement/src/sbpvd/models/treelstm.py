@@ -87,11 +87,15 @@ class ChildSumTreeLSTM(nn.Module):
                 continue
             emask = parent_height == level
             e_child, e_parent = child[emask], parent[emask]
-            # Gom trạng thái các con về cha (con đều ở tầng thấp hơn nên đã tính xong).
-            h_tilde = x.new_zeros(n, hid).index_add(0, e_parent, h[e_child])
-            fc = self.cell.forget(wx_f[e_parent], h[e_child], c[e_child])
+            # Gom trạng thái các con về cha (con đều ở tầng thấp hơn nên đã tính xong). Lấy hàng bằng index_select,
+            # không dùng x[idx]: đạo hàm của x[idx] cộng dồn bằng index_put_, trên CPU nhiều luồng không tất định khi
+            # chỉ số lặp lại (nhiều con cùng một cha); index_select cho cùng giá trị và đạo hàm tất định (E-04).
+            h_child = h.index_select(0, e_child)
+            h_tilde = x.new_zeros(n, hid).index_add(0, e_parent, h_child)
+            fc = self.cell.forget(wx_f.index_select(0, e_parent), h_child, c.index_select(0, e_child))
             fc_sum = x.new_zeros(n, hid).index_add(0, e_parent, fc)
-            c_new, h_new = self.cell.node_update(wx_iou[nodes], h_tilde[nodes], fc_sum[nodes])
+            c_new, h_new = self.cell.node_update(wx_iou.index_select(0, nodes), h_tilde.index_select(0, nodes),
+                                                 fc_sum.index_select(0, nodes))
             h = h.index_copy(0, nodes, h_new)
             c = c.index_copy(0, nodes, c_new)
         return h, c
@@ -102,7 +106,7 @@ def readout(h: Tensor, tree_root: Tensor, tree_owner: Tensor, num_nodes: int, mo
 
     ``"root"`` (mặc định): trạng thái ở gốc cây. ``"mean"``: trung bình mọi nút cây của câu lệnh."""
     if mode == "root":
-        return h[tree_root]
+        return h.index_select(0, tree_root)
     if mode == "mean":
         total = h.new_zeros(num_nodes, h.size(1)).index_add(0, tree_owner, h)
         count = h.new_zeros(num_nodes).index_add(0, tree_owner, torch.ones_like(tree_owner, dtype=h.dtype))

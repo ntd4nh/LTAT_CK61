@@ -6,6 +6,7 @@ Dùng (trong ``implement/``; từ gốc repo thì dùng ``run-full.ps1`` hoặc 
     python -m sbpvd.scripts.run_full --grid reduced              # lưới thu gọn (ghi rõ trong registry và báo cáo)
     python -m sbpvd.scripts.run_full --mock --grid smoke         # chạy thử trọn chuỗi trên dữ liệu giả
     python -m sbpvd.scripts.run_full --check                     # kiểm tra kỹ thuật trên dữ liệu thật + ước tính giờ
+    python -m sbpvd.scripts.run_full --x01 --grid reduced        # X-01 (RQ3 của bài báo), chạy sau khi E-04 xong
 
 **Kiểm tra kỹ thuật (``--check``), chạy trước trên máy sẽ train:** SS-GNN một epoch trên train và val đầy đủ của
 ``data-v1`` (split manifest thật, run ID riêng ``check-…`` trong ``runs/check/``, không ghi registry); nạp lại
@@ -44,6 +45,13 @@ khóa test; ghi ``results/verify.json``.
 registry trong ``runs/reproduce/``, dự đoán validation trên CPU và so P/R/F1 với registry; không đọc test, không ghi
 registry. Kết quả: ``results/reproduce/<RUN_ID>.json``.
 
+``--x01`` (việc mở rộng X-01, sau E-04): so lớp GNN như RQ3 của bài báo. Bốn phương pháp ``rq3-gcn``, ``rq3-ggnn``,
+``rq3-gat``, ``rq3-gatv2`` là B2 (biểu diễn nút bằng túi token, đúng "token sequence" của RQ3 [TL tr. 12]) với lớp GNN
+thay cho attention theo loại câu lệnh; cùng đồ thị, đầu phân loại, lưới (của B2), cách chọn final trên validation và
+3 seed như E-04. Mỗi (phương pháp, seed) chạy test đúng một lần, ``experiment`` = ``X1-tune``/``X1-main`` trong
+registry. So sánh: B2 − rq3-* chỉ đổi lớp GNN; SS-GNN − rq3-* đổi cả biểu diễn lẫn lớp GNN (như Table 7 của bài báo).
+Kết quả ở ``results/x01/``; cần ``results/DONE.json`` của E-04.
+
 Nhật ký ghi vào ``results/logs/run_full.log``; màn hình in run đang chạy, epoch và thời gian còn lại ước tính.
 """
 
@@ -70,6 +78,7 @@ ROOT = Path(__file__).resolve().parents[3]
 REPO = ROOT.parent
 REL_BASE = ROOT  # gốc của mọi đường dẫn ghi ra JSON, CSV, log (_rel); test đổi được
 LEARNED = ("ssgnn", "b2", "b3")
+RQ3_METHODS = ("rq3-gcn", "rq3-ggnn", "rq3-gat", "rq3-gatv2")  # X-01: B2 với lớp GNN khác (configs/model/rq3-*.yaml)
 SEEDS = (0, 1, 2)
 GRIDS = ("full", "reduced", "smoke")
 DISK_MIN_GB = 5.0  # dự đoán val, test của 63 run khoảng 3,3 GB (đo bằng --check: 44 MB mỗi tập)
@@ -92,18 +101,23 @@ class RunFullError(RuntimeError):
 def grid_points(method: str, grid: str) -> list[dict[str, Any]]:
     """Các điểm của lưới: mỗi điểm ghi đè ``{"model": {...}, "train": {...}}`` lên ``configs/model/<method>.yaml``.
 
-    - ``full``: SS-GNN, B2: d_h {100, 150} × K {2, 3, 4} × dropout {0,1; 0,3} × lr {1e-3; 3e-4} = 24; B3 (K = 0): 8;
-    - ``reduced``: d_h = 150, dropout = 0,1; K {2, 3, 4} × lr {1e-3; 3e-4} = 6; B3: 2;
-    - ``smoke``: chỉ để chạy thử trên dữ liệu giả (mô hình nhỏ, vài epoch); không dùng cho dữ liệu thật."""
+    Gốc là cấu hình của bài báo (d_h 64, dropout 0,1, Adamax, warmup, lô 1024 [TL tr. 9]); lưới quanh nó [ĐX]:
+
+    - ``full``: SS-GNN, B2, rq3-*: d_h {64, 128} × L {1, 2, 3} × dropout {0,1; 0,3} × lr {2e-3; 5e-4} = 24;
+      B3 (L = 0): 8;
+    - ``reduced``: d_h = 64, dropout = 0,1 (đúng bài báo); L {1, 2, 3} × lr {2e-3; 5e-4} = 6; B3: 2;
+    - ``smoke``: chỉ để chạy thử trên dữ liệu giả (mô hình nhỏ, lô 32, vài epoch); không dùng cho dữ liệu thật.
+
+    L = 1 là đúng một lớp như Eq. 1; L ≥ 2 cho nút ảo v_fun, v_loop trả ngữ cảnh về nút câu lệnh."""
     if grid not in GRIDS:
         raise RunFullError(f"lưới {grid!r} không thuộc {GRIDS}")
     if grid == "smoke":
-        ks = [0] if method == "b3" else [2, 3]
+        ks = [0] if method == "b3" else [1, 2]
         return [{"model": {"d_x": 16, "d_h": 16, "num_layers": k, "dropout": 0.1},
-                 "train": {"lr": 0.003, "max_epochs": 3, "patience": 2}} for k in ks]
-    d_hs, drops = ([100, 150], [0.1, 0.3]) if grid == "full" else ([150], [0.1])
-    ks = [0] if method == "b3" else [2, 3, 4]
-    lrs = [0.001, 0.0003]
+                 "train": {"lr": 0.01, "max_epochs": 3, "patience": 2, "batch_size": 32}} for k in ks]
+    d_hs, drops = ([64, 128], [0.1, 0.3]) if grid == "full" else ([64], [0.1])
+    ks = [0] if method == "b3" else [1, 2, 3]
+    lrs = [0.002, 0.0005]
     return [{"model": {"d_h": d_h, "num_layers": k, "dropout": p}, "train": {"lr": lr}}
             for d_h, k, p, lr in itertools.product(d_hs, ks, drops, lrs)]
 
@@ -345,7 +359,7 @@ def _abs(p: str) -> Path:
 # Bước 0: kiểm tra trước khi chạy
 # ---------------------------------------------------------------------------
 
-def preflight(ctx: Ctx) -> dict[str, Any]:
+def preflight(ctx: Ctx, *, step: str = "preflight") -> dict[str, Any]:
     import torch
     import torch_geometric
 
@@ -375,7 +389,7 @@ def preflight(ctx: Ctx) -> dict[str, Any]:
         raise RunFullError(f"{_rel(ctx.splits)} không khớp {ctx.lock.name}: " + "; ".join(problems[:5]))
     info["data"] = {"tag": lock.get("tag"), "lock": _rel(ctx.lock),
                     "manifest_sha256": lock["manifest"]["sha256"]}
-    marker = ctx.results / "steps" / "preflight.json"
+    marker = ctx.results / "steps" / f"{step}.json"
     if marker.exists():  # chạy tiếp: không được đổi lưới giữa chừng
         old = json.loads(marker.read_text(encoding="utf-8"))
         if old.get("grid") != ctx.grid:
@@ -427,8 +441,9 @@ def load_data(ctx: Ctx) -> None:
 # Huấn luyện và đánh giá một run
 # ---------------------------------------------------------------------------
 
-def train_one(ctx: Ctx, cfg: dict[str, Any], run_id: str, label: str) -> dict[str, Any]:
-    """Huấn luyện (hoặc chạy tiếp, hoặc bỏ qua nếu đã xong) một run; trả về ``summary.json``."""
+def train_one(ctx: Ctx, cfg: dict[str, Any], run_id: str, label: str, method: str | None = None) -> dict[str, Any]:
+    """Huấn luyện (hoặc chạy tiếp, hoặc bỏ qua nếu đã xong) một run; trả về ``summary.json``. ``method``: tên ghi
+    vào checkpoint và registry (mặc định ``variant``; X-01 cần ``rq3-…``)."""
     from sbpvd.train import train as TR
 
     run_dir = ctx.runs / run_id
@@ -450,7 +465,7 @@ def train_one(ctx: Ctx, cfg: dict[str, Any], run_id: str, label: str) -> dict[st
     ctx.log(f"{label} {run_id}: bắt đầu" + (" (chạy tiếp từ state.pt)" if (run_dir / "state.pt").exists() else ""))
     summary = TR.train_run(cfg, ctx.packed["train"], ctx.packed["val"], run_dir, split_manifest=ctx.split_of,
                            manifest_hash=ctx.manifest_hash, vocabs=ctx.vocabs, run_id=run_id, device=ctx.device,
-                           on_epoch=on_epoch, log=ctx.log)
+                           on_epoch=on_epoch, log=ctx.log, method=method)
     ctx.eta.epochs_per_run.append(summary["epochs_run"])
     return summary
 
@@ -463,11 +478,14 @@ def registry_row(summary: dict[str, Any], metrics: dict[str, Any], *, split: str
             "vocab_hash": summary.get("vocab_hash", ""), "seed": metrics["seed"], "split": split,
             "statement_precision": st["precision"], "statement_recall": st["recall"], "statement_f1": st["f1"],
             "checkpoint_path": _rel(Path(summary["checkpoint_path"])) if summary.get("checkpoint_path") else "",
-            "checkpoint_sha256": summary.get("checkpoint_sha256", ""), "method": metrics["method"],
+            "checkpoint_sha256": summary.get("checkpoint_sha256", ""),
+            # tên phương pháp của run (X-01: rq3-…); tệp metrics/dự đoán ghi họ mô hình theo schema v1
+            "method": summary.get("method") or metrics["method"],
             "gnn_type": gnn_type or "", "final": final, "statement_pr_auc": st["pr_auc"], "candidate_f1": cand["f1"],
             "contract_f1": con["f1"], "experiment": experiment, "grid": grid, "threshold": metrics["threshold"],
             "threshold_contract": metrics["threshold_contract"], "metrics_path": _rel(metrics_path),
-            "predictions_path": _rel(pred_path), "predictions_sha256": sha256_file(pred_path), "note": note}
+            "predictions_path": _rel(pred_path), "predictions_sha256": sha256_file(pred_path), "note": note,
+            "architecture": summary.get("architecture", "")}
 
 
 def evaluate_run(ctx: Ctx, summary: dict[str, Any], split: str, *, experiment: str, final: bool,
@@ -502,12 +520,13 @@ def evaluate_run(ctx: Ctx, summary: dict[str, Any], split: str, *, experiment: s
 # Bước 2–3: E4-tune và chọn cấu hình final
 # ---------------------------------------------------------------------------
 
-def tune(ctx: Ctx) -> dict[str, list[dict[str, Any]]]:
+def tune(ctx: Ctx, methods: tuple[str, ...] = LEARNED, *, experiment: str = "E4-tune", prefix: str = "tune"
+         ) -> dict[str, list[dict[str, Any]]]:
     from sbpvd.train import train as TR
 
-    plan = {m: grid_points(m, ctx.grid) for m in LEARNED}
+    plan = {m: grid_points(m, ctx.grid) for m in methods}
     total = sum(len(v) for v in plan.values())
-    ctx.eta.runs_total, ctx.eta.runs_done = total + 2 * len(LEARNED), 0
+    ctx.eta.runs_total, ctx.eta.runs_done = total + 2 * len(methods), 0
     out: dict[str, list[dict[str, Any]]] = {}
     i = 0
     for method, points in plan.items():
@@ -515,9 +534,9 @@ def tune(ctx: Ctx) -> dict[str, list[dict[str, Any]]]:
         for j, point in enumerate(points):
             i += 1
             cfg = make_config(method, point, seed=0, max_epochs=ctx.max_epochs)
-            run_id = f"tune-{method}-{j:02d}-{TR.config_hash(cfg)[:8]}"
-            summary = train_one(ctx, cfg, run_id, f"[E4-tune {i}/{total}]")
-            row = evaluate_run(ctx, summary, "val", experiment="E4-tune", final=False)
+            run_id = f"{prefix}-{method}-{j:02d}-{TR.config_hash(cfg)[:8]}"
+            summary = train_one(ctx, cfg, run_id, f"[{experiment} {i}/{total}]", method=method)
+            row = evaluate_run(ctx, summary, "val", experiment=experiment, final=False)
             out[method].append({"run_id": run_id, "config": cfg, "config_hash": summary["config_hash"],
                                 "val_f1": float(row["statement_f1"]) if row["statement_f1"] else 0.0})
             ctx.eta.runs_done += 1
@@ -574,24 +593,25 @@ def load_final(ctx: Ctx, method: str) -> dict[str, Any]:
 # Bước 4: E4-main
 # ---------------------------------------------------------------------------
 
-def main_runs(ctx: Ctx) -> dict[str, list[str]]:
+def main_runs(ctx: Ctx, methods: tuple[str, ...] = LEARNED, *, experiment: str = "E4-main", prefix: str = "main"
+              ) -> dict[str, list[str]]:
     from sbpvd.train import train as TR
 
     out: dict[str, list[str]] = {}
-    jobs = [(m, s) for m in LEARNED for s in SEEDS]
+    jobs = [(m, s) for m in methods for s in SEEDS]
     ctx.eta.runs_total, ctx.eta.runs_done = len(jobs), 0
     for k, (method, seed) in enumerate(jobs, start=1):
         doc = load_final(ctx, method)
         cfg = TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"], "seed": seed}})
         # seed 0: cùng cấu hình, cùng seed với run E4-tune đã chọn, nên dùng lại đúng run đó [ĐX]
-        run_id = doc["selected_from"] if seed == 0 else f"main-{method}-s{seed}-{TR.config_hash(cfg)[:8]}"
-        summary = train_one(ctx, cfg, run_id, f"[E4-main {k}/{len(jobs)}]")
+        run_id = doc["selected_from"] if seed == 0 else f"{prefix}-{method}-s{seed}-{TR.config_hash(cfg)[:8]}"
+        summary = train_one(ctx, cfg, run_id, f"[{experiment} {k}/{len(jobs)}]", method=method)
         # seed 0 là chính run E4-tune đã chọn: dòng val đã có (experiment E4-tune) nên được dùng lại
-        val = evaluate_run(ctx, summary, "val", experiment="E4-main", final=True)
+        val = evaluate_run(ctx, summary, "val", experiment=experiment, final=True)
         final_hash = TR.config_hash(TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"],
                                                                                     "seed": seed}}))
-        test = evaluate_run(ctx, summary, "test", experiment="E4-main", final=True, final_hash=final_hash,
-                            note="seed 0 dùng lại run E4-tune cùng cấu hình" if seed == 0 else "")
+        test = evaluate_run(ctx, summary, "test", experiment=experiment, final=True, final_hash=final_hash,
+                            note=f"seed 0 dùng lại run {experiment.split('-')[0]}-tune cùng cấu hình" if seed == 0 else "")
         out.setdefault(method, []).append(test["run_id"])
         ctx.eta.runs_done += 1
         ctx.log(f"[4] {method} seed {seed}: val F1 {float(val['statement_f1'] or 0):.4f}, "
@@ -738,9 +758,31 @@ def analyses(ctx: Ctx) -> dict[str, Any]:
     return {"break": len(out["break"]), "audit": len(out["audit"])}
 
 
-def bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
+def _paired_bootstrap(counts: dict[str, dict[str, Any]], base: str, other: str) -> dict[str, Any] | None:
+    """Hiệu F1 mức câu lệnh ``base − other``, bootstrap theo hợp đồng, ghép cặp theo seed rồi gộp (P-04 mục 7.4)."""
     import numpy as np
 
+    from sbpvd.eval import aggregate as A
+
+    if other not in counts or not counts.get(base):
+        return None
+    diffs = []
+    for seed, a in sorted(counts[base].items()):
+        b = counts[other].get(seed) or counts[other].get("-")  # B0, B1: cùng một bộ dự đoán cho mọi seed
+        if b is None:
+            continue
+        if other == "b1":
+            a = {k: v for k, v in a.items() if k in b}
+        diffs.append(A.bootstrap_f1_diff(a, b))
+    if not diffs:
+        return None
+    pooled = np.concatenate(diffs)
+    lo, hi = A.interval(pooled)
+    return {"base": base, "other": other, "mean": float(pooled.mean()), "low": lo, "high": hi, "n": int(pooled.size),
+            "seeds": len(diffs), "subset": "tệp Slither chạy được" if other == "b1" else "toàn bộ test"}
+
+
+def bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
     from sbpvd.eval import aggregate as A
     from sbpvd.eval.metrics import join, read_jsonl
     from sbpvd.train import train as TR
@@ -753,25 +795,7 @@ def bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
         gs = graphs if row["method"] != "b1" else [g for g in graphs if g["file_path"] not in failed]
         nodes, _ = join(read_jsonl(_abs(row["predictions_path"])), gs)
         counts.setdefault(row["method"], {})[row["seed"] or "-"] = A.contract_counts(nodes)
-    results = []
-    ss = counts.get("ssgnn", {})
-    for other in ("b2", "b3", "b0a", "b0b", "b1"):
-        if other not in counts or not ss:
-            continue
-        diffs = []
-        for seed, a in sorted(ss.items()):
-            b = counts[other].get(seed) or counts[other].get("-")  # B0, B1: cùng một bộ dự đoán cho mọi seed
-            if b is None:
-                continue
-            if other == "b1":
-                a = {k: v for k, v in a.items() if k in b}
-            diffs.append(A.bootstrap_f1_diff(a, b))
-        if not diffs:
-            continue
-        pooled = np.concatenate(diffs)
-        lo, hi = A.interval(pooled)
-        results.append({"other": other, "mean": float(pooled.mean()), "low": lo, "high": hi, "n": int(pooled.size),
-                        "seeds": len(diffs), "subset": "tệp Slither chạy được" if other == "b1" else "toàn bộ test"})
+    results = [r for other in ("b2", "b3", "b0a", "b0b", "b1") if (r := _paired_bootstrap(counts, "ssgnn", other))]
     (ctx.results / "bootstrap.json").write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n",
                                                 encoding="utf-8")
     ctx.log(f"[6] bootstrap: {len(results)} phép so sánh (1.000 lần mỗi seed, seed bootstrap 0) → bootstrap.json")
@@ -901,18 +925,33 @@ def verify(ctx: Ctx) -> dict[str, Any]:
     """Kiểm từng dòng hợp lệ của registry theo chuỗi ``run_id`` → cấu hình → checkpoint → dự đoán → chỉ số:
 
     - checkpoint (nếu có) và tệp dự đoán tồn tại, đúng sha256 ghi trong registry;
+    - ``config.yaml`` cạnh checkpoint cho đúng ``config_hash`` và ``architecture`` ghi trong registry;
     - tệp metrics tồn tại, cùng ``run_id``, và sáu cột chỉ số của registry trùng tệp đó;
-    - dòng test chỉ thuộc E4-main, có ``final = true``, mỗi (phương pháp, seed) đúng một dòng; với SS-GNN, B2, B3,
-      ``config_hash`` trùng cấu hình final trong ``configs/experiments/`` với seed của dòng (khóa test, P-04 mục 5.2).
+    - dòng test chỉ thuộc E4-main (X1-main với phương pháp rq3-* của X-01), có ``final = true``, mỗi (phương pháp,
+      seed) đúng một dòng; với phương pháp học, ``config_hash`` trùng cấu hình final trong ``configs/experiments/``
+      với seed của dòng (khóa test, P-04 mục 5.2).
 
     Không đọc tập test, không ghi registry; kết quả ở ``results/verify.json``."""
     from sbpvd.eval import registry as R
+    from sbpvd.models import ssgnn as S
     from sbpvd.train import train as TR
 
     rows = R.find(R.read(ctx.registry))
     issues: list[str] = []
     for r in rows:
         tag = f"{r['run_id']}/{r['split']}"
+        cfg_path = _abs(r["checkpoint_path"]).parent / "config.yaml" if r["checkpoint_path"] else None
+        if cfg_path is not None and cfg_path.exists():
+            try:
+                cfg = TR.resolve_config(yaml.safe_load(cfg_path.read_text(encoding="utf-8")))
+                if TR.config_hash(cfg) != r["config_hash"]:
+                    issues.append(f"{tag}: config.yaml của run cho config_hash {TR.config_hash(cfg)}, registry ghi "
+                                  f"{r['config_hash']}")
+                if r["architecture"] and S.architecture_id(cfg["model"]) != r["architecture"]:
+                    issues.append(f"{tag}: kiến trúc {S.architecture_id(cfg['model'])} theo config.yaml, registry ghi "
+                                  f"{r['architecture']}")
+            except ValueError as exc:
+                issues.append(f"{tag}: {cfg_path.name}: {exc}")
         for col, sha_col in (("checkpoint_path", "checkpoint_sha256"), ("predictions_path", "predictions_sha256")):
             if not r[col]:
                 if col == "predictions_path":
@@ -940,9 +979,10 @@ def verify(ctx: Ctx) -> dict[str, Any]:
     for r in tests:
         tag = f"{r['run_id']}/test"
         seen[(r["method"], r["seed"])] = seen.get((r["method"], r["seed"]), 0) + 1
-        if r["final"] != "true" or r["experiment"] != "E4-main":
-            issues.append(f"{tag}: dòng test phải là E4-main với final = true (đang {r['experiment']}, {r['final']})")
-        if r["method"] in LEARNED:
+        want_exp = "X1-main" if r["method"] in RQ3_METHODS else "E4-main"
+        if r["final"] != "true" or r["experiment"] != want_exp:
+            issues.append(f"{tag}: dòng test phải là {want_exp} với final = true (đang {r['experiment']}, {r['final']})")
+        if r["method"] in LEARNED + RQ3_METHODS:
             try:
                 doc = load_final(ctx, r["method"])
                 cfg = TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"], "seed": int(r["seed"])}})
@@ -988,7 +1028,7 @@ def config_for_row(ctx: Ctx, method: str, row: dict[str, str]) -> tuple[dict[str
 
 
 def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
-    """I-04: huấn luyện lại một run học (SS-GNN, B2, B3) của registry trong ``runs/reproduce/``, dự đoán val trên CPU
+    """I-04: huấn luyện lại một run học (SS-GNN, B2, B3, rq3-*) của registry trong ``runs/reproduce/``, dự đoán val trên CPU
     và so P/R/F1 mức câu lệnh với dòng val của registry.
 
     - Không đọc tập test, không ghi registry, không đụng cấu hình final; chỉ ghi ``results/reproduce/<run_id>.json``.
@@ -1007,8 +1047,8 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
         raise RunFullError(f"{_rel(ctx.registry)} không có dòng val của {run_id}")
     row = rows[0]
     method = row.get("method", "")
-    if method not in LEARNED:
-        raise RunFullError(f"{run_id} là {method or '?'}: chỉ tái lập được run học ({', '.join(LEARNED)})")
+    if method not in LEARNED + RQ3_METHODS:
+        raise RunFullError(f"{run_id} là {method or '?'}: chỉ tái lập được run học ({', '.join(LEARNED + RQ3_METHODS)})")
     cfg, source = config_for_row(ctx, method, row)
     marker = ctx.results / "steps" / "preflight.json"
     official = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
@@ -1027,7 +1067,7 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
         if row.get(key) and row[key] != have:
             raise RunFullError(f"{key} của {run_id} là {row[key]}, dữ liệu hiện tại cho {have}: không cùng data-v1")
     sub = ctx.runs / "reproduce"
-    summary = train_one(replace(ctx, runs=sub), cfg, run_id, "[I-04 tái lập]")
+    summary = train_one(replace(ctx, runs=sub), cfg, run_id, "[I-04 tái lập]", method=method)
     run_dir = sub / run_id
     pred, _ = P.predict_file(run_dir / "checkpoint.pt", ctx.splits / "val.jsonl", run_dir / "predictions" / "val.jsonl",
                              device="cpu")
@@ -1067,7 +1107,7 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
 # Kiểm tra kỹ thuật trên dữ liệu thật và ước tính thời gian (--check)
 # ---------------------------------------------------------------------------
 
-CHECK_POINT ={"model": {"d_h": 150, "num_layers": 3, "dropout": 0.1}, "train": {"lr": 0.001}}
+CHECK_POINT = {"model": {"d_h": 64, "num_layers": 2, "dropout": 0.1}, "train": {"lr": 0.002}}  # cấu hình gốc
 EPOCH_SCENARIOS = (11, 30, 100)  # số epoch mỗi run: ít nhất (dừng sớm ngay), giả định [ĐX], nhiều nhất (max_epochs)
 RELOAD_F1_TOL_GPU = 0.005  # [ĐX] F1 val dự đoán lại trên CPU so với F1 trong checkpoint huấn luyện trên GPU
 
@@ -1091,18 +1131,22 @@ def peak_rss_mb() -> float | None:
         return None
 
 
-def batch_seconds(ctx: Ctx, cfg: dict[str, Any], *, warmup: int = 5, timed: int = 40) -> float:
-    """Giây trung bình cho một lô huấn luyện của ``cfg`` (dựng lô, chép sang thiết bị, forward, backward, Adam)."""
+def batch_seconds(ctx: Ctx, cfg: dict[str, Any], *, warmup: int | None = None, timed: int | None = None) -> float:
+    """Giây trung bình cho một lô huấn luyện của ``cfg`` (dựng lô, chép sang thiết bị, forward, backward, bước tối
+    ưu). Lô lớn (bài báo: 1024 đồ thị) thì đo ít lô hơn: tổng số đồ thị đo vẫn cỡ 1.300."""
     import torch
     from torch import nn
 
     from sbpvd.models import ssgnn as S
     from sbpvd.train import train as TR
 
+    bs0 = cfg["train"]["batch_size"]
+    timed = timed if timed is not None else max(5, min(40, 1280 // bs0))
+    warmup = warmup if warmup is not None else min(5, max(2, timed // 4))
     TR.set_seed(0)
     model = S.build_model(cfg["model"], ctx.vocabs).to(ctx.device)
     model.train()
-    opt = torch.optim.Adam(model.parameters(), lr=cfg["train"]["lr"])
+    opt = TR.make_optimizer(model.parameters(), cfg["train"])
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(10.0, device=ctx.device))
     cuda = ctx.device.startswith("cuda")
     gen = torch.Generator().manual_seed(0)
@@ -1130,23 +1174,24 @@ def batch_seconds(ctx: Ctx, cfg: dict[str, Any], *, warmup: int = 5, timed: int 
 
 
 def estimate_hours(per_epoch: dict[tuple[str, int, int], float], pe: float, load_s: float, post_s: float,
-                   *, cuda: bool) -> dict[str, dict[str, float]]:
+                   *, cuda: bool, methods: tuple[str, ...] = LEARNED, grids: tuple[str, ...] = ("full", "reduced"),
+                   repeat: bool = True) -> dict[str, dict[str, float]]:
     """Ước tính tổng giây của mỗi lưới với từng kịch bản số epoch mỗi run.
 
     ``per_epoch[(phương pháp, d_h, K)]``: giây một epoch (đã gồm đánh giá val trong epoch); ``pe``: giây dự đoán + E-01
     cho một tập (val hoặc test, cùng cỡ). E4-tune: mỗi điểm của lưới một run và một lần đánh giá val; E4-main: seed 1, 2
     của mỗi phương pháp (val + test), seed 0 chỉ thêm test; trên GPU thêm một run lặp của SS-GNN."""
     out: dict[str, dict[str, float]] = {}
-    for grid in ("full", "reduced"):
+    for grid in grids:
         out[grid] = {}
         for epochs in EPOCH_SCENARIOS:
             total = load_s + post_s
-            for method in LEARNED:
+            for method in methods:
                 points = grid_points(method, grid)
                 eps = [per_epoch[(method, p["model"]["d_h"], p["model"]["num_layers"])] for p in points]
                 total += sum(eps) * epochs + len(points) * pe          # E4-tune
                 total += 2 * (sum(eps) / len(eps)) * epochs + 5 * pe  # E4-main seed 1, 2 (+ test của seed 0)
-                if cuda and method == "ssgnn":
+                if repeat and cuda and method == "ssgnn":
                     total += (sum(eps) / len(eps)) * epochs + pe      # run lặp đo dung sai
             out[grid][str(epochs)] = round(total, 1)
     return out
@@ -1239,7 +1284,9 @@ def technical_check(ctx: Ctx) -> dict[str, Any]:
             raise RunFullError(f"kiểm tra kỹ thuật không đạt: xem {_rel(out)}")
 
         combos = sorted({(m, p["model"]["d_h"], p["model"]["num_layers"]) for m in LEARNED
-                         for p in grid_points(m, "full")})
+                         for p in grid_points(m, "full")}
+                        | {(m, p["model"]["d_h"], p["model"]["num_layers"]) for m in RQ3_METHODS
+                           for p in grid_points(m, "reduced")})
         n_batches = -(-len(train) // cfg["train"]["batch_size"])
         per_batch: dict[tuple[str, int, int], float] = {}
         for k, (method, d_h, layers) in enumerate(combos, start=1):
@@ -1247,11 +1294,15 @@ def technical_check(ctx: Ctx) -> dict[str, Any]:
             per_batch[(method, d_h, layers)] = batch_seconds(ctx, make_config(method, point))
             ctx.log(f"[check] đo lô {k}/{len(combos)}: {method} d_h={d_h} K={layers}: "
                     f"{per_batch[(method, d_h, layers)] * 1000:.0f} ms/lô")
-        factor = epoch_s / (per_batch[("ssgnn", 150, 3)] * n_batches)  # hiệu chỉnh theo epoch đo thật
+        factor = epoch_s / (per_batch[("ssgnn", CHECK_POINT["model"]["d_h"], CHECK_POINT["model"]["num_layers"])]
+                            * n_batches)  # hiệu chỉnh theo epoch đo thật
         per_epoch = {k: v * n_batches * factor for k, v in per_batch.items()}
         pe = predict_s + eval_s
         post_s = 30 * eval_s  # bước sau huấn luyện (B0, phân tích, bootstrap, mẫu lỗi): ước lượng thô
         est = estimate_hours(per_epoch, pe, info["load_seconds"], post_s, cuda=cuda)
+        est_x01 = estimate_hours(per_epoch, pe, 0.0, 0.0, cuda=cuda, methods=RQ3_METHODS, grids=("reduced",),
+                                 repeat=False)
+        est["x01-reduced"] = est_x01["reduced"]
         info["timing"] = {"batches_per_epoch": n_batches, "calibration": round(factor, 3),
                           "ms_per_batch": {f"{m}/d_h={d}/K={k}": round(v * 1000, 1) for (m, d, k), v in per_batch.items()},
                           "epoch_seconds": {f"{m}/d_h={d}/K={k}": round(v, 1) for (m, d, k), v in per_epoch.items()},
@@ -1259,7 +1310,8 @@ def technical_check(ctx: Ctx) -> dict[str, Any]:
         info["estimate_seconds"] = est
         info["estimate_note"] = (f"Mỗi run dừng sớm sau ít nhất 11 epoch (patience 10) và nhiều nhất 100; {EPOCH_SCENARIOS[1]}"
                                  " epoch là giả định [ĐX]. Ước tính tuyến tính theo thời gian một lô đo được, "
-                                 "hiệu chỉnh theo epoch SS-GNN đo thật.")
+                                 "hiệu chỉnh theo epoch SS-GNN đo thật. x01-reduced: X-01 (--x01 --grid reduced), "
+                                 "chạy sau E-04, chưa gồm thời gian nạp dữ liệu.")
         info["memory"] = {"peak_rss_mb": peak_rss_mb(),
                           "peak_gpu_mb": round(torch.cuda.max_memory_allocated() / 2**20, 1) if cuda else None}
         info["seconds"] = round(time.time() - started, 1)
@@ -1308,6 +1360,124 @@ def run(ctx: Ctx) -> dict[str, Any]:
         awake.release()
 
 
+# ---------------------------------------------------------------------------
+# X-01: so lớp GNN như RQ3 của bài báo (--x01), sau khi E-04 xong
+# ---------------------------------------------------------------------------
+
+X01_STEPS = ("x01-preflight", "x01-tune", "x01-select", "x01-main", "x01-bootstrap", "x01-tables")
+X01_COMPARE = ("ssgnn", "b2") + RQ3_METHODS
+
+
+def x01_bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
+    """B2 − rq3-* (chỉ đổi lớp GNN) và SS-GNN − rq3-* (đổi cả biểu diễn lẫn lớp GNN, như Table 7 của bài báo)."""
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+    from sbpvd.eval.metrics import join, read_jsonl
+    from sbpvd.train import train as TR
+
+    graphs = TR.read_graphs(ctx.splits / "test.jsonl")
+    rows = R.read(ctx.registry)
+    tests = [r for r in R.find(rows, split="test") if r["method"] in X01_COMPARE and r["experiment"] in ("E4-main",
+                                                                                                        "X1-main")]
+    counts: dict[str, dict[str, Any]] = {}
+    for row in tests:
+        nodes, _ = join(read_jsonl(_abs(row["predictions_path"])), graphs)
+        counts.setdefault(row["method"], {})[row["seed"]] = A.contract_counts(nodes)
+    out = [r for base in ("b2", "ssgnn") for other in RQ3_METHODS if (r := _paired_bootstrap(counts, base, other))]
+    for r in out:
+        r["changes"] = "chỉ lớp GNN" if r["base"] == "b2" else "biểu diễn nút và lớp GNN"
+    path = ctx.results / "x01" / "bootstrap.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-01] bootstrap: {len(out)} phép so sánh → {_rel(path)}")
+    return out
+
+
+def x01_tables(ctx: Ctx) -> dict[str, Any]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+
+    rows = R.read(ctx.registry)
+    tests = [r for r in R.find(rows, split="test") if r["method"] in X01_COMPARE and r["experiment"] in ("E4-main",
+                                                                                                        "X1-main")]
+    tune_rows = R.find(rows, split="val", experiment="X1-tune")
+    boot = json.loads((ctx.results / "x01" / "bootstrap.json").read_text(encoding="utf-8"))
+    tune_md = "| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |\n| --- | --- | --- | --- |\n"
+    for m in RQ3_METHODS:
+        doc = load_final(ctx, m)
+        n = len({r["run_id"] for r in tune_rows if r["method"] == m})
+        tune_md += f"| {A.METHOD_NAMES[m]} | {n} | {A._num(doc['val_statement_f1'])} | `{doc['selected_from']}` |\n"
+    blocks = {"x01-main": A.main_table_md(tests, methods=X01_COMPARE), "x01-bootstrap": A.bootstrap_table_md(boot),
+              "x01-tune": f"Lưới: **{ctx.grid}**" + (" — dữ liệu giả, chỉ để chạy thử" if ctx.mock else "")
+                          + ".\n\n" + tune_md}
+    tdir, fdir = ctx.results / "x01" / "tables", ctx.results / "x01" / "figures"
+    tdir.mkdir(parents=True, exist_ok=True)
+    fdir.mkdir(parents=True, exist_ok=True)
+    for name, body in blocks.items():
+        (tdir / f"{name}.md").write_text(body, encoding="utf-8")
+    items = []
+    for m in X01_COMPARE:
+        vals = [A._f(r, "statement_f1") for r in tests if r["method"] == m]
+        if vals:
+            mean, sd, _ = A.mean_sd(vals)
+            items.append((A.METHOD_NAMES[m], mean, sd))
+    (fdir / "f1-statement.svg").write_text(
+        A.bar_svg(items, title="X-01: F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)"), encoding="utf-8")
+    if boot:
+        (fdir / "bootstrap.svg").write_text(A.forest_svg(boot, title="X-01: hiệu F1 mức câu lệnh, khoảng bootstrap 95%"),
+                                            encoding="utf-8")
+    filled = False
+    if ctx.report is not None and ctx.report.exists():
+        text = ctx.report.read_text(encoding="utf-8")
+        for name in blocks:
+            if f"<!-- AUTO:{name} -->" in text:
+                text = A.replace_block(text, name, (tdir / f"{name}.md").read_text(encoding="utf-8"))
+                filled = True
+        ctx.report.write_text(text, encoding="utf-8", newline="\n")
+    ctx.log(f"[X-01] bảng → {_rel(tdir)}, hình → {_rel(fdir)}" + (f"; đã điền {ctx.report.name}" if filled else ""))
+    return {"tables": _rel(tdir), "figures": _rel(fdir), "report_filled": filled}
+
+
+def run_x01(ctx: Ctx) -> dict[str, Any]:
+    """X-01 sau E-04: cùng data-v1, từ vựng, khóa test, cách chọn final và seed; thêm dòng ``X1-*`` vào registry."""
+    from sbpvd.eval import registry as R
+
+    started = time.time()
+    awake = KeepAwake(ctx.log)
+    try:
+        if not (ctx.results / "DONE.json").exists():
+            raise RunFullError(f"X-01 chạy sau E-04: chưa có {_rel(ctx.results / 'DONE.json')} (chạy run_full trước)")
+        for m in ("ssgnn", "b2"):
+            load_final(ctx, m)
+        info = preflight(ctx, step="x01-preflight")
+        ctx.mark("x01-preflight", info)
+        load_data(ctx)
+        tuned = tune(ctx, RQ3_METHODS, experiment="X1-tune", prefix="x01-tune")
+        ctx.mark("x01-tune", {m: [{k: r[k] for k in ("run_id", "val_f1", "config_hash")} for r in v]
+                              for m, v in tuned.items()})
+        finals = select_final(ctx, tuned)
+        ctx.mark("x01-select", {m: {k: d[k] for k in ("selected_from", "val_statement_f1", "config_hash")}
+                                for m, d in finals.items()})
+        ctx.mark("x01-main", main_runs(ctx, RQ3_METHODS, experiment="X1-main", prefix="x01-main"))
+        ctx.mark("x01-bootstrap", {"result": len(x01_bootstrap(ctx))})
+        ctx.mark("x01-tables", {"result": x01_tables(ctx)})
+        rows = R.read(ctx.registry)
+        done = {"format": "run-full-x01-done-v1", "grid": ctx.grid, "mock": ctx.mock, "device": ctx.device,
+                "data_manifest_sha256": ctx.manifest_hash, "registry": _rel(ctx.registry),
+                "x01_test_rows": len(R.find(rows, split="test", experiment="X1-main")),
+                "finals": {m: load_final(ctx, m)["selected_from"] for m in RQ3_METHODS},
+                "compare": {"B2 − rq3-*": "chỉ đổi lớp GNN (cùng biểu diễn túi token, đồ thị, đầu phân loại)",
+                            "SS-GNN − rq3-*": "đổi biểu diễn nút (Tree-LSTM + loại câu lệnh) và lớp GNN, như Table 7"},
+                "steps": sorted(s for s in X01_STEPS if ctx.step_done(s)),
+                "seconds_this_session": round(time.time() - started, 1)}
+        path = ctx.results / "x01" / "DONE.json"
+        path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        ctx.log(f"[X-01] XONG → {_rel(path)}")
+        return done
+    finally:
+        awake.release()
+
+
 TRANSIENT_WAITS = (10, 30, 60, 120, 300)  # giây chờ trước mỗi lần chạy lại sau lỗi khóa tệp tạm thời [ĐX]
 
 
@@ -1317,12 +1487,13 @@ def _transient(exc: BaseException) -> bool:
     return isinstance(exc, PermissionError) or getattr(exc, "winerror", None) in (5, 32, 33)
 
 
-def run_with_retry(ctx: Ctx, sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
+def run_with_retry(ctx: Ctx, sleep: Callable[[float], None] = time.sleep,
+                   fn: Callable[[Ctx], dict[str, Any]] | None = None) -> dict[str, Any]:
     """Gọi ``run``; gặp lỗi khóa tệp tạm thời thì chờ rồi gọi lại. An toàn vì mọi bước chạy tiếp được: run đã xong
     được bỏ qua, run đang dở chạy tiếp từ epoch cuối. Lỗi khác, hoặc hết lượt thử, thì báo như cũ."""
     for attempt, wait in enumerate((*TRANSIENT_WAITS, None), 1):
         try:
-            return run(ctx)
+            return (fn or run)(ctx)
         except OSError as exc:
             if wait is None or not _transient(exc):
                 raise
@@ -1431,6 +1602,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reproduce", metavar="RUN_ID",
                    help="I-04: huấn luyện lại một run học của registry trong runs/reproduce/, so P/R/F1 trên val "
                         "(không đọc test, không ghi registry); kết quả ở results/reproduce/<RUN_ID>.json")
+    p.add_argument("--x01", action="store_true",
+                   help="X-01 sau E-04: so lớp GNN như RQ3 của bài báo (rq3-gcn, rq3-ggnn, rq3-gat, rq3-gatv2); "
+                        "nên dùng với --grid reduced; kết quả ở results/x01/")
     p.add_argument("--quiet", action="store_true", help="chỉ ghi nhật ký ra tệp")
     p.add_argument("--post-train-agent", action="store_true",
                    help="xong thì mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md (mặc định tắt)")
@@ -1445,8 +1619,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.grid == "smoke" and not args.mock:
         print("[LỖI] --grid smoke chỉ dùng với --mock", file=sys.stderr)
         return 2
-    if (args.reproduce or args.verify) and (args.check or args.post_train_agent or (args.reproduce and args.verify)):
-        print("[LỖI] --verify, --reproduce, --check, --post-train-agent: mỗi lần chỉ dùng một", file=sys.stderr)
+    if sum(map(bool, (args.reproduce, args.verify, args.check, args.post_train_agent, args.x01))) > 1:
+        print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01: mỗi lần chỉ dùng một", file=sys.stderr)
         return 2
     if args.max_epochs is not None and not args.mock:
         print("[LỖI] --max-epochs chỉ dùng với --mock (thí nghiệm thật giữ max_epochs = 100 của P-04)", file=sys.stderr)
@@ -1469,7 +1643,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({k: info[k] for k in ("run", "memory", "estimate_seconds", "estimate_note")},
                              ensure_ascii=False, indent=1))
             return 0
-        done = run_with_retry(ctx)
+        done = run_with_retry(ctx, fn=run_x01 if args.x01 else None)
     except KeyboardInterrupt as exc:
         ctx.log(f"BỊ NGẮT ({exc}). Chạy lại đúng lệnh này để chạy tiếp.")
         ctx.log.close()

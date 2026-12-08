@@ -75,11 +75,14 @@ Việc của phiên: đối chiếu kết quả, rồi đóng lần lượt E-04
    Ghi đúng như vậy vào báo cáo của E-04 và R-03; các phần khác vẫn làm.
 4. `python -m sbpvd.scripts.run_full --verify` thoát mã 0 và `results/verify.json` có `"ok": true`. Lệnh này kiểm từng dòng của registry:
    - checkpoint và dự đoán tồn tại, đúng sha256;
+   - `config.yaml` cạnh checkpoint cho đúng `config_hash` và cột `architecture`;
    - sáu cột chỉ số trùng tệp metrics;
    - dòng test chỉ có ở E4-main với `final=true` và đúng `config_hash` của cấu hình final;
    - mỗi cặp (phương pháp, seed) đúng một dòng test.
 
    Có `issues` thì dừng, chép danh sách vào `plan/ban-giao-tam-dung.md`.
+
+   Kiểm thêm cột `architecture` của registry: dòng `ssgnn` và `b2` phải là `paper/typeattn/stmt-types-v1`, dòng `b3` là `paper/none/stmt-types-v1` (mô hình theo toàn văn bài báo, P-04 mục 3.1). Gặp `legacy/ggnn` hoặc ô trống ở phương pháp học thì lần chạy dùng kiến trúc cũ: dừng và ghi vào `plan/ban-giao-tam-dung.md`.
 5. Bảng sinh tự động phải khớp registry. Sinh lại từ registry rồi so với tệp:
 
    ```python
@@ -182,9 +185,9 @@ Làm phần này trước khi đóng E-04. Kết quả của nó là minh chứn
    - mục 5: loại lời gọi nào và nguồn neutral nào khó;
    - mục 6: chênh lệch giữa nhãn chấm tay và nhãn tự động (Q5).
 
-   Mục 7 không cần nhận xét. Mục 8 để E-05 viết. Sửa dòng "Trạng thái" ở đầu tệp cho khớp: đã có số liệu, ghi lưới đã dùng.
+   Mục 7 không cần nhận xét. Mục 8 (X-01) giữ nguyên "(chưa chạy)" vì phiên này không chạy X-01. Mục 9 để E-05 viết. Sửa dòng "Trạng thái" ở đầu tệp cho khớp: đã có số liệu, ghi lưới đã dùng.
 2. Nếu dùng lưới thu gọn, kiểm tra dòng "Lưới" ở mục 1 đã ghi rõ.
-3. Báo cáo `plan/bao-cao-viec/E-04.md` theo mẫu ở mục 5 của AGENTS.md. Bảng tự kiểm tra có ba tiêu chí, mỗi tiêu chí kèm minh chứng:
+3. Báo cáo `plan/bao-cao-viec/E-04.md` theo mẫu ở mục 5 của AGENTS.md. Tệp đã có bản nháp của phần chuẩn bị trước huấn luyện: viết lại theo mẫu, giữ các ý của mục 5 trong bản nháp. Bảng tự kiểm tra có ba tiêu chí, mỗi tiêu chí kèm minh chứng:
 
    | Tiêu chí | Minh chứng |
    | --- | --- |
@@ -199,8 +202,8 @@ Làm phần này trước khi đóng E-04. Kết quả của nó là minh chứn
      - thời gian thực của cả lệnh: theo giờ ở dòng đầu và dòng cuối của `results/logs/run_full.log`, ghi rõ nếu lệnh bị ngắt rồi chạy tiếp;
    - các run final.
 
-   Mục 5 của báo cáo ghi mọi [ĐX] của `run_full`; lấy từ `implement/docs/reproduce.md` và các lần commit "E-04 (bổ sung)" trong nhật ký.
-4. Tóm tắt `docs/tom-tat-viec/E-04.md` và một dòng mục lục.
+   Mục 5 của báo cáo ghi mọi [ĐX] của `run_full`; lấy từ `implement/docs/reproduce.md` và các lần commit "E-04 (bổ sung)" trong nhật ký. Chỗ mô hình còn khác bài báo đã liệt kê ở `implement/docs/evidence-log.md` mục 14 (K1–K11): dẫn tới đó, không chép lại.
+4. Tóm tắt `docs/tom-tat-viec/E-04.md`: tệp và dòng mục lục đã có ở trạng thái 🟦; viết lại tóm tắt và sửa dòng đó, không thêm dòng mới.
 5. Trạng thái:
    - E-04 sang ✅, điền cột "Báo cáo";
    - mở khóa theo mục 4 của AGENTS.md. Dự kiến E-05, R-03 và I-04 sang 🟩; tự kiểm cột "Cần xong trước", không suy đoán;
@@ -268,7 +271,7 @@ Người phân loại là **tác tử AI**.
    Kiểm tra trước khi commit:
    - ca minh họa từ `sbp_dataset` chỉ ghi vị trí, không có mã;
    - `results/analysis/error-causes.csv` không có dòng mã nào.
-6. Viết mục 8 của `docs/reports/experiments.md`: tóm tắt phân bố nguyên nhân, đối chiếu D-07, chỉ số trên tập con đã kiểm tra tay. Mọi số lấy từ `error-analysis.md`.
+6. Viết mục 9 của `docs/reports/experiments.md`: tóm tắt phân bố nguyên nhân, đối chiếu D-07, chỉ số trên tập con đã kiểm tra tay. Mọi số lấy từ `error-analysis.md`.
 7. Báo cáo `plan/bao-cao-viec/E-05.md`. Tiêu chí của kế hoạch:
    - mỗi mẫu có span, đoạn mã, nhãn tự động, nhãn kiểm tra tay (nếu có) và nguyên nhân. Span và mã nằm trong `runs/` vì có mã; phiếu và báo cáo dẫn tới đó;
    - có bảng tổng hợp theo nguyên nhân;
@@ -371,6 +374,8 @@ Dự kiến sau phiên:
 - A còn R-05 🟦 và B còn R-06 🟦, nên việc X của hai vai này giữ ⬜.
 
 Tự đếm lại; đừng dựa vào dự kiến này. Đổi trạng thái các việc đủ điều kiện (cùng nhánh với việc cuối cùng đã đóng, kèm dòng nhật ký) và **không làm** chúng: chúng cần huấn luyện thêm.
+
+X-01 đã có sẵn mã và cấu hình (`implement/configs/model/rq3-gcn.yaml` và ba tệp `rq3-*` khác; P-04 mục 3.3). Ghi vào bàn giao đúng lệnh để người có máy chạy: `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`), kèm ước tính `estimate_seconds.x01-reduced` trong `results/technical-check.json` nếu có (do `-Check` ghi).
 
 ## 13. Kết thúc phiên
 

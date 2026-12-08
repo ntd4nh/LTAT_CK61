@@ -1,7 +1,7 @@
 {
   "file": "d2_checks_effects_interactions.sol",
   "solc_version": "0.8.34",
-  "threshold": 0.5558509826660156,
+  "threshold": 0.6835817098617554,
   "model": {
     "run_id": "smoke-mock-s0",
     "mock": true
@@ -30,7 +30,7 @@
       "end_line": 15,
       "end_col": 56,
       "code": "(bool ok, ) = msg.sender.call{value: amount}(\"\")",
-      "score": 0.9698,
+      "score": 0.7285,
       "kind": "VariableDeclarationStatement"
     }
   ]

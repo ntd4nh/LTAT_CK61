@@ -4,8 +4,8 @@
 | --- | --- |
 | Mã việc | P-01 |
 | Người làm | A – Nhi (tự kiểm tra bằng AI agent, không review chéo) |
-| Trạng thái sổ | Đã chốt cho chặng 0. Sổ vẫn được cập nhật khi có nguồn mới (mục 11, 12) |
-| Lần kiểm tra nguồn gần nhất | 03/12/2026 |
+| Trạng thái sổ | Đã chốt cho chặng 0. Sổ vẫn được cập nhật khi có nguồn mới (mục 11–14) |
+| Lần kiểm tra nguồn gần nhất | 08/12/2026 (đối chiếu toàn văn, mục 13–14) |
 
 Sổ này là **nơi duy nhất** ghi mọi thông tin về bài báo mà đặc tả, báo cáo và slide dùng tới. Khi viết một khẳng định về bài báo, ghi mã căn cứ (ví dụ `TL-07`) hoặc trích trang/URL trực tiếp. Nếu chưa có căn cứ, thêm dòng mới vào sổ trước.
 
@@ -15,12 +15,12 @@ Sổ này là **nơi duy nhất** ghi mọi thông tin về bài báo mà đặc
 
 | Nhãn | Nghĩa | Yêu cầu |
 | --- | --- | --- |
-| **TL** | Theo tài liệu bài báo | Ghi số trang của tệp PDF trong `docs/` ở gốc repo (bản in 8 trang) và đoạn trích nguyên văn |
+| **TL** | Theo tài liệu bài báo | Mã `TL-xx`: số trang của bản in 8 trang trong `docs/` ở gốc repo (S1). Mã `TLT-xx`: số trang của **toàn văn** 14 trang (S15, trùng số trang tạp chí). Kèm đoạn trích nguyên văn |
 | **NTC** | Nguồn thứ cấp, hoặc mã/dữ liệu công khai của nhóm tác giả | Ghi URL, ngày kiểm tra và cách kiểm tra (đọc trực tiếp hay chép lại từ nguồn khác) |
 | **ĐX** | Nhóm đề xuất | Ghi việc nào quyết định (P-02, P-03, …) |
 | **CXM** | Cần xác minh | Ghi người theo dõi và việc bị ảnh hưởng (mục 10) |
 
-**Không mô tả nội dung Fig. 11 hay Table 4.** Bản PDF chỉ nhắc tới tên của chúng (trang 5), không có hình hay bảng.
+**Không mô tả nội dung Fig. 11 hay Table 4.** Bản in S1 chỉ nhắc tới tên của chúng (trang 5). Toàn văn S15 có cả hai, nhưng quy tắc ở `AGENTS.md` mục 7 vẫn còn hiệu lực cho tới khi nhóm quyết định bỏ, nên mục 13 cũng không mô tả chúng.
 
 ## 2. Danh mục nguồn
 
@@ -40,6 +40,7 @@ Sổ này là **nơi duy nhất** ghi mọi thông tin về bài báo mà đặc
 | S12 | [defect-datasets.github.io](https://defect-datasets.github.io/) | Danh mục bộ dữ liệu | — |
 | S13 | [Solidity 0.8.34, Security Considerations](https://docs.soliditylang.org/en/v0.8.34/security-considerations.html) | Tài liệu chính thức của Solidity | Nguồn cho cơ chế reentrancy và mẫu Checks-Effects-Interactions (NTC-15) |
 | S14 | [ethereum.org, Smart contract security](https://ethereum.org/en/developers/docs/smart-contracts/security/) | Tài liệu của cộng đồng Ethereum | Nguồn cho việc vụ DAO 2016 là tấn công reentrancy (NTC-16) |
+| S15 | Toàn văn bài báo, JSS 209 (2024) 111919, 14 trang | Bài báo | C – Danh cung cấp ngày 08/12/2026. Bản quyền Elsevier nên **không** đưa lên Git; chỉ ghi số trang và đoạn trích ngắn (mục 13). Số trang của tệp trùng số trang in ở đầu mỗi trang |
 
 Thông tin thư mục **[TL, trang 1]**:
 - Cai J., Li B., Zhang T., Zhang J., Sun X. *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*.
@@ -48,7 +49,7 @@ Thông tin thư mục **[TL, trang 1]**:
 
 ## 3. Căn cứ theo bài báo [TL]
 
-Số trang lấy từ văn bản tách trực tiếp khỏi S1 (pypdf, từng trang). Lần tách đầu ngày 16/11/2026. Ngày 02/12/2026 đối chiếu lại tự động mọi đoạn trích dưới đây với văn bản từng trang: tất cả khớp đúng trang (mục 7.2). Đoạn trích giữ nguyên tiếng Anh.
+Số trang của TL-01 … TL-35 là của **bản in 8 trang S1**, không phải của toàn văn; đối chiếu với toàn văn nằm ở mục 13. Số trang lấy từ văn bản tách trực tiếp khỏi S1 (pypdf, từng trang). Lần tách đầu ngày 16/11/2026. Ngày 02/12/2026 đối chiếu lại tự động mọi đoạn trích dưới đây với văn bản từng trang: tất cả khớp đúng trang (mục 7.2). Đoạn trích giữ nguyên tiếng Anh.
 
 | Mã | Khẳng định | Trang | Trích nguyên văn (rút gọn) | Dùng ở |
 | --- | --- | --- | --- | --- |
@@ -116,10 +117,10 @@ Chép từ mục A.6 của kế hoạch, bổ sung kết quả kiểm tra lại 
 
 | Câu hỏi | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Toàn văn có bản công khai không? | **Không tìm thấy** bản mở hợp lệ. ResearchGate chặn truy cập tự động nên chưa loại trừ được bản do tác giả tự chia sẻ. | NTC-01; Unpaywall, arXiv (theo A.6) |
+| Toàn văn có bản công khai không? | **Không tìm thấy** bản mở hợp lệ. ResearchGate chặn truy cập tự động nên chưa loại trừ được bản do tác giả tự chia sẻ. Nhóm đã có toàn văn từ 08/12/2026 (S15), lưu ngoài Git. | NTC-01; Unpaywall, arXiv (theo A.6); S15 |
 | Bộ dữ liệu có công khai không? | **Có** (`sbp_dataset`). Chưa tải tệp nén nên chưa biết nó chỉ có mã nguồn hay có cả nhãn. | NTC-02, NTC-03, NTC-12 |
 | Mã SS-GNN có công khai không? | **Không tìm thấy.** BSP_SC chỉ có phần xử lý dữ liệu và bộ mã hóa Tree-LSTM, không có GNN, không chạy được nguyên trạng. `SC_BSP_VDR` rỗng. | NTC-06, NTC-09, NTC-14 |
-| Mục Data availability của bài báo nói gì? | **Không truy cập được.** | CXM-11 |
+| Mục Data availability của bài báo nói gì? | "Data will be made available on request." Không nhắc tới mã. | TLT-24 (trang 13) |
 
 ## 6. Phần bám theo bài báo và phần nhóm tự thiết kế
 
@@ -131,10 +132,10 @@ Chép từ mục A.6 của kế hoạch, bổ sung kết quả kiểm tra lại 
 | Loại lỗ hổng và SBP | Bài báo có báo cáo reentrancy (TL-20) | Chỉ reentrancy, với R1a và R1b (P-02) | 7 loại lỗ hổng (NTC-10); nhiều SBP mỗi hàm (NTC-05) |
 | Câu lệnh nhận nhãn | — | L1: câu lệnh chứa lời gọi ra ngoài trong hàm đã gỡ khóa (P-02) | Nhãn ở nút `v_modifier` (NTC-04) |
 | Nút đồ thị | Cây AST con của từng câu lệnh (TL-01, TL-04); đồ thị theo từng hàm (TL-18) | ENTRY/EXIT, nút điều khiển chỉ giữ phần đầu, chuẩn hóa token, không đưa modifier vào đồ thị (P-03) | `ENTRY_POINT`, `v_modifier` (NTC-04); chèn thân modifier quanh thân hàm (NTC-13) |
-| Cạnh đồ thị | CFG (TL-01, TL-11) | Các loại cạnh CFG cụ thể (P-03) | Slither (NTC-06); có thể có luồng dữ liệu (NTC-14) |
-| Mô hình | Child-sum Tree-LSTM trước bước truyền thông điệp (TL-05, TL-06); phân loại nút (TL-12) | Loại GNN (`ggnn`), số lớp, kích thước, readout ở gốc cây, hàm mất mát, cách chọn ngưỡng (P-04) | x = 100, h = 150, readout trung bình (NTC-07) |
-| Đặc trưng token | — | Embedding học từ đầu (P-04) | InferCode (NTC-06; TL-21 chỉ cho thấy có trích dẫn) |
-| Baseline | 3 phương pháp học sâu, 2 phân tích tĩnh (TL-07, TL-14); 4 GNN (TL-15, TL-25) | B0 luật, B1 Slither, ablation B2, B3 (P-04); không cài lại 3 baseline học sâu | — |
+| Cạnh đồ thị | CFG của Slither **và** cạnh luồng dữ liệu def-use, có hướng (TLT-04); nút ảo `v_fun`, `v_loop` (TLT-06) | Các loại cạnh CFG cụ thể (P-03). **Không có** cạnh def-use (mục 14, K1). Nút ảo thêm ở bước tensor hóa, `graph-v1` không đổi | Slither (NTC-06); có thể có luồng dữ liệu (NTC-14) |
+| Mô hình | Tree-LSTM child-sum → GCN với attention theo loại câu lệnh → MLP trên `[h_syn \| h_sem]` (TLT-08 … TLT-12); loại câu lệnh (TLT-05); embedding 100, ẩn 64, Adamax, warmup tuyến tính, dropout 0,1 (TLT-17) | Số lớp, số đầu attention, δ, vòng tự thân, chiều cạnh tới nút ảo, đơn vị lô, lr, hàm mất mát, cách chọn ngưỡng (P-04, mục 14) | x = 100, h = 150, readout trung bình (NTC-07) |
+| Đặc trưng token | InferCode cho nút AST và cho loại câu lệnh (TLT-07) | Embedding học từ đầu (P-04; mục 14, K2) | InferCode (NTC-06) |
+| Baseline | RQ1: TMP, Peculiar, CBGRU, Smartcheck, Slither; RQ2: Smartcheck, Slither; RQ3: GGNN, GCN, GAT, GATv2 (TLT-14, TLT-16) | B0 luật, B1 Slither, ablation B2, B3 (P-04); RQ3 làm ở X-01 với khung B2 (TLT-23); không cài lại 3 baseline học sâu | — |
 | Chỉ số | Precision, Recall cấp hợp đồng (TL-20); có đánh giá mức câu lệnh nhưng không có số liệu (TL-16) | Định nghĩa chỉ số mức câu lệnh, tập ứng viên, cách tổng hợp cấp hợp đồng (P-04) | `calculate_metrics()` có lỗi (NTC-08) |
 | Chia dữ liệu | — | Chia 80/10/10 theo nhóm hợp đồng, lọc trùng (P-04 mục 5.1, D-06) | Xáo ngẫu nhiên không seed rồi cắt 80/10/10 theo đồ thị (NTC-07) |
 
@@ -209,25 +210,26 @@ Không đặc tả nào mô tả nội dung Fig. 11 hay Table 4. P-04 chỉ nh�
 | 1 | Không tìm thấy mã SS-GNN ở bất kỳ đâu: không có trong BSP_SC, repo `SC_BSP_VDR` rỗng, tìm trên GitHub theo "SS-GNN", "syntax sensitive", "tree-lstm solidity" không thấy repo liên quan | NTC-06, NTC-09, kế hoạch A.6 |
 | 2 | BSP_SC chỉ là một phần pipeline: có Tree-LSTM nhưng **không có GNN trên CFG**, thiếu module `sol_analyzer.*` nên không chạy được nguyên trạng | NTC-06, NTC-14 (đọc trực tiếp mã) |
 | 3 | BSP_SC không ghi là mã của bài báo: mô tả "work3", không có README mô tả bài báo, không có giấy phép, cập nhật lần cuối 23/09/2022 | S6, NTC-06 |
-| 4 | Toàn văn không có bản mở, nên không thể đối chiếu mục Data availability | NTC-01, CXM-11 |
+| 4 | Toàn văn không có bản mở. Bản nhóm có được từ 08/12/2026 không trỏ tới mã (căn cứ 6) | NTC-01, S15 |
 | 5 | Cái công khai và có liên hệ với bài báo là **bộ dữ liệu**, không phải mã mô hình | NTC-02, NTC-12 |
+| 6 | Toàn văn: mục Data availability ghi "Data will be made available on request"; mục 5.2.1 chỉ trỏ `sbp_dataset` cho "the smart contracts of our dataset". Không có liên kết tới mã mô hình | TLT-24, TLT-15 |
 
 **Bằng chứng ngược và vì sao không đổi quyết định:**
 
 - **S10 (Ressi và cộng sự) đánh dấu bài là "có mã" (NTC-10).** Bảng đó không chỉ ra repo nào. Kho duy nhất tìm thấy là dữ liệu (S5) và một phần pipeline không chạy được (S6). Nguồn này cũng tự mâu thuẫn ở chỗ khác.
 - **S12 ghi "available" (NTC-12).** Mục đó trỏ tới `sbp_dataset`, tức dữ liệu, không phải mã.
 
-**Khi nào xem lại:** tìm thấy mã SS-GNN chạy được, hoặc có toàn văn cho biết mục Data availability trỏ tới mã. Khi đó áp dụng dòng "Tìm thấy mã SS-GNN chạy được" ở bảng điều chỉnh có điều kiện, mục A.7 của kế hoạch.
+**Khi nào xem lại:** tìm thấy mã SS-GNN chạy được. Toàn văn đã đọc ngày 08/12/2026: mục Data availability không trỏ tới mã, nên quyết định giữ nguyên. Khi đó áp dụng dòng "Tìm thấy mã SS-GNN chạy được" ở bảng điều chỉnh có điều kiện, mục A.7 của kế hoạch.
 
 **Cách trình bày trong báo cáo (R-04, R-05):**
-- nêu quyết định và 5 căn cứ trên kèm mã;
+- nêu quyết định và 6 căn cứ trên kèm mã;
 - nói rõ nhóm có **tận dụng** dữ liệu và tham khảo mã của tác giả (NTC), nhưng phần SBP, đồ thị và mô hình là tự hiện thực theo đặc tả P-02, P-03, P-04.
 
 ## 9. Xin toàn văn
 
 | Kênh | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Thư viện trường, qua "Access through your organization" trên ScienceDirect (TL-23) | Chưa thử — **A – Nhi cần tự làm** (cần đăng nhập tài khoản trường) | Thử trước tiên. Nếu có, lưu PDF ngoài Git (bản quyền Elsevier) và chỉ ghi số trang vào sổ |
+| Thư viện trường, qua "Access through your organization" trên ScienceDirect (TL-23) | **Không cần nữa**: đã có toàn văn (S15, C – Danh cung cấp 08/12/2026) | Lưu PDF ngoài Git (bản quyền Elsevier), chỉ ghi số trang vào sổ |
 | Email tác giả liên hệ | Chưa gửi — **A – Nhi cần tự gửi** | Lấy địa chỉ email từ trang bài báo trên ScienceDirect (bản PDF tóm tắt không có). Không đoán địa chỉ. |
 | ResearchGate (yêu cầu toàn văn) | Chưa thử | Cần tài khoản cá nhân |
 
@@ -249,21 +251,21 @@ Mỗi mục có một người theo dõi. Mục CXM trong các đặc tả (P-02
 
 | Mã | Điểm cần xác minh | Người theo dõi | Việc bị ảnh hưởng | Nguồn có thể trả lời |
 | --- | --- | --- | --- | --- |
-| CXM-01 | Danh sách loại lỗ hổng và SBP tương ứng | A – Nhi | P-02, D-03, X-04 | Toàn văn mục 2–3 |
+| CXM-01 | **Đã trả lời** (TLT-01, TLT-20): 7 loại lỗ hổng, 3 kiểu SBP. Danh sách loại lỗ hổng và SBP tương ứng | A – Nhi | P-02, D-03, X-04 | Toàn văn mục 2–3 |
 | CXM-02 | Quy tắc nhận diện, gỡ SBP và chọn câu lệnh nhận nhãn | A – Nhi | P-02, D-03, D-04, D-05 | Toàn văn mục 3; S6 |
-| CXM-03 | Bài báo gán nhãn reentrancy ở câu lệnh lời gọi hay ở nút modifier (NTC-04 cho thấy ở `v_modifier`); tác giả xử lý modifier trong đồ thị thế nào (NTC-13) | A – Nhi | P-02, P-03, D-10, X-07 | Toàn văn mục 3–4; tệp nén S5 |
-| CXM-04 | Nguồn dữ liệu, cách lọc trùng và chia tập của bài báo (mã BSP_SC xáo ngẫu nhiên rồi cắt theo đồ thị, NTC-07) | C – Danh | D-06, P-04 | Toàn văn mục 5 |
-| CXM-05 | Định nghĩa nút và cạnh, các loại cạnh ngoài CFG (NTC-14 gợi ý có luồng dữ liệu), cách xử lý từng cấu trúc Solidity | B – Trường | P-03, G-02, G-03, X-05 | Toàn văn mục 4; S6 |
-| CXM-06 | Kiến trúc SS-GNN: vị trí Tree-LSTM, GNN nền, số lớp, kích thước, hàm mất mát | C – Danh | P-04, M-02 | Toàn văn mục 4–5 |
-| CXM-07 | Siêu tham số, bảng kết quả đầy đủ, kết quả mức câu lệnh, giá trị F1 ở Table 4 | C – Danh | R-03 | Toàn văn mục 5–6 |
-| CXM-08 | Tikhomirov 2018 có phải SmartCheck, Feist 2019 có phải Slither (suy từ tên tác giả và năm); cấu hình công cụ của tác giả | B – Trường | E-03 | Toàn văn, danh mục tham khảo đầy đủ |
-| CXM-09 | Tên 4 GNN là GGNN, GCN, GAT, GATv2 (suy từ trích dẫn TL-15). GATv2 đã có căn cứ ở TL-25; ba tên còn lại vẫn là suy luận | C – Danh | X-01 | Toàn văn mục 6; danh mục tham khảo đầy đủ |
+| CXM-03 | **Trả lời một phần** (TLT-02, TLT-03): gỡ modifier bằng cách xóa lời gọi modifier; bài báo không nói câu lệnh nào của hàm nhận nhãn khi gỡ modifier. Bài báo gán nhãn reentrancy ở câu lệnh lời gọi hay ở nút modifier (NTC-04 cho thấy ở `v_modifier`); tác giả xử lý modifier trong đồ thị thế nào (NTC-13) | A – Nhi | P-02, P-03, D-10, X-07 | Toàn văn mục 3–4; tệp nén S5 |
+| CXM-04 | **Trả lời một phần** (TLT-15): 6.000 hợp đồng Etherscan, solc 0.5–0.8; toàn văn **không** mô tả lọc trùng hay chia tập. Nguồn dữ liệu, cách lọc trùng và chia tập của bài báo (mã BSP_SC xáo ngẫu nhiên rồi cắt theo đồ thị, NTC-07) | C – Danh | D-06, P-04 | Toàn văn mục 5 |
+| CXM-05 | **Đã trả lời** (TLT-04 … TLT-06): CFG + def-use, có hướng, thêm `v_fun`/`v_loop`. Định nghĩa nút và cạnh, các loại cạnh ngoài CFG (NTC-14 gợi ý có luồng dữ liệu), cách xử lý từng cấu trúc Solidity | B – Trường | P-03, G-02, G-03, X-05 | Toàn văn mục 4; S6 |
+| CXM-06 | **Trả lời gần hết** (TLT-08 … TLT-12, TLT-17): GCN với attention theo loại câu lệnh, d_h 64. Bài báo không nói số lớp, số đầu, hàm mất mát (mục 14). Kiến trúc SS-GNN: vị trí Tree-LSTM, GNN nền, số lớp, kích thước, hàm mất mát | C – Danh | P-04, M-02 | Toàn văn mục 4–5 |
+| CXM-07 | **Trả lời một phần** (TLT-17, TLT-19 … TLT-21): siêu tham số, kết quả mức câu lệnh. Phần Table 4 vẫn theo quy tắc ở mục 1. Siêu tham số, bảng kết quả đầy đủ, kết quả mức câu lệnh, giá trị F1 ở Table 4 | C – Danh | R-03 | Toàn văn mục 5–6 |
+| CXM-08 | **Đã trả lời** (TLT-16): Smartcheck và Slither; cấu hình công cụ của tác giả vẫn không có. Tikhomirov 2018 có phải SmartCheck, Feist 2019 có phải Slither (suy từ tên tác giả và năm); cấu hình công cụ của tác giả | B – Trường | E-03 | Toàn văn, danh mục tham khảo đầy đủ |
+| CXM-09 | **Đã trả lời** (TLT-14): toàn văn nêu đủ bốn tên GGNN, GCN, GAT, GATv2. Câu hỏi cũ: tên 4 GNN (trước đó suy từ trích dẫn TL-15; chỉ GATv2 có căn cứ ở TL-25) | C – Danh | X-01 | Toàn văn mục 6; danh mục tham khảo đầy đủ |
 | CXM-10 | "Lines of vulnerable statements" (TL-13) đếm câu lệnh nhiều dòng thế nào | A – Nhi | D-08 | Toàn văn mục 5 |
-| CXM-11 | Mục Data availability; BSP_SC có phải mã chính thức của bài báo không | A – Nhi | Nhánh rubric (mục 8) | Toàn văn; email tác giả |
+| CXM-11 | **Đã trả lời** (TLT-24): "Data will be made available on request". Mục Data availability; BSP_SC có phải mã chính thức của bài báo không | A – Nhi | Nhánh rubric (mục 8) | Toàn văn; email tác giả |
 | CXM-12 | **Đã trả lời** (D-10): NTC-03, NTC-17. Tệp nén của S5: tên, dung lượng, chỉ có mã nguồn hay có cả nhãn; số hợp đồng | A – Nhi | D-01, D-10 | Tải tệp (D-01); đọc tệp (D-10) |
-| CXM-13 | Bài báo xét 7 loại lỗ hổng hay chỉ reentrancy ở mức dòng (S10 tự mâu thuẫn) | A – Nhi | R-04, phạm vi | Toàn văn mục 5–6 |
-| CXM-14 | Tác giả có dùng embedding InferCode cho token AST trong mô hình của bài báo không (có trích dẫn ở TL-21, có trong BSP_SC theo NTC-06); cách chuẩn hóa token | C – Danh | P-03, P-04 | Toàn văn mục 4–5 |
-| CXM-15 | Nội dung Fig. 11 (khung phương pháp) và Table 4 (kết quả cấp hợp đồng) | C – Danh | R-03 | Toàn văn. Cho tới khi xem được thì **không mô tả** |
+| CXM-13 | **Đã trả lời** (TLT-20): mức câu lệnh xét 7 loại, reentrancy là một. Bài báo xét 7 loại lỗ hổng hay chỉ reentrancy ở mức dòng (S10 tự mâu thuẫn) | A – Nhi | R-04, phạm vi | Toàn văn mục 5–6 |
+| CXM-14 | **Đã trả lời** (TLT-07): có, cho nút AST và loại câu lệnh. Tác giả có dùng embedding InferCode cho token AST trong mô hình của bài báo không (có trích dẫn ở TL-21, có trong BSP_SC theo NTC-06); cách chuẩn hóa token | C – Danh | P-03, P-04 | Toàn văn mục 4–5 |
+| CXM-15 | Nội dung Fig. 11 (khung phương pháp) và Table 4 (kết quả cấp hợp đồng). Toàn văn S15 có cả hai, nhưng quy tắc ở `AGENTS.md` mục 7 vẫn cấm mô tả; nhóm cần quyết định có bỏ quy tắc không | C – Danh | R-03 | Quyết định của nhóm. Cho tới khi đó thì **không mô tả** |
 
 ## 11. Việc phải làm khi có toàn văn
 
@@ -287,3 +289,54 @@ Mỗi lần cập nhật, đổi nhãn những dòng đã khớp từ NTC/ĐX sa
 | 02/12/2026 | Chuyển sổ vào `implement/docs/`. Đối chiếu đủ 3 đặc tả P-02, P-03, P-04 (mục 7.1). Đối chiếu tự động mọi trích dẫn TL với PDF. Thêm TL-24, TL-25. Đọc trực tiếp mã BSP_SC (commit `46efe56`): xác nhận NTC-06, NTC-08; **sửa NTC-07** (BSP_SC có xáo dữ liệu); thêm NTC-13, NTC-14. Thay mục "xin ý kiến giảng viên" bằng mục 8 "Căn cứ chọn nhánh rubric" theo kế hoạch mới. Ghi tên người theo dõi cho mọi CXM. | A – Nhi (AI agent hỗ trợ) |
 | 03/12/2026 | R-04: thêm TL-26 … TL-35 (bối cảnh, hai nhóm phương pháp, chi tiết hai thách thức); 31 cụm trích của 10 dòng mới được đối chiếu tự động với văn bản tách từ S1 (pypdf, từng trang): 31/31 khớp đúng trang. Bản in chỉ có chữ "reentrancy" ở trang 5. Thêm nguồn S13, S14 và NTC-15, NTC-16 cho cơ chế reentrancy và vụ DAO, vì bản in không nói vụ theDAO thuộc loại lỗ hổng nào (TL-27). | A – Nhi (AI agent hỗ trợ) |
 | 06/12/2026 | D-10: kiểm tra lại NTC-03 (đúng tên, dung lượng, sha256); thêm NTC-17 (nội dung tệp nén, cách nhãn gắn với id AST, `nonReentrant` ở `ModifierInvocation`); đóng CXM-12. | A – Nhi (AI agent hỗ trợ) |
+| 08/12/2026 | E-04: đọc toàn văn S15 (mục 2.2–7, Data availability). Thêm S15, mục 13 (TLT-01 … TLT-25) và mục 14 (khác biệt giữa mã của nhóm và bài báo, tác động). Đóng CXM-01, 05, 08, 09, 11, 13, 14; trả lời một phần CXM-03, 04, 06, 07. Sửa mục 5, 6, 8, 9 theo toàn văn. | C – Danh (AI agent hỗ trợ) |
+
+## 13. Đối chiếu với toàn văn (S15) [TL]
+
+Đọc trực tiếp S15 ngày 08/12/2026: mục 2.2, 3, 4, 5, 6.2, 6.3, 7.2 và Data availability. Số trang là số in ở đầu trang (trùng số trang của tệp). Đoạn trích giữ nguyên tiếng Anh. Theo mục 1, bảng không mô tả Fig. 11 và Table 4.
+
+| Mã | Khẳng định | Trang | Trích nguyên văn (rút gọn) | Dùng ở |
+| --- | --- | --- | --- | --- |
+| TLT-01 | Ba kiểu áp dụng SBP: gọi API an toàn, modifier an toàn, kiểm tra `gasleft()` trong vòng lặp | 5 | "there are three common types of applying security best practices" | P-02; đóng CXM-01 cùng TLT-20 |
+| TLT-02 | Reentrancy được bảo vệ bằng modifier (Table 2 viết `noReentrant`, mục 2.2 viết `nonReentrant`); gỡ bằng cách xóa lời gọi modifier | 4, 5 | "we just directly remove it from where they are called" | P-02, D-03 |
+| TLT-03 | Đoạn mã đã gỡ SBP nhận nhãn vulnerable, phần còn lại neutral. Bài báo không nói câu lệnh nào trong hàm nhận nhãn khi SBP là modifier | 5, 9 | "The code fragments that have been stripped of security best practices will be labeled as ''vulnerable''"; "The statement which applied the security best practice will be conducted SBP stripping and labeled 'vulnerable'" | P-02 (quy tắc L1 vẫn là ĐX); CXM-03 |
+| TLT-04 | Đồ thị mã: CFG của Slither làm nền, thêm luồng dữ liệu theo chuỗi define-use; cạnh có hướng | 6, 7 | "Slither …, to generate the control flow graph (CFG), which serves as the foundation for the code graph"; "we extract the data flow between statements through each variable's define-use chain"; "the directed edges indicating the control flows and data flows" | P-03; mục 14 (K1) |
+| TLT-05 | Loại câu lệnh là `nodeType` của gốc cây AST con. `Assignment` tách thành State/Memory Assignment theo biến được gán; `FunctionCall` tách thành External/Internal FunctionCall bằng phân tích liên thủ tục | 6 | "we obtain each statement's type information from the 'nodeType' field of its AST subtree root node"; "the statement type will be 'Memory Assignment'"; "We will utilize interprocedural analysis to determine whether the called function interacts with external contracts" | `src/sbpvd/features/stmt_types.py`; mục 14 (K4) |
+| TLT-06 | Hai loại nút ảo `v_fun`, `v_loop`, không có nội dung; cạnh có hướng **từ** mọi nút CFG **tới** `v_fun`, từ mọi nút trong một khối lặp tới `v_loop` của khối đó | 7 | "all the v_fun and v_loop type nodes have no contents"; "directed edges from all CFG nodes to this v_fun node"; "via directed edges from nodes inside the loop block to this v_loop node" | `stmt_types.virtual_layout`; mục 14 (K5) |
+| TLT-07 | Embedding ban đầu lấy từ InferCode, cho mọi nút AST và cho loại câu lệnh | 7 | "we utilize the pre-trained program language model InferCode … to obtain the initial embedding vector for all nodes in statements' AST subtrees and also get the embedding for each statement's type" | P-04; mục 14 (K2); đóng CXM-14 |
+| TLT-08 | Mô hình gồm ba phần: Tree-LSTM child-sum (cú pháp), lớp attention theo loại câu lệnh, lớp GCN (ngữ nghĩa); `h_i = [h_syn, h_sem]` | 7 | "(1) a child-sum tree-LSTM cell … (2) the statement type-based attention layer for attention score calculation, and (3) the GCN layer for semantic feature learning" | `src/sbpvd/models/ssgnn.py` |
+| TLT-09 | Pt. 1: `h_sem_i = Σ_{j∈N(i)} δ(φ(h_type_i, h_type_j) W h_syn_j)`; δ là hàm kích hoạt, φ là hàm attention theo loại câu lệnh | 7 | "The φ(·) is the attention function, which calculates the attention score based on the statements' type. The W is the learnable weight of the GCN layer" | `TypeAttentionConv` |
+| TLT-10 | Pt. 2: `h_syn_j` là trạng thái ẩn ở gốc cây AST con. Pt. 3 viết cổng theo `z_{k−1}` và trung bình trạng thái nhớ của nút con, khác dạng chuẩn của Tai 2015 | 8 | "the syntax feature of the AST subtree T_j can be extracted from its root node" | `src/sbpvd/models/treelstm.py`; mục 14 (K3) |
+| TLT-11 | Pt. 4–5: `φ = (1/K) Σ_k α^k_ij`, với `α^k_ij` là softmax trên `N(i)` của `LeakyReLU(a_k^T [W h_type_i \| W h_type_j])` | 8 | "K is the number of attention heads"; "The attention weight is computed using a shared attention mechanism" | `TypeAttentionConv.attention` |
+| TLT-12 | Pt. 6: bộ phân loại là MLP trên `[h_syn_i \| h_sem_i]` | 8 | "we utilize a multilayer perceptron (MLP) as the classifier, concatenating each node's syntax and semantic features" | đầu phân loại của `SSGNN` |
+| TLT-13 | Pha phát hiện: dựng đồ thị như lúc huấn luyện; nút nào được dự đoán có lỗ hổng thì câu lệnh tương ứng bị báo | 9 | "if one node of these graphs is identified by the well-trained model as containing a potential vulnerability, this statement will be identified as a vulnerable one" | M-04, I-03 (nhóm so điểm với ngưỡng τ) |
+| TLT-14 | Ba câu hỏi nghiên cứu; RQ3 so mô hình với GGNN, GCN, GAT, GATv2 ở mức câu lệnh | 9 | "To answer the RQ3, we chose four popular GNN models, including GGNN (Li et al., 2015), GCN (Kipf and Welling, 2016), GAT (Veličković et al., 2017), GATv2 (Brody et al., 2021)" | X-01; đóng CXM-09 |
+| TLT-15 | Dữ liệu: 6.000 hợp đồng lấy qua API Etherscan, solc 0.5 tới 0.8; mã hợp đồng ở `sbp_dataset`. Không mô tả lọc trùng hay chia tập | 9 | "collect 6000 open-source smart contracts …, which are implemented with the Solidity version from 0.5 to 0.8"; "The smart contracts of our dataset are available at https://github.com/smartcontract-detect-yzu/sbp_dataset" | D-08; mục 14 (K9); CXM-04 |
+| TLT-16 | Baseline: RQ1 gồm TMP, Peculiar, CBGRU, Smartcheck, Slither; RQ2 gồm Smartcheck và Slither | 9 | "Smartcheck (Tikhomirov et al., 2018) and Slither (Feist et al., 2019)" | E-03; đóng CXM-08 |
+| TLT-17 | Thiết lập: PyTorch + DGL; embedding 100; lô 1024; Adamax; vector ẩn 64; lr khởi tạo bằng warmup tuyến tính; dropout 0,1. **Không** nói đơn vị của lô, lr đỉnh, số epoch, số lớp GNN, số đầu K, δ | 9 | "The embedding size for each node is 100; the batch size is 1024; the optimizer is ADAMAX; the size of the hidden feature vector size of each node is 64; the learning rate is initialized by the linear warmup strategy; the dropout is 0.1." | `configs/model/{ssgnn,b2,b3}.yaml`; mục 14 (K6–K8) |
+| TLT-18 | Chỉ số A, P, R, F1 theo công thức chuẩn | 10 | "R = TP / (TP + FN)"; "P = TP / (TP + FP)" | E-01 |
+| TLT-19 | Table 5, mức câu lệnh, gộp mọi loại lỗ hổng: SS-GNN A 96,95; R 90,31; P 91,22; F1 90,76 | 11 | Table 5 | R-03, chỉ làm bối cảnh (khác dữ liệu, nhãn, phạm vi) |
+| TLT-20 | Table 6: 7 loại lỗ hổng ở mức câu lệnh (IO, ERC20-TOD, RE, UR, ULC, DosGL, AC); RE của SS-GNN R 89,77 (404/46) | 11 | Table 6 | R-03; đóng CXM-01, CXM-13 |
+| TLT-21 | Table 7 (RQ3), F1: GCN 32,46; GGNN 84,52; GAT 75,52; GATv2 86,48; SS-GNN 90,76. Số không nhất quán: (a) P và R của SS-GNN ở Table 7 (90,31 / 91,22) đảo chỗ so với Table 5; (b) tính lại F1 từ P, R: GAT 78,53 (bài ghi 75,52), GCN 32,04 (bài ghi 32,46); (c) các mức "improving the state-of-the-art by 4.41%, 5.51%, 4.94%" khớp với mức tăng **tương đối** so với GATv2 (4,42; 5,52; 4,95), hiệu số tuyệt đối là 3,82; 4,77; 4,28 | 11, 12 | "our approach achieves a precision of 90.31%, improving the state-of-the-art by 4.41%, and a recall of 91.22%, improving the state-of-the-art by 5.51%" | X-01: chỉ dùng thứ tự và khoảng cách làm bối cảnh, không làm mục tiêu |
+| TLT-22 | Lý do bài báo đưa ra cho RQ3: Tree-LSTM học cú pháp trong cây AST; attention dựa trên loại câu lệnh, không dựa trên nội dung nút như cổng của GGNN hay attention của GAT/GATv2 | 12 | "our attention score calculation method, which focuses on each statement's type rather than the content of the entire node" | X-01 (giả thuyết để kiểm) |
+| TLT-23 | Các GNN đối chứng của RQ3 xem nội dung mỗi nút là chuỗi token của câu lệnh, tức đổi **cả** biểu diễn nút lẫn lớp GNN | 12 | "These baseline models treat each node's content as the token sequence of each statement and do feature learning just by gathering features from its neighboring nodes" | Thiết kế X-01 (P-04 mục 3.3) |
+| TLT-24 | Data availability: dữ liệu cung cấp khi được yêu cầu; không nhắc tới mã | 13 | "Data will be made available on request." | Mục 8; đóng CXM-11 |
+| TLT-25 | Mối đe dọa nội tại: danh sách SBP tổng hợp tay có thể thiếu, nên có mẫu bị gán nhãn sai | 12 | "Unperfect security best practice collection for some vulnerabilities may make our approach mislabel some samples" | R-01, E-05 |
+
+## 14. Khác biệt giữa mã của nhóm và bài báo, và tác động khi đọc kết quả
+
+Mô hình của nhóm theo TLT-05 … TLT-12 ở `arch: paper` (`src/sbpvd/models/ssgnn.py`, `configs/model/ssgnn.yaml`). Kiến trúc cũ (Tree-LSTM → GGNN, `configs/model/legacy/`) vẫn nạp và tái lập được. Bảng dưới ghi mọi chỗ còn khác.
+
+| # | Điểm | Bài báo | Nhóm | Nhãn | Tác động |
+| --- | --- | --- | --- | --- | --- |
+| K1 | Cạnh def-use | Có (TLT-04) | Không có. `graph-v1` chuẩn hóa định danh thành vai trò (P-03), nên không dựng lại được chuỗi define-use từ đồ thị đã khóa | ĐX (giữ `data-v1`); X-05 là việc mở rộng | `h_sem` chỉ có luồng điều khiển và ngữ cảnh hàm/vòng lặp. Kết quả của nhóm là cận dưới cho phần ngữ nghĩa của bài báo |
+| K2 | Embedding ban đầu | InferCode (TLT-07) | Embedding học từ đầu, từ vựng dựng từ train (d_x 100) | ĐX (P-04) | Không có tri thức tiền huấn luyện; B2 và B3 cùng chịu nên so sánh nội bộ vẫn công bằng |
+| K3 | Công thức Tree-LSTM | Pt. 3 dùng `z_{k−1}` và trung bình `c_j` (TLT-10) | Child-sum theo Tai 2015 (tổng `h` của nút con, cổng quên riêng mỗi con), lấy ở gốc | ĐX | Pt. 3 không nhất quán với chính mô tả "summing all its sub-nodes hidden features" ở cùng trang; nhóm theo nguồn gốc bài báo trích (Tai 2015) |
+| K4 | Phân loại External/Internal FunctionCall | Phân tích liên thủ tục (TLT-05) | Theo `call_kind` của G-03 (cú pháp, trong hàm); State/Memory Assignment theo `writes_state`. `ExpressionStatement` lấy theo `nodeType` của biểu thức bên trong. Bảng loại cố định `stmt-types-v1` | ĐX | Lời gọi tới hàm nội bộ mà hàm đó gọi ra ngoài bị xếp Internal; tín hiệu này chỉ còn trong cây AST của câu lệnh |
+| K5 | Chiều cạnh tới nút ảo | Từ nút tới `v_fun`/`v_loop` (TLT-06) | `edge_direction: both` (thêm chiều ngược); `forward` giữ đúng chiều bài báo | ĐX | Theo đúng chiều, nút câu lệnh không bao giờ nhận thông tin từ `v_fun`, trái với động cơ ở trang 7. Có test chứng minh (`tests/test_ssgnn_paper.py`) |
+| K6 | Số lớp L, số đầu K, δ, vòng tự thân, ma trận cho attention | Không nói (TLT-11, TLT-17) | L chọn trên validation trong {1, 2, 3}; K 4; δ ReLU; có vòng tự thân; ma trận `U_k` riêng cho attention vì vector loại khác cỡ với `h_syn` | ĐX | Ghi trong `configs/model/ssgnn.yaml` và P-04 mục 6.1 |
+| K7 | Đơn vị của lô 1024 | Không nói (TLT-17) | 1024 đồ thị (hàm) mỗi lô | CXM | Với lô 1024 hàm, một epoch có khoảng 102 bước; warmup 1 epoch |
+| K8 | lr đỉnh, số epoch, lịch học | Chỉ nói warmup tuyến tính (TLT-17) | Adamax; lr ∈ {0,002; 0,0005} chọn trên validation; warmup tuyến tính 1 epoch rồi giữ hằng; dừng sớm patience 10, tối đa 100 epoch | ĐX | 0,002 là lr mặc định của Adamax trong PyTorch |
+| K9 | Dữ liệu và nhãn | 6.000 hợp đồng, solc 0.5–0.8, 7 loại lỗ hổng (TLT-15, TLT-20) | `data-v1`: chỉ reentrancy, nhãn L1 (P-02), lọc trùng và chia theo nhóm hợp đồng (D-06); có cả solc 0.4 | ĐX | Không so trực tiếp số của nhóm với Table 5–7 |
+| K10 | Ngưỡng quyết định | Không nói | τ chọn trên validation (P-04 mục 4.3) | ĐX | Precision, Recall của nhóm phụ thuộc τ; PR-AUC thì không |
+| K11 | Đối chứng RQ3 | GNN phổ biến trên nút là chuỗi token (TLT-23) | X-01: khung B2 (túi token mỗi câu lệnh) với lớp GNN đổi thành GCN, GGNN, GAT, GATv2 trên cùng đồ thị | ĐX | B2 so với `rq3-*` chỉ đổi lớp GNN; SS-GNN so với `rq3-*` đổi cả biểu diễn lẫn lớp GNN, giống Table 7 |

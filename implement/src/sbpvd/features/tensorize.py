@@ -16,11 +16,19 @@ Mỗi đồ thị (một hàm) thành một ``CodeGraphData``. Có hai lớp nú
 | ``y`` | [N] | nhãn 0/1; −1 với nút ảo |
 | ``stmt_mask`` | [N] | ``True`` với nút câu lệnh thật (không ảo) |
 | ``has_call`` | [N] | ``True`` khi ``call_kind`` khác null (tập ứng viên, P-04 mục 7.2) |
+| ``stmt_type`` | [N] | loại câu lệnh (chỉ số trong ``stmt_types.STMT_TYPES``), cho attention theo loại câu lệnh |
+| ``virt_type`` | [V] | loại của nút ảo bài báo: ``v_fun`` (luôn có, chỉ số cục bộ 0) rồi một ``v_loop`` mỗi khối lặp |
+| ``virt_src``, ``virt_dst`` | [M], [M] | cạnh nút câu lệnh → nút ảo (``stmt_types.virtual_layout``) |
 | ``graph_id`` | chuỗi | khóa để ghép lại với dự đoán (M-04) |
+
+Nút ảo ``v_fun``, ``v_loop`` **không** là nút câu lệnh: không có nhãn, không vào hàm mất mát, chỉ số hay tệp dự
+đoán. Mô hình theo bài báo tự ghép chúng sau N nút câu lệnh của batch; mô hình cũ (``arch`` legacy) bỏ qua chúng.
+``tensor-v2`` = ``tensor-v1`` cộng bốn thuộc tính trên.
 
 Khi gộp batch (``collate``), PyG cộng độ dời cho từng loại chỉ số: chỉ số nút cây (``tree_edge_index``,
 ``tree_root``) dời theo **số nút cây**, chỉ số nút câu lệnh (``edge_index``, ``tree_owner``) dời theo **số nút câu
-lệnh**. Test so batch với từng đồ thị riêng để chắc độ dời đúng.
+lệnh**; ``virt_src`` dời theo số nút câu lệnh, ``virt_dst`` theo số nút ảo. Test so batch với từng đồ thị riêng
+để chắc độ dời đúng.
 
 Dùng (trong ``implement/``)::
 
@@ -40,12 +48,13 @@ from typing import Any, Iterable, Sequence
 import torch
 from torch_geometric.data import Batch, Data
 
+from sbpvd.features.stmt_types import STMT_TYPES_VERSION, virtual_layout
 from sbpvd.features.vocab import Vocabs
 
 ROOT = Path(__file__).resolve().parents[3]
 EDGE_TYPES = ("seq", "true", "false", "loop_back", "break", "continue", "return", "revert")
 EDGE_TYPE_ID = {t: i for i, t in enumerate(EDGE_TYPES)}
-TENSOR_FORMAT = "tensor-v1"
+TENSOR_FORMAT = "tensor-v2"
 DEFAULT_CACHE = "data/cache/tensors"
 
 
@@ -59,8 +68,10 @@ class CodeGraphData(Data):
     def __inc__(self, key: str, value: Any, *args: Any, **kwargs: Any) -> Any:
         if key in ("tree_edge_index", "tree_root"):
             return self.x_type.size(0)
-        if key == "tree_owner":
+        if key in ("tree_owner", "virt_src"):
             return self.num_nodes
+        if key == "virt_dst":
+            return self.virt_type.size(0)
         return super().__inc__(key, value, *args, **kwargs)
 
 
@@ -104,6 +115,7 @@ def graph_to_data(graph: dict[str, Any], vocabs: Vocabs) -> CodeGraphData:
                 child.append(offset + j)
                 parent.append(offset + p)
     edges = graph["edges"]
+    stmt_type, virt_type, virt_src, virt_dst = virtual_layout(graph)
     data = CodeGraphData(
         x_type=torch.tensor(x_type, dtype=torch.long),
         x_value=torch.tensor(x_value, dtype=torch.long),
@@ -116,6 +128,10 @@ def graph_to_data(graph: dict[str, Any], vocabs: Vocabs) -> CodeGraphData:
         y=torch.tensor([n["label"] for n in nodes], dtype=torch.long),
         stmt_mask=torch.tensor([not n["virtual"] for n in nodes], dtype=torch.bool),
         has_call=torch.tensor([n["call_kind"] is not None for n in nodes], dtype=torch.bool),
+        stmt_type=torch.tensor(stmt_type, dtype=torch.long),
+        virt_type=torch.tensor(virt_type, dtype=torch.long),
+        virt_src=torch.tensor(virt_src, dtype=torch.long),
+        virt_dst=torch.tensor(virt_dst, dtype=torch.long),
         num_nodes=len(nodes),
     )
     data.graph_id = graph["graph_id"]
@@ -136,9 +152,9 @@ def collate(items: Sequence[CodeGraphData]) -> Batch:
 # ---------------------------------------------------------------------------
 
 def cache_key(graphs_path: str | Path, vocabs: Vocabs) -> str:
-    """Khóa cache: định dạng tensor + sha256 của tệp đồ thị + hash từ vựng. Đổi một trong ba thì tính lại."""
+    """Khóa cache: định dạng tensor + bảng loại câu lệnh + sha256 tệp đồ thị + hash từ vựng. Đổi một thứ thì tính lại."""
     digest = hashlib.sha256(Path(graphs_path).read_bytes()).hexdigest()[:16]
-    return f"{TENSOR_FORMAT}-{digest}-{vocabs.hash}"
+    return f"{TENSOR_FORMAT}-{STMT_TYPES_VERSION}-{digest}-{vocabs.hash}"
 
 
 def read_graphs(path: str | Path) -> list[dict[str, Any]]:

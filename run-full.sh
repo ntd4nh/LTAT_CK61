@@ -6,6 +6,7 @@
 #   ./run-full.sh --grid full        # 2) lưới đầy đủ của P-04 mục 6.1
 #   ./run-full.sh --grid reduced     #    hoặc lưới thu gọn
 #   ./run-full.sh --mock             # chạy thử trọn chuỗi trên dữ liệu giả
+#   ./run-full.sh --x01 --grid reduced  # X-01 (so lớp GNN như RQ3 của bài báo), chỉ sau khi E-04 xong
 #
 # Máy chủ qua SSH: chạy trong tmux hoặc screen để không bị ngắt khi mất kết nối.
 # Các tham số khác (--device cpu, --post-train-agent, ...) được chuyển nguyên cho run_full.
