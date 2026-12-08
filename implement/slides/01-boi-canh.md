@@ -70,7 +70,7 @@ Phần 3 sẽ chạy demo trên đúng hàm này.
 - Lý do: phần lớn phương pháp học sâu trước đây chỉ đánh giá trên reentrancy [TL, tr. 5]
 
 <!--
-Một nguồn thứ cấp nói bài báo xét 7 loại lỗ hổng; nhóm chưa xác minh trên toàn văn [CXM-13], nên coi phạm vi của nhóm là phạm vi rút gọn.
+Toàn văn xác nhận bài báo xét 7 loại lỗ hổng ở mức câu lệnh [TLT-20, tr. 11]; phạm vi của nhóm là phạm vi rút gọn: một trong bảy loại.
 -->
 
 ---

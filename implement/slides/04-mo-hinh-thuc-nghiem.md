@@ -13,7 +13,7 @@ Ba slide còn chờ số liệu của run_full: kết quả chính (slide 7), Tr
 
 # Phần 4. Mô hình SS-GNN và thực nghiệm
 
-SS-GNN theo cách hiểu của nhóm · phương pháp so sánh · thiết lập · kết quả
+SS-GNN theo toàn văn bài báo · phương pháp so sánh · thiết lập · kết quả · X-01
 
 Người trình bày: C – Danh
 
@@ -23,40 +23,43 @@ Phần 3 cho mỗi hàm một đồ thị: nút là câu lệnh mang cây AST co
 
 ---
 
-## Bài báo nói gì, không nói gì
+## Bài báo nói gì (toàn văn), nhóm làm gì
 
-**Có trong bản in** [TL]
+**Toàn văn** [TL, trang của toàn văn; sổ căn cứ mục 13]
 
-- Phát hiện mức câu lệnh = phân loại nút, đồ thị cho từng hàm (tr. 4–5)
-- SS-GNN = GNN + ô **child-sum Tree-LSTM** (tr. 2–3)
-- Tree-LSTM học cú pháp **trước khi** truyền thông điệp giữa các nút (tr. 3)
+- Nút = cây AST con + **loại câu lệnh** (State/Memory Assignment, External/Internal FunctionCall) (tr. 6)
+- Cạnh CFG + def-use, có hướng; nút ảo **v_fun**, **v_loop** (tr. 6–7)
+- Tree-LSTM child-sum → **GCN với attention theo loại câu lệnh** → MLP trên [h_syn | h_sem] (pt. 1–6, tr. 7–8)
+- Embedding 100, ẩn 64, lô 1024, Adamax, warmup tuyến tính, dropout 0,1 (tr. 9)
 
-**Không có** → nhóm tự chốt **[ĐX, CXM]**
+**Nhóm khác ở đâu** [ĐX, sổ căn cứ mục 14]
 
-- Tree-LSTM áp một lần hay ở mọi bước; GNN nền; số lớp; kích thước; hàm mất mát; siêu tham số
-- Không mô tả Fig. 11: nhóm chưa xem được
+- Không có cạnh def-use (`graph-v1` đã chuẩn hóa tên biến); embedding học từ đầu, không InferCode
+- Cạnh tới nút ảo dùng hai chiều; số lớp, số đầu, lr chọn trên validation
 
 <!--
-Nhấn mạnh: mọi chi tiết kiến trúc ở slide sau là của nhóm, ghi trong đặc tả P-04. Kết quả là của "SS-GNN theo cách hiểu của nhóm".
+Toàn văn có từ 08/12/2026, lưu ngoài Git vì bản quyền. Mô hình đã viết lại theo pt. 1–6. Kiến trúc cũ (GGNN) vẫn nạp được nhưng không dùng cho E-04.
+Không mô tả Fig. 11 (quy tắc trong AGENTS.md).
 -->
 
 ---
 
-## Kiến trúc nhóm chốt [ĐX]
+## Kiến trúc nhóm hiện thực
 
 | Bước | Làm gì |
 | --- | --- |
 | 1. Embedding | x_j = E_type + E_value, d_x = 100, học từ đầu |
-| 2. Tree-LSTM | Child-sum, từ lá lên gốc; vector câu lệnh = trạng thái ở **gốc** cây |
-| 3. GGNN | K ∈ {2, 3, 4} bước trên cạnh CFG **hai chiều** |
-| 4. Phân loại | d_h → d_h/2 → 1; ŷ = 1 nếu p ≥ τ (τ chọn trên validation) |
+| 2. Tree-LSTM | Child-sum, từ lá lên gốc; h_syn = trạng thái ở **gốc** cây, d_h = 64 |
+| 3. Loại câu lệnh, nút ảo | Bảng 36 loại `stmt-types-v1`; v_fun cho hàm, v_loop cho mỗi vòng lặp |
+| 4. GCN + attention theo loại | L ∈ {1, 2, 3} lớp, K = 4 đầu; trọng số chỉ phụ thuộc **loại** câu lệnh |
+| 5. Phân loại | MLP trên [h_syn \| h_sem]; ŷ = 1 nếu p ≥ τ (τ chọn trên validation) |
 
-- Cạnh hai chiều: lời gọi ra ngoài "thấy" lệnh ghi trạng thái **sau** nó
-- 550.701 tham số (d_h 150, K 3); B2: 415.251; B3: 347.301
+- 299.877 tham số (d_h 64, L 2); B2: 264.101; B3: 231.765
+- Ví dụ F02: lời gọi `transfer` là External FunctionCall, lệnh `owed[...] = 0` là State Assignment
 
 <!--
-Sơ đồ đầy đủ là Hình 4.1 trong báo cáo, do nhóm vẽ (report/diagrams/kien-truc-ssgnn.mmd).
-Ví dụ F02: nút transfer nhận thông tin của nút "owed[msg.sender] = 0" qua cạnh ngược ngay ở bước GGNN đầu tiên.
+Sơ đồ đầy đủ là Hình 4.1 trong báo cáo (report/diagrams/kien-truc-ssgnn.mmd).
+Ví dụ F02: ở lớp đầu nút transfer nhận thông tin của nút "owed[msg.sender] = 0" qua cạnh ngược, với trọng số tính từ loại câu lệnh; từ lớp hai nó nhận ngữ cảnh cả hàm từ v_fun.
 -->
 
 ---
@@ -66,7 +69,7 @@ Ví dụ F02: nút transfer nhận thông tin của nút "owed[msg.sender] = 0" 
 | Mã | Khác SS-GNN ở đâu | Câu hỏi |
 | --- | --- | --- |
 | **B2** | Bỏ Tree-LSTM, lấy trung bình token | Tree-LSTM có giúp không? |
-| **B3** | K = 0, bỏ GGNN | Ngữ cảnh CFG có giúp không? |
+| **B3** | L = 0, bỏ phần đồ thị | Ngữ cảnh đồ thị có giúp không? |
 | **B0a** | Luật: mọi lời gọi ra ngoài | Hơn luật đơn giản nhất không? |
 | **B0b** | Luật: gọi rồi ghi trạng thái | Hơn mẫu reentrancy kinh điển không? |
 | **B1** | Slither | So với công cụ phân tích tĩnh? |
@@ -75,7 +78,7 @@ Ví dụ F02: nút transfer nhận thông tin của nút "owed[msg.sender] = 0" 
 - Ba phương pháp học sâu của bài báo chỉ làm cấp hợp đồng [TL, tr. 2] → không dùng được ở mức câu lệnh
 
 <!--
-Bốn loại GNN bài báo so (GGNN, GCN, GAT, GATv2, tên là suy luận) để ở việc mở rộng X-01.
+Bốn GNN của RQ3 (GGNN, GCN, GAT, GATv2; toàn văn tr. 9) để ở việc mở rộng X-01, slide cuối.
 -->
 
 ---
@@ -83,13 +86,14 @@ Bốn loại GNN bài báo so (GGNN, GCN, GAT, GATv2, tên là suy luận) để
 ## Thiết lập thực nghiệm
 
 - `data-v1`: 104.283 / 13.100 / 13.137 hàm; chỉ **0,75%** câu lệnh train có nhãn 1 → w₊ = 50 (trần)
+- Cấu hình gốc theo bài báo: Adamax, warmup 1 epoch, lô 1024
 - Chọn siêu tham số trên **validation**, seed 0: lưới đầy đủ 56 run (thu gọn 14)
 - Test: cấu hình final, 3 seed; B0, B1 chạy một lần
 - **Khóa test trong mã**: chỉ cấu hình `final: true`, mỗi (phương pháp, seed) một lần
 - Mỗi con số truy về `run_id` → commit, cấu hình, dữ liệu, checkpoint
 
 <!--
-Chi phí: SS-GNN 125–144 giây mỗi epoch, B2 24–31 giây (RTX 3050 Ti Laptop, lần kiểm tra kỹ thuật). Tree-LSTM tính theo từng tầng của cây nên chậm.
+Chi phí của kiến trúc mới đo bằng run_full --check trên máy huấn luyện. Số cũ (125–144 giây mỗi epoch) là của kiến trúc cũ với lô 32.
 -->
 
 ---
@@ -141,8 +145,8 @@ Thay bằng hình results/figures/bootstrap.svg và một câu kết luận cho 
 1. Đó là kết quả **cấp hợp đồng** [TL, tr. 5]; của nhóm là mức câu lệnh
 2. Khác dữ liệu: nhóm lọc trùng và chia theo nhóm; BSP_SC xáo rồi cắt theo đồ thị [NTC]
 3. Khác luật nhãn: nhóm đặt ở câu lệnh gọi ra ngoài; mẫu của tác giả đặt ở nút modifier [NTC]
-4. Khác mô hình: nhóm dựng lại từ vài câu mô tả [CXM]
-5. F1 của bài báo bị cắt trong bản in; thiết lập đầy đủ chưa xem được
+4. Khác mô hình: không có def-use, không InferCode, tự chọn L, K, lr (sổ căn cứ mục 14)
+5. Bảng mức câu lệnh của bài báo gộp 7 loại lỗ hổng; Table 7 còn số không nhất quán
 
 → Chỉ so **trong cùng dữ liệu, nhãn, cách đo**: SS-GNN với B0–B3
 
@@ -159,10 +163,27 @@ Nếu bị hỏi "vậy mô hình của nhóm tốt hay kém hơn bài báo": kh
 | U1 | Chỉ ra câu lệnh, không chỉ hợp đồng | F1 câu lệnh, demo | (chờ) |
 | U2 | Học cú pháp, không phụ thuộc tên biến | Q1 | (chờ) |
 | U3 | Dùng ngữ cảnh luồng điều khiển | Q2, so B0b | (chờ) |
-| N1 | Chậm hơn GNN thường 4–6 lần mỗi epoch | Đo ở kiểm tra kỹ thuật | **Đã có** |
+| N1 | Tree-LSTM làm huấn luyện chậm hơn | So thời gian mỗi epoch với B2 | (chờ) |
 | N2 | Không thấy modifier, lời gọi trong hàm nội bộ | Phân tích lỗi E-05 | (chờ) |
 | N3 | Học "chỗ đặt khóa", không phải lỗ hổng đã xác nhận | Q5 | (chờ) |
 
 <!--
 Điểm nào kết quả không ủng hộ thì nói thẳng. Báo cáo mục 4.6 có thêm N4 (ngưỡng) và N5 (GPU).
+-->
+
+---
+
+## Điểm cộng: so lớp GNN như RQ3 (X-01, kế hoạch đã chốt)
+
+| Phép so | Đổi gì | Câu hỏi |
+| --- | --- | --- |
+| B2 − rq3-* | Chỉ lớp GNN (attention theo loại ↔ GCN, GGNN, GAT, GATv2) | Attention theo loại câu lệnh có giúp không? |
+| SS-GNN − rq3-* | Cả biểu diễn nút lẫn lớp GNN, như Table 7 | Mô hình đầy đủ có hơn GNN phổ biến không? |
+
+- Cùng `data-v1`, lưới thu gọn, 3 seed, khóa test và bootstrap như E-04
+- Đã chạy thông trên dữ liệu giả; trên `data-v1` chạy sau E-04: `run_full --x01 --grid reduced`
+- Không so với số của Table 7
+
+<!--
+Chỉ nói "đã thực nghiệm" khi registry có dòng X1-main. Bảng sinh vào results/x01/ và experiments.md mục 8.
 -->

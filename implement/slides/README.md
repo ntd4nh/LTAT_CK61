@@ -11,7 +11,7 @@ Mỗi người trình bày phần mình sở hữu.
 | 1 | `01-boi-canh.md` | Bối cảnh, reentrancy, hai thách thức, phát biểu bài toán, nhánh rubric | A – Nhi | 9 | Không |
 | 2 | `02-du-lieu-sbp.md` | Xây dữ liệu bằng SBP, `data-v1`, kiểm tra nhãn, hạn chế | A – Nhi | 11 | Không |
 | 3 | `03-bieu-dien-ma-demo.md` | Đồ thị câu lệnh, kiểm chứng, Slither, demo, phân tích lỗi | B – Trường | 10 | Kết quả B1 (trang 8), phân tích lỗi (trang 10), demo với checkpoint final |
-| 4 | `04-mo-hinh-thuc-nghiem.md` | SS-GNN theo cách hiểu của nhóm, thiết lập, kết quả, ưu và nhược điểm | C – Danh | 10 | Kết quả chính (trang 7), Tree-LSTM và ngữ cảnh (trang 8), cột kết quả ở trang 10 |
+| 4 | `04-mo-hinh-thuc-nghiem.md` | SS-GNN theo toàn văn bài báo, thiết lập, kết quả, ưu và nhược điểm | C – Danh | 10 | Kết quả chính (trang 7), Tree-LSTM và ngữ cảnh (trang 8), cột kết quả ở trang 10 |
 
 Bốn phần ứng với tiêu chí của đồ án (`docs/Project.md`):
 

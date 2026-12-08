@@ -13,7 +13,7 @@ Các bước (mọi bước đều dùng đúng API mà dữ liệu thật dùng
 2. chia theo thứ tự đồ thị 80/10/10 thành ``train``/``val``/``test``, ghi ``data/{train,val,test}.jsonl`` và một
    split manifest giả ``data/manifest.json`` (khóa ``samples`` như D-06), để huấn luyện chạy **có** kiểm tra split
    manifest như trên dữ liệu thật;
-3. huấn luyện SS-GNN theo ``configs/model/ssgnn.yaml`` trong ``--epochs`` epoch (``train.train_model``), ghi thư mục
+3. huấn luyện SS-GNN theo ``configs/model/ssgnn.yaml`` (lô 32 vì dữ liệu giả nhỏ) trong ``--epochs`` epoch (``train.train_model``), ghi thư mục
    run (``train.write_run``);
 4. dự đoán trên ``test`` bằng ``train.predict.predict_file`` (tự chạy validator ``prediction-v1``);
 5. tính chỉ số bằng ``eval.metrics.evaluate`` với τ_c lưu trong checkpoint, ghi ``metrics.json`` và ``metrics.md``.
@@ -57,6 +57,9 @@ def split_mock(graphs: list[dict[str, Any]], ratios: tuple[float, float, float] 
     return parts
 
 
+MOCK_BATCH = 32  # lô khi chạy thử trên dữ liệu giả (cấu hình cũ cũng là 32)
+
+
 def run(out: str | Path = DEFAULT_OUT, *, count: int = 200, seed: int = 0, epochs: int = 5, device: str = "cpu",
         config: str | Path = "configs/model/ssgnn.yaml", log=print) -> dict[str, Any]:
     from sbpvd.eval import metrics as E
@@ -93,6 +96,8 @@ def run(out: str | Path = DEFAULT_OUT, *, count: int = 200, seed: int = 0, epoch
     cfg = S.load_config(config if Path(config).is_absolute() else ROOT / config)
     cfg.setdefault("train", {})["max_epochs"] = epochs
     cfg["train"]["seed"] = seed
+    # 160 đồ thị train giả: lô 1024 của bài báo chỉ cho một bước tối ưu mỗi epoch, nên chạy thử dùng lô nhỏ [ĐX]
+    cfg["train"]["batch_size"] = min(cfg["train"].get("batch_size", MOCK_BATCH), MOCK_BATCH)
     result = TR.train_model(TR.resolve_config(cfg), TR.read_graphs(paths["train"]), TR.read_graphs(paths["val"]),
                             split_manifest=split_map, manifest_hash=manifest_hash, run_id=f"smoke-mock-s{seed}",
                             device=device,

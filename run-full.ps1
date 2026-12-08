@@ -12,6 +12,7 @@
   .\run-full.ps1 -Grid full          # 2) lưới đầy đủ của P-04 mục 6.1
   .\run-full.ps1 -Grid reduced       #    hoặc lưới thu gọn (ghi rõ trong registry và báo cáo)
   .\run-full.ps1 -Mock               # chạy thử trọn chuỗi trên dữ liệu giả (vài phút)
+  .\run-full.ps1 -X01 -Grid reduced  # X-01 (so lớp GNN như RQ3 của bài báo), chỉ sau khi E-04 xong
 
   Nếu Windows chặn chạy script: powershell -ExecutionPolicy Bypass -File .\run-full.ps1 -Grid full
 #>
@@ -21,6 +22,7 @@ param(
     [switch] $Check,
     [switch] $Mock,
     [switch] $PostTrainAgent,
+    [switch] $X01,
     [string] $Python = ""
 )
 
@@ -41,6 +43,7 @@ $cliArgs = @("-m", "sbpvd.scripts.run_full", "--device", $Device)
 if ($Mock) { $cliArgs += @("--mock", "--grid", "smoke", "--report-mock") } else { $cliArgs += @("--grid", $Grid) }
 if ($Check) { $cliArgs += "--check" }
 if ($PostTrainAgent) { $cliArgs += "--post-train-agent" }
+if ($X01) { $cliArgs += "--x01" }
 
 Write-Host "Python: $Python"
 Write-Host "Lệnh:   python $($cliArgs -join ' ')   (trong implement/)"

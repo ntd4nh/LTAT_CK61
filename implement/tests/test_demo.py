@@ -50,6 +50,27 @@ def test_json_output_lists_suspicious_statements(capsys):
     assert {f["function"]: f["flagged"] for f in data["functions"]} == {"deposit": 0, "withdraw": 1}
 
 
+def test_demo_graphs_carry_call_kind_like_the_dataset():
+    """Đồ thị của demo có ``call_kind`` tính như D-05 khi dựng ``data-v1``, nên loại câu lệnh (External/Internal
+    FunctionCall) lúc suy luận giống lúc huấn luyện. Trước khi sửa, demo để ``call_kind`` rỗng ở mọi nút."""
+    from sbpvd.demo.pipeline import analyze
+    from sbpvd.features.stmt_types import STMT_TYPES, virtual_layout
+
+    graphs = []
+
+    def capture(gs):
+        graphs.extend(gs)
+        return fake_scorer(gs)
+
+    fixture = Path(__file__).resolve().parent / "fixtures" / "sbp" / "f02_r1a_bool_custom_name.sol"
+    analyze(fixture, scorer=capture)
+    claim = next(g for g in graphs if g["function"] == "claim")
+    types, *_ = virtual_layout(claim)
+    got = [(n["id"], n["call_kind"], STMT_TYPES[t]) for n, t in zip(claim["nodes"], types)]
+    assert got == [(0, None, "ENTRY"), (1, None, "VariableDeclarationStatement"),
+                   (2, "external-call", "External FunctionCall"), (3, None, "State Assignment"), (4, None, "EXIT")]
+
+
 def test_text_output_and_limitation_note(capsys):
     code, out, _ = run(capsys, SAMPLES / "d3_nonreentrant_guard.sol")
     assert code == ExitCode.OK

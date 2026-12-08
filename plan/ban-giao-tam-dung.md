@@ -4,6 +4,11 @@ Tệp này ghi lại trạng thái của đồ án ngay trước lần huấn lu
 
 Bản trước của tệp này do C – Danh viết khi tạm dừng (dữ liệu từ `data.rar`, thiết kế D-07, ước lượng thời gian trên CPU). Mọi việc trong bản đó đã xong; xem lịch sử Git của tệp nếu cần.
 
+> **Cập nhật của E-04 (C – Danh): mô hình đã đổi sang SS-GNN theo toàn văn bài báo.** `configs/model/ssgnn.yaml` giờ là `arch: paper`: Tree-LSTM, GCN với attention theo loại câu lệnh, nút ảo `v_fun`/`v_loop`, d_h 64, lô 1024 đồ thị, Adamax có warmup (P-04 mục 3.1; chỗ còn khác bài báo ở `implement/docs/evidence-log.md` mục 14). Kiến trúc cũ (Tree-LSTM → GGNN) nằm ở `configs/model/legacy/`.
+>
+> - **Mọi số đo thời gian và bộ nhớ ở mục 2 dưới đây là của kiến trúc cũ** (d_h 150, lô 32). Chúng không còn dùng để chọn lưới hay chọn máy. Chạy lại `-Check` trên chính máy sẽ huấn luyện trước khi quyết định.
+> - Thêm kịch bản điểm cộng X-01 (so lớp GNN như RQ3 của bài báo), chạy **sau** E-04 bằng một lệnh riêng (mục 3).
+
 ## 1. Hiện trạng
 
 - **Việc cốt lõi đã ✅:** mọi việc trừ bảy việc cần kết quả huấn luyện. Bảng đầy đủ ở `plan/trang-thai-cong-viec.md`.
@@ -11,7 +16,7 @@ Bản trước của tệp này do C – Danh viết khi tạm dừng (dữ li�
 
   | Việc | Trạng thái | Phần đã có | Còn chờ |
   | --- | --- | --- | --- |
-  | E-04 | 🟦 | `python -m sbpvd.scripts.run_full` (kể cả `--check`, `--verify`), `run-full.ps1`, `run-full.sh`, `implement/docs/reproduce.md`, khung `implement/docs/reports/experiments.md` | Lần chạy chính thức |
+  | E-04 | 🟦 | Mô hình theo toàn văn (`arch: paper`); `python -m sbpvd.scripts.run_full` (kể cả `--check`, `--verify`, `--x01`), `run-full.ps1`, `run-full.sh`, `implement/docs/reproduce.md`, khung `implement/docs/reports/experiments.md` | `-Check` trên máy huấn luyện, rồi lần chạy chính thức |
   | E-05 | ⬜ | Giao thức `implement/docs/specs/error-analysis-protocol.md`; lệnh `python -m sbpvd.eval.error_analysis` (`sheet`, `check`, `report`) | Mẫu lỗi của lần chạy chính thức |
   | I-04 | ⬜ | `run_full --reproduce <run_id>`; mục 7 của `reproduce.md` | Một run trong registry để tái lập |
   | R-03 | ⬜ | `implement/report/04-mo-hinh-thuc-nghiem.md` (mục 4.1–4.3, 4.5, 4.7; luật kết luận Q1–Q5 chốt trước), slide phần 4 | Bảng, nhận xét, cột "Kết quả" của mục 4.6 |
@@ -30,8 +35,8 @@ Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
    - chép `data/splits/` (bắt buộc), `data/samples/`, `data/raw/`, `data/variants/` và `runs/slither-test/` (B1).
 
    Máy của Trường đã có đủ những thứ này.
-2. **Kiểm tra kỹ thuật** trên chính máy sẽ chạy, từ gốc repo: `.\run-full.ps1 -Check` (Linux: `./run-full.sh --check`). Lệnh in ước tính thời gian cho từng lưới.
-3. **Chạy chính thức**, từ gốc repo. Ước tính đo trên máy của Trường (RTX 3050 Ti Laptop 4 GB, mục 4 của `reproduce.md`), với giả định mỗi run dừng sau 30 epoch; khoảng trong ngoặc ứng với 11 và 100 epoch:
+2. **Kiểm tra kỹ thuật** trên chính máy sẽ chạy, từ gốc repo: `.\run-full.ps1 -Check` (Linux: `./run-full.sh --check`). Lệnh in ước tính thời gian cho từng lưới, cả lưới `x01-reduced` của X-01, và RAM đỉnh. **Bắt buộc chạy lại** sau khi đổi sang kiến trúc theo bài báo: ước tính trong bảng dưới là của kiến trúc cũ.
+3. **Chạy chính thức**, từ gốc repo. Cột "Ước tính" là số **của kiến trúc cũ**, đo trên máy của Trường (RTX 3050 Ti Laptop 4 GB, mục 4 của `reproduce.md`), với giả định mỗi run dừng sau 30 epoch; khoảng trong ngoặc ứng với 11 và 100 epoch. Chỉ giữ để tham khảo; dùng ước tính mới của bước 2:
 
    | Lưới | Windows | Linux | Ước tính |
    | --- | --- | --- | --- |
@@ -46,7 +51,7 @@ Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
    - `implement/` nằm trên ổ D:, còn khoảng 150 GB trống, đủ cho `runs/`.
    - `data.rar` ở gốc repo đã được bỏ qua bằng `.git/info/exclude`, chỉ trên máy này. Đừng commit.
 5. **Nếu chạy trên CPU** (ví dụ thuê máy CPU). Chi tiết ở mục 3, 4 và 7 của `reproduce.md`.
-   - **Số đo trên CPU của máy Trường, 4 luồng:**
+   - **Số đo trên CPU của máy Trường, 4 luồng (kiến trúc cũ, lô 32; chỉ để tham khảo):**
      - một lô SS-GNN mất khoảng 31 ms, ngang GPU;
      - quá 4 luồng thì không nhanh hơn: 8 luồng 31 ms, 16 luồng 37 ms;
      - ước tính lưới `full` khoảng 37,5 giờ, lưới `reduced` khoảng 14 giờ.
@@ -60,7 +65,7 @@ Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
      - tái lập một run chính trong bản clone sạch trên chính máy đó (mục 7 của `reproduce.md`). Trên CPU, kết quả chỉ trùng khớp khi cùng loại CPU và cùng số luồng;
      - chép về `implement/runs/` và `implement/results/`, kể cả `results/reproduce/`.
 6. **Nếu thuê máy GPU.**
-   - **GPU mạnh không làm nhanh hơn bao nhiêu.** Trên GPU của laptop:
+   - **Với kiến trúc cũ, GPU mạnh không làm nhanh hơn bao nhiêu.** Kiến trúc mới dùng lô 1024 đồ thị, mỗi phép tính lớn hơn nhiều, nên GPU có thể có ích hơn; chưa đo [CXM]. Số đo cũ trên GPU của laptop:
      - một lô SS-GNN mất 34–39 ms, gần như không đổi khi tăng d_h từ 100 lên 150 hay K từ 2 lên 4;
      - chỉ dùng 79 MB bộ nhớ GPU;
      - CPU 4 luồng cũng chỉ mất 31 ms.
@@ -90,6 +95,8 @@ Mở một phiên AI agent mới và đưa nó `prompt/prompt-sau-train.md`, ho�
 - đóng E-04, I-04, E-05 (tác tử AI phân loại nguyên nhân lỗi), R-03, R-02, và chốt demo của I-03 với checkpoint final;
 - điền số liệu cho R-06 và R-05;
 - liệt kê các việc mở rộng X-xx đủ điều kiện, nhưng không chạy.
+
+**X-01 (điểm cộng, C – Danh), nếu còn máy sau E-04:** `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`). Lệnh từ chối chạy khi chưa có `implement/results/DONE.json` của E-04; kết quả ở `implement/results/x01/`. Sau đó chạy `--verify` lần nữa.
 
 **Việc cần người thật**, sau phiên đó:
 

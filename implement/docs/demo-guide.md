@@ -2,7 +2,7 @@
 
 Demo tìm các câu lệnh có nguy cơ reentrancy trong một tệp Solidity. Với mỗi câu lệnh bị báo, demo in hợp đồng, hàm, dòng–cột, đoạn mã và điểm, rồi tô sáng các dòng đó trong một trang HTML.
 
-Chuỗi xử lý giống hệt lúc dựng dữ liệu: chọn solc theo `pragma` và biên dịch bằng D-02, dựng đồ thị bằng G-01…G-04, chấm điểm bằng đúng hàm dự đoán của M-04, rồi so điểm với ngưỡng τ lưu trong checkpoint.
+Chuỗi xử lý giống hệt lúc dựng dữ liệu: chọn solc theo `pragma` và biên dịch bằng D-02, dựng đồ thị bằng G-01…G-04 (kể cả `call_kind` của từng câu lệnh, như D-05 làm khi dựng `data-v1`), chấm điểm bằng đúng hàm dự đoán của M-04, rồi so điểm với ngưỡng τ lưu trong checkpoint. `call_kind` cần cho loại câu lệnh External FunctionCall mà SS-GNN theo bài báo dùng; `tests/test_demo.py` kiểm tra đồ thị của demo khớp với đồ thị của bộ dữ liệu.
 
 ## 1. Cài đặt
 
@@ -60,7 +60,8 @@ python -m sbpvd.demo data/variants/files/306d0619af2cfb64/KaliShareManager.sol
 
 ## 5. Đầu ra mong đợi
 
-- `demo/expected/*.json` là đầu ra của 5 mẫu với **checkpoint mock cố định** (`smoke_mock` seed 0, 200 đồ thị, 5 epoch, CPU). Đầu ra của mẫu 5 bỏ trường `code` (đoạn mã).
+- `demo/expected/*.json` là đầu ra của 5 mẫu với **checkpoint mock cố định** (`smoke_mock` seed 0, 200 đồ thị, 5 epoch, lô 32, CPU; kiến trúc `paper/typeattn/stmt-types-v1`). Đầu ra của mẫu 5 bỏ trường `code` (đoạn mã).
+- Với checkpoint mock và τ của nó (0,6836), mẫu 1–3 báo dòng gửi tiền, mẫu 4 **không** báo câu lệnh nào. Muốn minh họa tô sáng nhiều dòng ở mẫu 4 bằng checkpoint mock thì hạ ngưỡng: `--threshold 0.65` báo một câu lệnh trải các dòng 20–23 của hàm `pay` (điểm 0,670). Điểm của checkpoint mock không có ý nghĩa; chỉ dùng để thử luồng chạy.
 - `tests/test_demo.py` huấn luyện lại checkpoint đó rồi so khớp: cùng câu lệnh, cùng dòng–cột, điểm lệch không quá 0,002.
 - Ghi lại sau khi đổi mã demo hoặc mô hình: `python -m sbpvd.demo.expected --checkpoint runs/smoke-mock/checkpoint.pt`.
 - Đầu ra với checkpoint final do `run_full` ghi vào `results/demo/` (JSON, text và HTML).

@@ -6,13 +6,17 @@ Cách cũ giữ mỗi đồ thị là một ``CodeGraphData`` của PyG (vài KB
 | Mảng | Kích thước | Nghĩa (chỉ số **cục bộ** trong đồ thị) |
 | --- | --- | --- |
 | ``x_type``, ``x_value``, ``tree_height``, ``tree_owner``, ``tree_parent`` | [T] | nút cây; ``tree_parent = -1`` ở gốc |
-| ``y``, ``stmt_mask``, ``has_call``, ``tree_root`` | [N] | nút câu lệnh (gồm ENTRY/EXIT) |
+| ``y``, ``stmt_mask``, ``has_call``, ``tree_root``, ``stmt_type`` | [N] | nút câu lệnh (gồm ENTRY/EXIT) |
 | ``edge_src``, ``edge_dst``, ``edge_type`` | [E] | cạnh CFG |
-| ``t_off``, ``n_off``, ``e_off`` | [G + 1] | độ dời của từng đồ thị trong ba nhóm mảng trên |
+| ``virt_type`` | [V] | nút ảo ``v_fun``/``v_loop`` của bài báo (``stmt_types.virtual_layout``) |
+| ``virt_src``, ``virt_dst`` | [M] | cạnh nút câu lệnh → nút ảo |
+| ``t_off``, ``n_off``, ``e_off``, ``v_off``, ``m_off`` | [G + 1] | độ dời của từng đồ thị trong năm nhóm mảng trên |
+
+``packed-v2`` = ``packed-v1`` cộng loại câu lệnh và nút ảo (giống ``tensorize`` từ ``tensor-v2``).
 
 ``batch(idx)`` ghép một lô bằng cách cắt đoạn của từng đồ thị rồi cộng độ dời đúng như ``Batch.from_data_list`` làm
 với ``CodeGraphData`` (``tensorize.CodeGraphData.__inc__``): chỉ số nút cây dời theo số nút cây, chỉ số nút câu lệnh
-dời theo số nút câu lệnh. Mọi tensor của lô **giống hệt từng phần tử và kiểu** với cách cũ, nên mô hình cho cùng logit;
+dời theo số nút câu lệnh, ``virt_dst`` dời theo số nút ảo. Mọi tensor của lô **giống hệt từng phần tử và kiểu** với cách cũ, nên mô hình cho cùng logit;
 ``tests/test_packed.py`` kiểm tra điều này.
 
 Đọc tệp đồ thị theo luồng (``from_file``): không giữ bản ghi JSON trong bộ nhớ, và kiểm tra split manifest (P-04 mục
@@ -32,9 +36,10 @@ import numpy as np
 import torch
 
 from sbpvd.features import tensorize as T
+from sbpvd.features.stmt_types import STMT_TYPES_VERSION, virtual_layout
 from sbpvd.features.vocab import Vocabs
 
-FORMAT = "packed-v1"
+FORMAT = "packed-v2"
 GRAPH_SCHEMA = "graph-v1"
 
 
@@ -57,12 +62,16 @@ class PackedBatch:
     y: torch.Tensor
     stmt_mask: torch.Tensor
     has_call: torch.Tensor
+    stmt_type: torch.Tensor
+    virt_type: torch.Tensor
+    virt_src: torch.Tensor
+    virt_dst: torch.Tensor
     ptr: torch.Tensor
     num_nodes: int
     num_graphs: int
 
     TENSORS = ("x_type", "x_value", "tree_edge_index", "tree_height", "tree_owner", "tree_root", "edge_index",
-               "edge_type", "y", "stmt_mask", "has_call", "ptr")
+               "edge_type", "y", "stmt_mask", "has_call", "stmt_type", "virt_type", "virt_src", "virt_dst", "ptr")
 
     def to(self, device: str | torch.device) -> "PackedBatch":
         moved = {k: getattr(self, k).to(device) for k in self.TENSORS}
@@ -80,19 +89,26 @@ class PackedGraphs:
     stmt_mask: np.ndarray
     has_call: np.ndarray
     tree_root: np.ndarray
+    stmt_type: np.ndarray
     edge_src: np.ndarray
     edge_dst: np.ndarray
     edge_type: np.ndarray
+    virt_type: np.ndarray
+    virt_src: np.ndarray
+    virt_dst: np.ndarray
     t_off: np.ndarray
     n_off: np.ndarray
     e_off: np.ndarray
+    v_off: np.ndarray
+    m_off: np.ndarray
     contract_idx: np.ndarray
     contract_keys: list[tuple[str, str]]
     graph_ids: list[str]
     meta: dict[str, Any] = field(default_factory=dict)
 
     ARRAYS = ("x_type", "x_value", "tree_height", "tree_owner", "tree_parent", "y", "stmt_mask", "has_call",
-              "tree_root", "edge_src", "edge_dst", "edge_type", "t_off", "n_off", "e_off", "contract_idx")
+              "tree_root", "stmt_type", "edge_src", "edge_dst", "edge_type", "virt_type", "virt_src", "virt_dst",
+              "t_off", "n_off", "e_off", "v_off", "m_off", "contract_idx")
 
     # -- kích thước ------------------------------------------------------------------------------
 
@@ -133,9 +149,12 @@ class PackedGraphs:
         t0, t1 = self.t_off[idx], self.t_off[idx + 1]
         n0, n1 = self.n_off[idx], self.n_off[idx + 1]
         e0, e1 = self.e_off[idx], self.e_off[idx + 1]
-        tc, nc, ec = t1 - t0, n1 - n0, e1 - e0
+        v0, v1 = self.v_off[idx], self.v_off[idx + 1]
+        m0, m1 = self.m_off[idx], self.m_off[idx + 1]
+        tc, nc, ec, vc, mc = t1 - t0, n1 - n0, e1 - e0, v1 - v0, m1 - m0
         t_shift = np.concatenate([[0], np.cumsum(tc)[:-1]]).astype(np.int64)
         n_shift = np.concatenate([[0], np.cumsum(nc)[:-1]]).astype(np.int64)
+        v_shift = np.concatenate([[0], np.cumsum(vc)[:-1]]).astype(np.int64)
 
         def take(arr: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
             return np.concatenate([arr[x:y] for x, y in zip(a.tolist(), b.tolist())]) if len(a) else arr[:0]
@@ -159,6 +178,10 @@ class PackedGraphs:
             y=long(take(self.y, n0, n1)),
             stmt_mask=torch.from_numpy(take(self.stmt_mask, n0, n1).astype(bool)),
             has_call=torch.from_numpy(take(self.has_call, n0, n1).astype(bool)),
+            stmt_type=long(take(self.stmt_type, n0, n1)),
+            virt_type=long(take(self.virt_type, v0, v1)),
+            virt_src=long(take(self.virt_src, m0, m1).astype(np.int64) + np.repeat(n_shift, mc)),
+            virt_dst=long(take(self.virt_dst, m0, m1).astype(np.int64) + np.repeat(v_shift, mc)),
             ptr=long(np.concatenate([[0], np.cumsum(nc)])),
             num_nodes=int(nc.sum()),
             num_graphs=len(idx),
@@ -177,9 +200,10 @@ class PackedGraphs:
                     ) -> "PackedGraphs":
         """Đóng gói theo luồng. ``check(g)`` (nếu có) được gọi với từng đồ thị trước khi đóng gói (kiểm tra split)."""
         b = {k: array("i") for k in ("x_type", "x_value", "tree_height", "tree_owner", "tree_parent", "tree_root",
-                                     "edge_src", "edge_dst")}
-        y, mask, call, etype = array("b"), array("b"), array("b"), array("b")
+                                     "edge_src", "edge_dst", "virt_src", "virt_dst")}
+        y, mask, call, etype, stype, vtype = array("b"), array("b"), array("b"), array("b"), array("b"), array("b")
         t_off, n_off, e_off, cidx = array("q", [0]), array("q", [0]), array("q", [0]), array("i")
+        v_off, m_off = array("q", [0]), array("q", [0])
         keys: dict[tuple[str, str], int] = {}
         gids: list[str] = []
         enc_t, enc_v = vocabs.types.encode, vocabs.values.encode
@@ -215,9 +239,16 @@ class PackedGraphs:
                 b["edge_src"].append(s)
                 b["edge_dst"].append(d)
                 etype.append(T.EDGE_TYPE_ID[kind])
+            st, vt, vs, vd = virtual_layout(g)
+            stype.extend(st)
+            vtype.extend(vt)
+            b["virt_src"].extend(vs)
+            b["virt_dst"].extend(vd)
             t_off.append(t_off[-1] + local)
             n_off.append(n_off[-1] + len(nodes))
             e_off.append(e_off[-1] + len(g["edges"]))
+            v_off.append(v_off[-1] + len(vt))
+            m_off.append(m_off[-1] + len(vs))
             key = (g["file_path"], g["contract"])
             cidx.append(keys.setdefault(key, len(keys)))
             gids.append(g["graph_id"])
@@ -228,10 +259,13 @@ class PackedGraphs:
             x_type=arr(b["x_type"], np.int32), x_value=arr(b["x_value"], np.int32),
             tree_height=arr(b["tree_height"], np.int32), tree_owner=arr(b["tree_owner"], np.int32),
             tree_parent=arr(b["tree_parent"], np.int32), y=arr(y, np.int8), stmt_mask=arr(mask, np.int8),
-            has_call=arr(call, np.int8), tree_root=arr(b["tree_root"], np.int32), edge_src=arr(b["edge_src"], np.int32),
-            edge_dst=arr(b["edge_dst"], np.int32), edge_type=arr(etype, np.int8), t_off=arr(t_off, np.int64),
-            n_off=arr(n_off, np.int64), e_off=arr(e_off, np.int64), contract_idx=arr(cidx, np.int32),
+            has_call=arr(call, np.int8), tree_root=arr(b["tree_root"], np.int32), stmt_type=arr(stype, np.int8),
+            edge_src=arr(b["edge_src"], np.int32), edge_dst=arr(b["edge_dst"], np.int32), edge_type=arr(etype, np.int8),
+            virt_type=arr(vtype, np.int8), virt_src=arr(b["virt_src"], np.int32), virt_dst=arr(b["virt_dst"], np.int32),
+            t_off=arr(t_off, np.int64), n_off=arr(n_off, np.int64), e_off=arr(e_off, np.int64),
+            v_off=arr(v_off, np.int64), m_off=arr(m_off, np.int64), contract_idx=arr(cidx, np.int32),
             contract_keys=list(keys), graph_ids=gids, meta={**(meta or {}), "format": FORMAT,
+                                                            "stmt_types": STMT_TYPES_VERSION,
                                                             "vocab_hash": vocabs.hash, "graphs": len(gids)})
 
     @classmethod
@@ -240,14 +274,16 @@ class PackedGraphs:
                   cache_dir: str | Path | None = None, log: Callable[[str], None] | None = None) -> "PackedGraphs":
         """Đọc tệp đồ thị theo luồng và đóng gói. Có ``manifest`` thì mọi đồ thị phải thuộc ``split`` (P-04 mục 5.2).
 
-        ``cache_dir``: lưu/nạp bản đóng gói ``.npz``; khóa gồm sha256 tệp, hash từ vựng, tập và hash manifest."""
+        ``cache_dir``: lưu/nạp bản đóng gói ``.npz``; khóa gồm định dạng, bảng loại câu lệnh, sha256 tệp, hash từ vựng,
+        tập và hash manifest."""
         path = Path(path)
         file_hash = sha256_file(path)
         meta = {"source": path.name, "source_sha256": file_hash, "split": split, "manifest_hash": manifest_hash,
                 "split_check": "manifest" if manifest is not None else "skipped"}
         cache = None
         if cache_dir is not None:
-            key = hashlib.sha256(json.dumps([FORMAT, file_hash, vocabs.hash, split, manifest_hash]).encode()).hexdigest()
+            key = hashlib.sha256(json.dumps([FORMAT, STMT_TYPES_VERSION, file_hash, vocabs.hash, split,
+                                             manifest_hash]).encode()).hexdigest()
             cache = Path(cache_dir) / f"{FORMAT}-{key[:24]}.npz"
             if cache.exists():
                 if log:
@@ -283,8 +319,8 @@ class PackedGraphs:
         with np.load(path, allow_pickle=False) as z:
             arrays = {k: z[k] for k in cls.ARRAYS}
             extra = json.loads(bytes(z["_extra"]).decode("utf-8"))
-        if extra["meta"].get("format") != FORMAT:
-            raise PackError(f"{path}: không phải bản đóng gói {FORMAT}")
+        if extra["meta"].get("format") != FORMAT or extra["meta"].get("stmt_types") != STMT_TYPES_VERSION:
+            raise PackError(f"{path}: không phải bản đóng gói {FORMAT} với {STMT_TYPES_VERSION}")
         return cls(**arrays, contract_keys=[tuple(k) for k in extra["contract_keys"]], graph_ids=extra["graph_ids"],
                    meta=extra["meta"])
 

@@ -18,11 +18,11 @@
 
 Lỗ hổng reentrancy nằm ở một câu lệnh cụ thể: lời gọi ra ngoài đứng trước lệnh ghi trạng thái. Bài báo đề xuất phát hiện lỗ hổng ở mức câu lệnh bằng hai ý: lấy nhãn từ những chỗ lập trình viên đã đặt cơ chế bảo vệ (SBP), và học trên đồ thị mã có cây AST trong từng nút CFG bằng mô hình SS-GNN [TL, trang 2–3].
 
-Nhóm không tìm thấy mã nguồn công khai của SS-GNN, và bản in cũng không có chi tiết cài đặt. Vì vậy nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" và tự hiện thực cả ba thành phần cho lỗ hổng reentrancy (phần 1, mục 1.7):
+Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có công thức mô hình nhưng không trỏ tới mã [TLT-24]. Vì vậy nhóm theo nhánh "bài báo không có mã nguồn chia sẻ công khai" và tự hiện thực cả ba thành phần cho lỗ hổng reentrancy (phần 1, mục 1.7):
 
 - bộ xây dữ liệu: nhận diện và gỡ khóa chống gọi lại, gán nhãn câu lệnh, lọc trùng và chia theo nhóm hợp đồng. Kết quả là `data-v1` với 130.520 hàm, 967.610 câu lệnh, trong đó 7.208 câu lệnh (0,74%) có nhãn 1;
 - bộ dựng đồ thị chạy trên solc 0.4 tới 0.8, được kiểm chứng bằng đáp án viết tay và đối chiếu với CFG của Slither;
-- mô hình SS-GNN theo cách hiểu của nhóm, cùng hai biến thể bỏ từng thành phần (B2, B3), hai luật (B0a, B0b) và Slither (B1).
+- mô hình SS-GNN theo công thức của toàn văn (Tree-LSTM, GCN với attention theo loại câu lệnh, MLP), cùng hai biến thể bỏ từng thành phần (B2, B3), hai luật (B0a, B0b) và Slither (B1). Chỗ còn khác bài báo, như thiếu cạnh def-use, được ghi kèm tác động (phần 4, mục 4.1).
 
 Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa. Kết quả trên tập test: (chờ `run_full`).
 
@@ -33,11 +33,12 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN, và bản in cũng
 | Nhãn | Nghĩa |
 | --- | --- |
 | [TL, trang N] | Theo bài báo, kèm trang của bản in 8 trang trong `docs/` |
+| [TLT-xx, trang N] | Theo toàn văn bài báo, kèm trang; nhóm có toàn văn sau khi viết các đặc tả đầu, không đưa lên repo |
 | [NTC] | Nguồn thứ cấp, hoặc mã và dữ liệu của tác giả |
 | [ĐX] | Nhóm đề xuất |
-| [CXM] | Cần xác minh khi có toàn văn |
+| [CXM] | Cần xác minh: chưa có căn cứ đủ chắc, kể cả trong toàn văn |
 
-Mã như TL-05, NTC-07, CXM-06 tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn. Báo cáo không mô tả hình khung phương pháp (Fig. 11) và bảng kết quả (Table 4) của bài báo, vì nhóm chưa xem được.
+Mã như TL-05, NTC-07, CXM-06 tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn. Báo cáo không mô tả hình khung phương pháp (Fig. 11) và bảng kết quả (Table 4) của bài báo, theo quy tắc của nhóm ở `AGENTS.md`.
 
 **Đường dẫn** như `implement/docs/...` tính từ gốc repo. Mọi con số trong báo cáo đều có nguồn: một tệp, một lệnh, hoặc một `run_id` trong `implement/results/registry.csv`. Mục cuối của mỗi phần liệt kê nguồn số liệu.
 
@@ -55,7 +56,9 @@ Mã như TL-05, NTC-07, CXM-06 tra ở sổ căn cứ `implement/docs/evidence-l
 | Lời gọi ra ngoài | Câu lệnh gọi hợp đồng khác hoặc gửi Ether (`call_kind` khác rỗng) |
 | Tập ứng viên | Các câu lệnh có lời gọi ra ngoài; chỉ số trên tập này đo phần khó của bài toán |
 | Tree-LSTM | Mạng hồi quy chạy trên cây, từ lá lên gốc |
-| GNN, GGNN | Mạng nơ-ron đồ thị; GGNN là loại có cổng GRU |
+| GNN, GCN | Mạng nơ-ron đồ thị; GCN là loại lấy tổng có trọng số của láng giềng, bài báo dùng GCN có attention theo loại câu lệnh |
+| Loại câu lệnh | Loại nút gốc của cây AST câu lệnh, có tách gán biến trạng thái/biến bộ nhớ và lời gọi ngoài/trong; 36 loại |
+| GGNN, GAT, GATv2 | Các loại GNN khác mà bài báo so ở RQ3; nhóm so trong kịch bản điểm cộng X-01 |
 | τ | Ngưỡng điểm để báo một câu lệnh, chọn trên validation |
 | `run_id`, registry | Mã của một lần chạy, và bảng ghi mọi lần chạy kèm commit, cấu hình, dữ liệu, checkpoint |
 
@@ -77,7 +80,7 @@ Tệp này (`bao-cao.md`) được ghép bằng `python -m sbpvd.scripts.build_r
 
 > **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong; B – Trường làm thay A – Nhi).
 >
-> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
+> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Về sau nhóm có toàn văn; mã `TLT-xx` chỉ trang của toàn văn (sổ căn cứ mục 13). Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
 
 ## 1.1. Hợp đồng thông minh và vì sao lỗ hổng nguy hiểm
 
@@ -131,7 +134,7 @@ Khóa chống gọi lại là một **SBP** (security best practice, cách làm 
 - **R1a:** modifier khóa chống gọi lại;
 - **R1b:** khóa viết thẳng trong thân hàm.
 
-Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10]. Nhóm chưa xác minh được điều này trên toàn văn [CXM-13], nên chỉ coi phạm vi của nhóm là phạm vi rút gọn so với bài báo.
+Bài báo xét 7 loại lỗ hổng ở mức câu lệnh: IO, ERC20-TOD, RE (reentrancy), UR, ULC, DosGL, AC [TLT-20, trang 11 của toàn văn; trước đó nhóm chỉ biết qua nguồn thứ cấp NTC-10]. Phạm vi của nhóm vì vậy là phạm vi rút gọn so với bài báo: một trong bảy loại.
 
 ## 1.3. Các hướng phát hiện hiện có và mức chi tiết
 
@@ -279,14 +282,15 @@ Chỉ số chính là Precision, Recall, F1, và PR-AUC với phương pháp có
 | 1 | Không tìm thấy mã SS-GNN ở đâu: không có trong repo BSP_SC của tác giả; repo `SC_BSP_VDR` rỗng; tìm trên GitHub theo "SS-GNN", "syntax sensitive", "tree-lstm solidity" không thấy repo liên quan | NTC-06, NTC-09; kế hoạch mục A.6 |
 | 2 | BSP_SC chỉ là một phần pipeline: có Tree-LSTM nhưng không có GNN trên CFG; thiếu module `sol_analyzer.*` nên không chạy được nguyên trạng | NTC-06, NTC-14 |
 | 3 | BSP_SC không ghi là mã của bài báo: mô tả repo là "work3", không có README mô tả bài báo, không có giấy phép, cập nhật lần cuối 23/09/2022 | NTC-06 |
-| 4 | Toàn văn không có bản truy cập mở, nên không đọc được mục Data availability | NTC-01, CXM-11 |
+| 4 | Toàn văn không có bản truy cập mở. Bản nhóm có được về sau không trỏ tới mã (căn cứ 6) | NTC-01 |
 | 5 | Thứ được công khai và có liên hệ với bài báo là bộ dữ liệu `sbp_dataset`, không phải mã mô hình | NTC-02, NTC-12 |
+| 6 | Toàn văn: mục Data availability ghi "Data will be made available on request"; mục 5.2.1 chỉ trỏ `sbp_dataset` cho mã hợp đồng của bộ dữ liệu. Không có liên kết tới mã mô hình | TLT-24, TLT-15 |
 
 **Bằng chứng ngược.** Một bài tổng hợp (Ressi và cộng sự) đánh dấu bài báo là "có mã" [NTC-10], nhưng không chỉ ra repo nào. Danh mục defect-datasets ghi "available" [NTC-12], nhưng mục đó trỏ tới `sbp_dataset`, tức dữ liệu. Hai nguồn này không đủ để đổi quyết định.
 
 **Phần tận dụng của tác giả [NTC].** Nhóm dùng bộ dữ liệu công khai `sbp_dataset` làm nguồn hợp đồng, và đọc mã BSP_SC để tham khảo. Nhóm không phát hành lại dữ liệu này vì repo không có giấy phép. Phần SBP, đồ thị và mô hình do nhóm tự hiện thực theo đặc tả P-02, P-03, P-04.
 
-**Khi nào xem lại.** Nếu tìm thấy mã SS-GNN chạy được, hoặc có toàn văn cho thấy mục Data availability trỏ tới mã, nhóm xem lại quyết định này theo mục A.7 của kế hoạch.
+**Khi nào xem lại.** Nếu tìm thấy mã SS-GNN chạy được, nhóm xem lại quyết định này theo mục A.7 của kế hoạch. Toàn văn đã đọc: mục Data availability không trỏ tới mã, nên quyết định giữ nguyên.
 
 ## 1.8. Bố cục các phần sau
 
@@ -327,7 +331,7 @@ Nói gọn: nhãn không do người đọc từng câu lệnh gán, mà lấy t
 | **R1a** | Trong một modifier (đoạn mã bọc quanh thân hàm) | `function claimRefund() nonReentrant external { … }` |
 | **R1b** | Viết thẳng trong thân hàm | `require(!locked); locked = true; … locked = false;` |
 
-Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10; CXM-13]. Phạm vi của nhóm vì vậy là phạm vi rút gọn.
+Bài báo xét 7 loại lỗ hổng ở mức câu lệnh, reentrancy là một [TLT-20, trang 11 của toàn văn]. Phạm vi của nhóm vì vậy là phạm vi rút gọn.
 
 **Nhận khóa theo hành vi, không theo tên [ĐX, P-02 mục 3].** Một modifier được coi là khóa khi thân của nó có mẫu khóa thật, không phụ thuộc tên:
 
@@ -798,40 +802,33 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 
 # 4. Mô hình SS-GNN, thực nghiệm và kết quả
 
-> **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5 và 4.7 đã viết xong. Mục 4.4 và 4.6 mới có khung:
+> **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5, 4.7 và 4.9 đã viết xong. Mục 4.4 và 4.6 mới có khung:
 >
 > - bảng ở mục 4.4 nằm giữa các dấu `<!-- AUTO:... -->` và được điền từ `implement/results/tables/` sau lần chạy chính thức `run_full`;
 > - phần "Nhận xét" ở mục 4.4 và cột "Kết quả" ở mục 4.6 được viết sau khi có số liệu.
 >
-> Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh. Mã TL-xx, NTC-xx, CXM-xx tra ở `implement/docs/evidence-log.md`.
+> Nhãn nguồn: **[TL]** theo bài báo, **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** chưa xác minh được. Mã TL-xx (trang của bản in 8 trang), TLT-xx (trang của toàn văn), NTC-xx, CXM-xx và K1 … K11 tra ở `implement/docs/evidence-log.md`.
 
-## 4.1. SS-GNN theo cách hiểu của nhóm
+## 4.1. SS-GNN theo bài báo và cách nhóm hiện thực
 
-**Bài báo nói gì.**
+**Bài báo nói gì.** Nhóm đã đọc toàn văn (sổ căn cứ, mục 13).
 
-- Phát hiện lỗ hổng mức câu lệnh được mô hình hóa thành bài toán phân loại nút [TL, trang 4; TL-12]. Đồ thị được dựng cho từng hàm, và mô hình dự đoán cho từng nút [TL, trang 5; TL-18].
-- SS-GNN tăng cường GNN bằng một ô child-sum Tree-LSTM (Tai và cộng sự, 2015) [TL, trang 2–3; TL-05].
-- Ô này học đặc trưng cú pháp từ cây **trước khi** các nút kề nhau truyền thông tin cho nhau [TL, trang 3; TL-06].
-- Bài báo so SS-GNN với bốn mô hình GNN phổ biến: Li 2015, Kipf & Welling 2016, Veličković 2017, Brody 2021 [TL, trang 4; TL-15]. Nhóm suy ra đó là GGNN, GCN, GAT, GATv2. Riêng GATv2 có căn cứ ở danh mục tham khảo [TL-25]; ba tên còn lại là suy luận [CXM-09].
+- Phát hiện mức câu lệnh là bài toán phân loại nút trên đồ thị của từng hàm [TL, trang 4–5; TL-12, TL-18].
+- Nội dung mỗi nút gồm cây AST con và **loại câu lệnh**. Loại câu lệnh là `nodeType` của gốc cây; `Assignment` được tách thành State/Memory Assignment, `FunctionCall` thành External/Internal FunctionCall [TLT-05, toàn văn trang 6].
+- Cạnh là CFG của Slither cộng luồng dữ liệu def-use, có hướng. Thêm hai loại nút ảo không có nội dung: `v_fun` nhận cạnh từ mọi nút của hàm, `v_loop` nhận cạnh từ mọi nút trong một khối lặp [TLT-04, TLT-06, trang 6–7].
+- Mô hình có ba phần [TLT-08 … TLT-12, trang 7–8]: Tree-LSTM child-sum cho vector cú pháp `h_syn` ở gốc cây (pt. 2); một lớp GCN có attention theo loại câu lệnh cho vector ngữ nghĩa `h_sem` (pt. 1, 4, 5); MLP trên `[h_syn | h_sem]` (pt. 6).
+- Thiết lập: embedding 100, vector ẩn 64, lô 1024, Adamax, warmup tuyến tính, dropout 0,1 [TLT-17, trang 9].
 
-**Bài báo không nói gì.** Bản in nhóm có không cho biết:
+**Kiến trúc nhóm hiện thực** (P-04 mục 3.1; `implement/src/sbpvd/models/ssgnn.py`). Mô hình xử lý một hàm qua năm bước.
 
-- Tree-LSTM được áp một lần trước GNN hay ở mọi bước truyền thông điệp;
-- GNN nền, số lớp, kích thước ẩn, hàm mất mát, siêu tham số [CXM-06, CXM-07].
-
-Hình khung phương pháp (Fig. 11) nằm ở phần nhóm chưa xem được, nên báo cáo không mô tả hình đó [CXM-15]. Mọi chi tiết dưới đây do nhóm tự chốt trong đặc tả P-04 (`implement/docs/specs/model-eval-protocol.md`, mục 3) [ĐX], và có thể phải đổi khi đọc được toàn văn.
-
-**Kiến trúc nhóm chốt [ĐX, P-04 mục 3.1].** Mô hình xử lý một hàm qua bốn bước.
-
-1. **Embedding token.** Mỗi nút j của cây AST con có vector x_j = E_type[types_j] + E_value[values_j], kích thước d_x = 100, học từ đầu.
-   - Mã BSP_SC của tác giả dùng embedding InferCode [NTC-06].
-   - Bài báo có trích InferCode [TL, trang 6; TL-21], nhưng bản in không nói mô hình có dùng nó hay không [CXM-14].
-2. **Child-sum Tree-LSTM.** Áp cho từng cây con, tính từ lá lên gốc, theo công thức của Tai và cộng sự (2015) ở P-04 mục 3.1. Vector của câu lệnh v là trạng thái ẩn ở gốc cây: z_v = h_gốc(v).
-3. **GGNN K bước trên CFG.** Khởi đầu h_v⁽⁰⁾ = z_v.
-   - Cạnh CFG được dùng **hai chiều** [ĐX]. Nhờ vậy, một lời gọi ra ngoài nhận được thông tin từ lệnh ghi trạng thái đứng sau nó, tức đúng dạng reentrancy kinh điển.
-   - Mô hình không phân biệt 8 loại cạnh [ĐX].
-   - Nhóm chọn GGNN vì đây là mô hình đầu tiên trong danh sách bài báo so sánh, và được dùng nhiều cho phát hiện lỗ hổng trên đồ thị mã. Bài báo có trích một công trình như vậy (Zhou 2019) ở trang 3 [TL-24].
-4. **Đầu phân loại.** Mạng hai lớp d_h → d_h/2 → 1, có ReLU và dropout. Mô hình cho p(v) = σ(logit_v) và ŷ(v) = 1 nếu p(v) ≥ τ.
+1. **Embedding token.** Mỗi nút j của cây AST con có vector x_j = E_type[types_j] + E_value[values_j], d_x = 100, học từ đầu. Bài báo dùng InferCode [TLT-07]; nhóm không dùng [ĐX, K2].
+2. **Child-sum Tree-LSTM** (Tai và cộng sự, 2015), tính từ lá lên gốc. `h_syn(v)` là trạng thái ẩn ở gốc cây, d_h = 64. Pt. 3 của bài báo viết khác dạng chuẩn của Tai 2015, nhóm theo Tai 2015 [ĐX, K3].
+3. **Loại câu lệnh và nút ảo**, thêm ở bước tensor hóa nên `graph-v1` và `data-v1` không đổi (`implement/src/sbpvd/features/stmt_types.py`):
+   - loại câu lệnh lấy theo bảng cố định 36 loại `stmt-types-v1`; External/Internal FunctionCall dựa trên `call_kind` của đồ thị, State/Memory Assignment dựa trên `writes_state` [ĐX, K4];
+   - một nút `v_fun` cho mỗi hàm, một nút `v_loop` cho mỗi khối lặp, vector ban đầu bằng 0 [TL];
+   - cạnh dùng **hai chiều** [ĐX, K5]. Theo đúng chiều của bài báo, nút câu lệnh không bao giờ nhận thông tin từ `v_fun`.
+4. **GCN với attention theo loại câu lệnh**, L lớp: `h_i ← Σ_{j∈N(i)} φ_ij · ReLU(W h_j)`, với φ_ij là trung bình K = 4 đầu attention, mỗi đầu là softmax trên hàng xóm của `a_k^T [U_k t_i | U_k t_j]` và chỉ phụ thuộc loại câu lệnh t của hai nút [TL, pt. 1, 4, 5]. K, L, δ = ReLU, vòng tự thân là lựa chọn của nhóm [ĐX, K6].
+5. **Đầu phân loại** trên `[h_syn | h_sem]`: 2·d_h → d_h → 1, có ReLU và dropout [TL, pt. 6]. p(v) = σ(logit_v), ŷ(v) = 1 nếu p(v) ≥ τ.
 
 ```mermaid
 flowchart LR
@@ -840,52 +837,70 @@ flowchart LR
         T["Cây AST con của v<br/>types, values, parent"]
         X["Embedding token<br/>x_j = E_type[types_j] + E_value[values_j]<br/>d_x = 100, học từ đầu"]
         L["Child-sum Tree-LSTM<br/>tính từ lá lên gốc"]
-        Z["z_v = trạng thái ẩn ở gốc cây<br/>d_h ∈ {100, 150}"]
+        Z["h_syn(v) = trạng thái ẩn ở gốc cây<br/>d_h = 64"]
         T --> X --> L --> Z
     end
-    G["GGNN, K bước (K ∈ {2, 3, 4})<br/>trên cạnh CFG hai chiều,<br/>không phân biệt loại cạnh"]
-    H["Đầu phân loại<br/>d_h → d_h/2 → 1, ReLU, dropout"]
+    S["Loại câu lệnh t_v<br/>(stmt-types-v1)<br/>và nút ảo v_fun, v_loop"]
+    G["GCN với attention theo loại câu lệnh,<br/>L lớp, K = 4 đầu,<br/>cạnh CFG và cạnh tới nút ảo, hai chiều"]
+    H["Đầu phân loại trên [h_syn | h_sem]<br/>2·d_h → d_h → 1, ReLU, dropout"]
     P["p(v) = σ(logit_v)<br/>ŷ(v) = 1 nếu p(v) ≥ τ<br/>τ chọn trên validation"]
-    Z --> G --> H --> P
+    Z --> G
+    S --> G
+    G -- "h_sem(v)" --> H
+    Z -- "h_syn(v)" --> H
+    H --> P
     B2["B2: thay Tree-LSTM bằng<br/>W_p · trung bình x_j"]
-    B3["B3: K = 0<br/>bỏ bước GGNN"]
+    B3["B3: L = 0, bỏ phần đồ thị<br/>MLP chỉ trên h_syn"]
     B2 -.-> L
     B3 -.-> G
 ```
 
-*Hình 4.1. Kiến trúc SS-GNN theo cách hiểu của nhóm. Hình do nhóm vẽ [ĐX, CXM-06], dựng theo mô tả ở trang 2–3 của bài báo [TL-05, TL-06] và đặc tả P-04; không dựa trên Fig. 11 của bài báo. Hai ô nét đứt là chỗ B2 và B3 khác SS-GNN. Nguồn: `implement/report/diagrams/kien-truc-ssgnn.mmd`.*
+*Hình 4.1. Kiến trúc SS-GNN mà nhóm hiện thực, vẽ theo pt. 1–6 ở toàn văn trang 7–8 [TLT-08 … TLT-12] và đặc tả P-04 mục 3.1; phần khác bài báo ghi ở sổ căn cứ mục 14. Không dựa trên Fig. 11 (quy tắc ở `AGENTS.md`). Hai ô nét đứt là chỗ B2 và B3 khác SS-GNN. Nguồn: `implement/report/diagrams/kien-truc-ssgnn.mmd`.*
 
-**Ví dụ trên fixture F02** (phần 1, mục 1.6). Câu lệnh cần tìm là nút 2, `rewardToken.transfer(msg.sender, amount);`.
+**Ví dụ trên fixture F02** (phần 1, mục 1.6), hàm `claim` sau khi gỡ khóa. Loại câu lệnh dưới đây do `stmt_types.virtual_layout` tính trên đồ thị mà demo dựng (test `test_demo_graphs_carry_call_kind_like_the_dataset`).
 
-- Tree-LSTM đọc cây của nút 2 theo quan hệ cha–con: lời gọi `transfer` trên một biến trạng thái. Tên tự đặt đã được thay bằng `STATE_VAR`, `LOCAL_VAR`, nên mô hình không học tên biến.
-- Qua cạnh ngược 3 → 2, ngay sau bước GGNN đầu tiên, vector của nút 2 đã có thông tin của nút 3 `owed[msg.sender] = 0;`, tức lệnh ghi trạng thái sau lời gọi.
-- B3 (K = 0) không có thông tin của nút 3. B2 có, nhưng mất thứ tự cha–con trong cây: hai câu lệnh có cùng tập token mà khác cấu trúc sẽ cho cùng một vector.
+| Nút | Câu lệnh | `call_kind` | Loại câu lệnh | Nhãn y |
+| --- | --- | --- | --- | --- |
+| 0 | ENTRY | — | `ENTRY` | −1 |
+| 1 | `uint256 amount = owed[msg.sender];` | — | `VariableDeclarationStatement` | 0 |
+| 2 | `rewardToken.transfer(msg.sender, amount);` | `external-call` | `External FunctionCall` | **1** |
+| 3 | `owed[msg.sender] = 0;` | — | `State Assignment` | 0 |
+| 4 | EXIT | — | `EXIT` | −1 |
 
-Hai tính chất của B2 và B3 vừa nêu được kiểm bằng test: `test_b3_ignores_cfg_edges_but_ssgnn_does_not` và `test_b2_ignores_tree_shape_but_ssgnn_does_not` (`implement/tests/test_ssgnn.py`).
+- Hàm không có vòng lặp, nên chỉ có một nút ảo `v_fun`, nhận cạnh từ cả 5 nút.
+- Tree-LSTM đọc cây của nút 2: lời gọi `transfer` trên một biến trạng thái. Tên tự đặt đã được thay bằng `STATE_VAR`, `LOCAL_VAR`, nên mô hình không học tên biến.
+- Ở lớp đầu, nút 2 nhận thông tin của nút 3 qua cạnh ngược 3 → 2. Trọng số φ tính từ loại câu lệnh của nút 2 và các hàng xóm của nó (External FunctionCall, State Assignment, …), không từ nội dung, nên mô hình có thể học riêng mẫu "gọi ra ngoài rồi ghi trạng thái". Cùng lúc, `v_fun` gom vector của mọi câu lệnh; từ lớp thứ hai nút 2 nhận lại ngữ cảnh cả hàm từ `v_fun`.
+- B3 (L = 0) chỉ có `h_syn(2)`, không biết nút 3 hay loại câu lệnh. B2 có ngữ cảnh, nhưng mất thứ tự cha–con trong cây: hai câu lệnh cùng tập token mà khác cấu trúc cho cùng một vector.
+
+Các tính chất này được kiểm bằng test trong `implement/tests/test_ssgnn_paper.py`: attention tính tay trên một đồ thị nhỏ, φ chỉ đổi khi đổi loại câu lệnh, nút câu lệnh cần cạnh ngược mới nhận được thông tin từ `v_fun`, B3 không đổi điểm khi đổi đồ thị, B2 không đổi điểm khi đổi hình cây.
 
 **Các lựa chọn và nguồn của chúng.**
 
 | Thành phần | Nhóm chọn | Nguồn |
 | --- | --- | --- |
 | Đơn vị dự đoán | Nút câu lệnh của đồ thị từng hàm | [TL, trang 4–5] |
-| Vị trí Tree-LSTM | Child-sum, áp **một lần** trước GNN | "Child-sum" và "trước" theo [TL, trang 2–3]; "một lần" là [ĐX, CXM-06] |
-| Vector câu lệnh | Trạng thái ở gốc cây | [ĐX]; BSP_SC lấy trung bình mọi nút cây [NTC-07] |
-| Embedding token | Học từ đầu, d_x = 100 | [ĐX]; con số 100 theo BSP_SC [NTC-07] |
-| GNN nền, số bước | GGNN, K ∈ {2, 3, 4} | [ĐX, CXM-06] |
-| Cạnh | CFG hai chiều, không phân biệt loại | [ĐX] |
-| Hàm mất mát | BCE có trọng số lớp dương w₊ = min(N_neg/N_pos, 50) | [ĐX, CXM-06] |
-| Tối ưu | Adam, lr ∈ {10⁻³; 3·10⁻⁴}, cắt gradient 1,0, lô 32 đồ thị, tối đa 100 epoch, dừng sau 10 epoch không tăng F1 val | [ĐX]; BSP_SC dùng lr 0,01 [NTC-07] |
-| Ngưỡng | τ và τ_c chọn trên validation | [ĐX] |
+| Thứ tự | Tree-LSTM một lần cho mỗi cây, rồi lớp đồ thị | [TLT-08, pt. 1–2] |
+| Vector câu lệnh | Trạng thái ở gốc cây | [TLT-10, pt. 2] |
+| Embedding | Học từ đầu, d_x = 100 | 100 theo [TLT-17]; học từ đầu là [ĐX, K2] |
+| Loại câu lệnh | Bảng `stmt-types-v1`, External/Internal theo `call_kind` | Ý tưởng [TLT-05]; cách ánh xạ [ĐX, K4] |
+| Cạnh | CFG và cạnh tới `v_fun`/`v_loop`, hai chiều; không có def-use | Nút ảo [TLT-06]; hai chiều [ĐX, K5]; thiếu def-use [K1] |
+| Lớp đồ thị | GCN với attention theo loại, K = 4, L ∈ {1, 2, 3} | Công thức [TLT-09, TLT-11]; K, L [ĐX, K6] |
+| Đầu phân loại | MLP trên `[h_syn \| h_sem]` | [TLT-12, pt. 6] |
+| Hàm mất mát | BCE có trọng số lớp dương w₊ = min(N_neg/N_pos, 50) | [ĐX]; bài báo không nói |
+| Tối ưu | Adamax, lr ∈ {0,002; 0,0005}, warmup tuyến tính 1 epoch, lô 1024 đồ thị, cắt gradient 1,0, tối đa 100 epoch, dừng sau 10 epoch không tăng F1 val | Adamax, warmup, lô 1024 [TLT-17]; lr, độ dài warmup [ĐX, K8]; đơn vị lô [CXM, K7] |
+| Ngưỡng | τ và τ_c chọn trên validation | [ĐX, K10] |
 
-**Kích thước mô hình.** Từ vựng xây từ train có 38 token `types` và 1.815 token `values`, tức 185.300 tham số embedding. Từ vựng này được dựng ở lần kiểm tra kỹ thuật, có `vocab_hash` `446bb26ce9143dc0` trong `implement/results/check/technical-check.json`. Với cấu hình mặc định (d_h = 150, K = 3):
+**Kích thước mô hình.** Từ vựng xây từ train có 38 token `types` và 1.815 token `values`, tức 185.300 tham số embedding token (`vocab_hash` `446bb26ce9143dc0` trong `implement/results/check/technical-check.json`). Với cấu hình mặc định (d_h = 64, L = 2):
 
-| Mô hình | Tree-LSTM | GGNN | Chiếu trung bình (B2) | Đầu phân loại | Tổng, kể cả embedding |
-| --- | --- | --- | --- | --- | --- |
-| SS-GNN | 150.600 | 203.400 | — | 11.401 | 550.701 |
-| B2 | — | 203.400 | 15.150 | 11.401 | 415.251 |
-| B3 | 150.600 | — | — | 11.401 | 347.301 |
+| Mô hình | Tree-LSTM | Lớp đồ thị | Embedding loại câu lệnh | Chiếu trung bình (B2) | Đầu phân loại | Tổng, kể cả embedding |
+| --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 42.240 | 60.416 | 3.600 | — | 8.321 | 299.877 |
+| B2 | — | 60.416 | 3.600 | 6.464 | 8.321 | 264.101 |
+| B3 | 42.240 | — | — | — | 4.225 | 231.765 |
 
-Số liệu từ `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml`. Mô hình nhỏ, nên chi phí nằm ở cách tính Tree-LSTM theo từng tầng của cây, không nằm ở số tham số (mục 4.3).
+Số liệu từ `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml`. Lớp đồ thị lớn hơn Tree-LSTM chủ yếu vì ma trận chiếu loại câu lệnh cho 4 đầu attention (100 × 256 mỗi lớp).
+
+**Kiến trúc cũ.** Trước khi có toàn văn, nhóm đã cài Tree-LSTM (d_h = 150) → GGNN 3 bước → MLP chỉ trên vector sau GNN (550.701 tham số). Kiến trúc này vẫn nạp và tái lập được qua `configs/model/legacy/` (P-04 mục 3.4), nhưng không dùng cho E-04. Mỗi checkpoint và mỗi dòng registry ghi định danh kiến trúc (`architecture`, ví dụ `paper/typeattn/stmt-types-v1`), nên không thể nhầm kết quả của hai kiến trúc.
 
 ## 4.2. Các phương pháp so sánh
 
@@ -893,16 +908,16 @@ Mỗi phương pháp so sánh trả lời một câu hỏi riêng (P-04 mục 3.
 
 | Mã | Phương pháp | Khác SS-GNN ở đâu | Câu hỏi trả lời |
 | --- | --- | --- | --- |
-| **B2** | GNN không học cú pháp | Thay Tree-LSTM bằng trung bình embedding token của cây, chiếu d_x → d_h | Tree-LSTM có giúp gì không |
-| **B3** | Tree-LSTM không ngữ cảnh | K = 0: không truyền thông điệp, mỗi câu lệnh được phân loại riêng | Ngữ cảnh CFG có giúp gì không |
+| **B2** | Không học cú pháp dạng cây | Thay Tree-LSTM bằng trung bình embedding token của cây, chiếu d_x → d_h; phần đồ thị giữ nguyên | Tree-LSTM có giúp gì không |
+| **B3** | Không học trên đồ thị | L = 0: bỏ lớp attention theo loại câu lệnh và GCN; MLP chỉ trên h_syn | Ngữ cảnh đồ thị (CFG, hàm, vòng lặp, loại câu lệnh) có giúp gì không |
 | **B0a** | Luật: mọi lời gọi ra ngoài | Báo mọi câu lệnh có lời gọi ra ngoài | Mô hình có hơn luật đơn giản nhất không |
 | **B0b** | Luật: gọi rồi ghi trạng thái | Báo lời gọi ra ngoài có đường đi trên CFG tới một lệnh ghi trạng thái | Mô hình có hơn mẫu reentrancy kinh điển không |
 | **B1** | Slither 0.11.6 | `reentrancy-eth` + `reentrancy-no-eth`, ánh xạ cảnh báo về câu lệnh (phần 3, mục 3.8) | Mô hình so với một công cụ phân tích tĩnh |
 
-- B2 và B3 khác SS-GNN **đúng một thành phần**. Test `test_config_files_differ_only_in_the_removed_component` và `test_parameter_sets_differ_only_in_the_removed_component` kiểm tra điều này trên tệp cấu hình và trên tập tham số.
+- B2 và B3 khác SS-GNN **đúng một thành phần**. Test `test_config_files_differ_only_in_the_removed_component` và `test_parameter_sets_differ_only_in_the_removed_component` (`implement/tests/test_ssgnn_paper.py`) kiểm tra điều này trên tệp cấu hình và trên tập tham số.
 - B0 và B1 chỉ cho điểm 0 hoặc 1, nên không có PR-AUC.
 
-**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Bài báo so với ba phương pháp học sâu và hai công cụ phân tích tĩnh [TL, trang 4; TL-14]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Trong hai công cụ phân tích tĩnh, nhóm hiểu một là Slither và đã dùng làm B1 [CXM-08]. Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. Bốn loại GNN của bài báo được so ở việc mở rộng X-01, không thuộc phần cốt lõi.
+**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Ở RQ1 bài báo so với TMP, Peculiar, CBGRU, Smartcheck và Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Nhóm dùng Slither làm B1; Smartcheck không được cài lại. Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. So sánh với bốn GNN của RQ3 là việc mở rộng X-01 (mục 4.9).
 
 ## 4.3. Thiết lập thực nghiệm
 
@@ -910,11 +925,12 @@ Mỗi phương pháp so sánh trả lời một câu hỏi riêng (P-04 mục 3.
 
 - Mỗi lần chạy kiểm tra sha256 của dữ liệu với `implement/configs/data-v1.lock.json` trước khi bắt đầu.
 - Dữ liệu lệch lớp mạnh: chỉ 5.775/774.083 câu lệnh train (0,75%) có nhãn 1 (`implement/docs/reports/data-stats.md`). Vì N_neg/N_pos ≈ 133 vượt trần, trọng số lớp dương w₊ dừng ở trần 50.
+- Với lô 1024 hàm, một epoch có 102 bước tối ưu; warmup kéo dài đúng 102 bước đầu.
 
-**Chọn siêu tham số (E4-tune).** Mỗi phương pháp học chạy trên một lưới với seed 0 (P-04 mục 6.1):
+**Chọn siêu tham số (E4-tune).** Mỗi phương pháp học chạy trên một lưới với seed 0, quanh cấu hình của bài báo (P-04 mục 6.1):
 
-- lưới đầy đủ: d_h ∈ {100, 150}, K ∈ {2, 3, 4}, dropout ∈ {0,1; 0,3}, lr ∈ {10⁻³; 3·10⁻⁴}. SS-GNN và B2 có 24 cấu hình mỗi phương pháp, B3 có 8 (K = 0), tổng 56 run;
-- lưới thu gọn, dùng khi thiếu tài nguyên: cố định d_h = 150 và dropout = 0,1. SS-GNN và B2 có 6 cấu hình, B3 có 2, tổng 14 run. Nếu dùng lưới này, mục 4.4 ghi rõ.
+- lưới đầy đủ: d_h ∈ {64, 128}, L ∈ {1, 2, 3}, dropout ∈ {0,1; 0,3}, lr ∈ {0,002; 0,0005}. SS-GNN và B2 có 24 cấu hình mỗi phương pháp, B3 có 8 (L = 0), tổng 56 run;
+- lưới thu gọn, dùng khi thiếu tài nguyên: cố định d_h = 64 và dropout = 0,1 như bài báo. SS-GNN và B2 có 6 cấu hình, B3 có 2, tổng 14 run. Nếu dùng lưới này, mục 4.4 ghi rõ.
 
 Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** cao nhất; gặp hòa thì chọn mô hình ít tham số hơn.
 
@@ -930,22 +946,14 @@ Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** 
 - `config_hash` khác cấu hình final;
 - cặp (phương pháp, seed) đã có một dòng test hợp lệ trong registry.
 
-**Truy vết từng con số.** Mỗi lần chạy ghi một dòng vào `implement/results/registry.csv`. Từ `run_id` lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán. Mọi bảng ở mục 4.4 sinh từ registry, không gõ tay.
+**Truy vết từng con số.** Mỗi lần chạy ghi một dòng vào `implement/results/registry.csv`. Từ `run_id` lấy được commit, `config_hash`, kiến trúc, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán. `run_full --verify` đối chiếu lại từng dòng với tệp thật. Mọi bảng ở mục 4.4 sinh từ registry, không gõ tay.
 
 **Tính lặp lại.**
 
-- `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ.
+- `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ. Mô hình tránh phép lấy hàng `x[idx]` vì đạo hàm của nó không tất định trên CPU nhiều luồng; test kiểm tra gradient giống hệt từng bit (P-04 mục 4.4).
 - Khi huấn luyện trên GPU, phép scatter có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 [ĐX]. Dung sai đo được ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
 
-**Chi phí tính toán** (lần kiểm tra kỹ thuật trên RTX 3050 Ti Laptop; `implement/docs/reproduce.md` mục 4; không phải kết quả thí nghiệm):
-
-| Mô hình | ms mỗi lô 32 đồ thị | Giây mỗi epoch |
-| --- | --- | --- |
-| SS-GNN | 34–39 | 125–144 |
-| B3 | 34–35 | 124–128 |
-| B2 | 6,5–8,4 | 24–31 |
-
-Tree-LSTM chiếm gần hết thời gian, vì nó phải duyệt cây theo từng tầng, từ lá lên gốc. Thời gian của lần chạy chính thức sẽ được bổ sung sau khi chạy.
+**Chi phí tính toán.** Số đo cũ trong `implement/docs/reproduce.md` mục 4 là của kiến trúc cũ với lô 32, nên không dùng cho kiến trúc mới. Thời gian mỗi lô 1024 và mỗi epoch của kiến trúc mới được đo bằng `run_full --check` trên máy huấn luyện (`implement/results/check/technical-check.json`) và điền vào đây cùng thời gian của lần chạy chính thức.
 
 **Cách đo** (P-04 mục 7; phần 1, mục 1.6):
 
@@ -960,7 +968,7 @@ Tree-LSTM chiếm gần hết thời gian, vì nó phải duyệt cây theo từ
 | # | Câu hỏi | So sánh | Kết luận "có" khi |
 | --- | --- | --- | --- |
 | Q1 | Tree-LSTM có giúp không | SS-GNN với B2 | Khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 |
-| Q2 | Ngữ cảnh CFG có giúp không | SS-GNN với B3 | Như Q1 |
+| Q2 | Ngữ cảnh đồ thị có giúp không | SS-GNN với B3 | Như Q1 |
 | Q3 | Mô hình có hơn luật không | SS-GNN với B0a, B0b | Như Q1; xem thêm F1 trên tập ứng viên, nơi B0a luôn có Recall = 1 |
 | Q4 | Mô hình so với Slither ra sao | SS-GNN với B1, chỉ trên tệp Slither chạy được | Như Q1. Đọc kèm phần 3, mục 3.8: Slither đo một điều khác nhãn SBP |
 | Q5 | Nhiễu nhãn ảnh hưởng thế nào | F1 theo nhãn chấm tay và theo nhãn tự động, trên cùng 150 câu lệnh của D-07 | Không có ngưỡng; chỉ báo chênh lệch |
@@ -1017,7 +1025,7 @@ Tree-LSTM chiếm gần hết thời gian, vì nó phải duyệt cây theo từ
 
 **Nhận xét:** (viết sau khi chạy)
 
-### 4.4.2. Vai trò của ngữ cảnh đồ thị (Q2: SS-GNN so với B3)
+### 4.4.2. Vai trò của phần học trên đồ thị (Q2: SS-GNN so với B3)
 
 Đọc: Bảng 4.2, dòng SS-GNN và B3; Bảng 4.3, dòng B3.
 
@@ -1048,12 +1056,12 @@ Bài báo báo cáo Precision 91,40% và Recall 89,77% cho reentrancy [TL, trang
 1. **Khác mức.** Hai số đó là kết quả **cấp hợp đồng** [TL-20]. Kết quả chính của nhóm là mức câu lệnh.
 2. **Khác dữ liệu.**
    - Nhóm tự xây `data-v1` từ `sbp_dataset` và SmartBugs-wild, lọc gần trùng và chia train/val/test theo nhóm (phần 2).
-   - Mã BSP_SC của tác giả xáo ngẫu nhiên (không đặt seed) rồi cắt 80/10/10 theo từng đồ thị, không theo nhóm hợp đồng [NTC-07]. Cách chia trong bài báo chưa rõ [CXM-04].
+   - Bài báo lấy 6.000 hợp đồng solc 0.5–0.8 [TLT-15]; `data-v1` có cả solc 0.4. Mã BSP_SC của tác giả xáo ngẫu nhiên (không đặt seed) rồi cắt 80/10/10 theo từng đồ thị, không theo nhóm hợp đồng [NTC-07]; toàn văn không mô tả cách chia [CXM-04].
 3. **Khác luật nhãn.**
    - Nhóm đặt nhãn ở câu lệnh có lời gọi ra ngoài (luật L1).
-   - Mẫu dữ liệu của tác giả cho thấy nhãn đặt ở nút modifier [NTC-04]. Bài báo làm cách nào vẫn chưa rõ [CXM-03].
-4. **Khác mô hình.** Nhóm hiện thực SS-GNN từ vài câu mô tả. Kiến trúc, siêu tham số và embedding của tác giả chưa biết [CXM-06, CXM-14].
-5. **Thiếu thông tin để đối chiếu.** Giá trị F1 tương ứng bị cắt trong bản in [TL-20]. Thiết lập thực nghiệm đầy đủ nằm ở phần nhóm chưa xem được [CXM-07].
+   - Mẫu dữ liệu của tác giả cho thấy nhãn đặt ở nút modifier [NTC-04]. Toàn văn chỉ nói đoạn mã đã gỡ SBP nhận nhãn vulnerable, không nói câu lệnh nào khi SBP là modifier [TLT-03, CXM-03].
+4. **Khác mô hình.** Nhóm hiện thực theo pt. 1–6 của toàn văn, nhưng không có cạnh def-use, không dùng InferCode, và tự chọn số lớp, số đầu attention, lr (sổ căn cứ mục 14, K1–K8).
+5. **Bảng mức câu lệnh của bài báo gộp 7 loại lỗ hổng.** Table 5 và Table 7 là mức câu lệnh nhưng gộp IO, ERC20-TOD, RE, UR, ULC, DosGL, AC [TLT-19, TLT-20]; Table 6 chỉ cho Recall của từng loại. Table 7 còn có chỗ không nhất quán: P và R của SS-GNN đảo chỗ so với Table 5, F1 của GAT tính lại từ P, R là 78,53 thay vì 75,52 [TLT-21].
 
 Phép so có ý nghĩa là phép so **trong cùng dữ liệu, cùng nhãn và cùng cách đo**: SS-GNN so với B0, B1, B2, B3 ở mục 4.4. Bảng mức hợp đồng có ở Bảng 4.2, nhưng chỉ để đọc cùng đơn vị với các phương pháp cấp hợp đồng, không để so với bài báo.
 
@@ -1074,8 +1082,8 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 
 | # | Nhận định | Căn cứ hoặc cách kiểm | Kết quả |
 | --- | --- | --- | --- |
-| N1 | Huấn luyện chậm hơn GNN thường khoảng 4–6 lần mỗi epoch | **Đã đo:** 125–144 giây so với 24–31 giây của B2 (mục 4.3) | Đã có |
-| N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | (sau khi chạy) |
+| N1 | Tree-LSTM làm huấn luyện chậm hơn hẳn mô hình không có cây | So thời gian mỗi epoch của SS-GNN với B2 (mục 4.3). Với kiến trúc cũ đã đo được 125–144 giây so với 24–31 giây; kiến trúc mới đo lại bằng `--check` | (sau khi chạy) |
+| N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ (loại câu lệnh không phân tích liên thủ tục, K4), không có cạnh def-use (K1) | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | (sau khi chạy) |
 | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi chạy) |
 | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | (sau khi chạy) |
 | N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |
@@ -1083,7 +1091,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 ## 4.7. Hạn chế và mối đe dọa tính hợp lệ
 
 - **Tính hợp lệ nội tại.**
-  - Kiến trúc được dựng từ mô tả ngắn của bài báo [CXM-06]. Kết quả là của SS-GNN theo cách hiểu của nhóm, không phải của mô hình gốc.
+  - Kiến trúc theo pt. 1–6 của toàn văn, nhưng còn 11 điểm khác bài báo (sổ căn cứ mục 14), quan trọng nhất là thiếu cạnh def-use và không có InferCode. Kết quả là của SS-GNN do nhóm hiện thực, không phải của mô hình gốc.
   - Lưới siêu tham số nhỏ. Nếu dùng lưới thu gọn thì không gian tìm càng hẹp.
 - **Tính hợp lệ cấu trúc.** Nhãn SBP đo "câu lệnh lập trình viên thấy cần khóa", không đo "câu lệnh khai thác được". Kiểm tra nhãn D-07 do tác tử AI chấm, không phải chuyên gia (phần 2, mục 2.7).
 - **Tính hợp lệ bên ngoài.**
@@ -1097,11 +1105,29 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | --- | --- |
 | Số hàm, câu lệnh, tỷ lệ nhãn 1 của `data-v1` | `implement/docs/reports/data-stats.md` |
 | Kích thước từ vựng, `vocab_hash` | `implement/results/check/technical-check.json`; từ vựng dựng từ train |
-| Số tham số | `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml` |
-| Thời gian mỗi lô, mỗi epoch | `implement/docs/reproduce.md` mục 4 |
+| Số tham số | `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml` và từ vựng 38/1.815 token |
+| Loại câu lệnh và nút ảo của ví dụ F02 | `sbpvd.features.stmt_types.virtual_layout`; test `test_demo_graphs_carry_call_kind_like_the_dataset` |
+| Công thức, thiết lập và bảng của bài báo | Sổ căn cứ `implement/docs/evidence-log.md`, mục 13 (TLT-xx, trang toàn văn) |
+| Thời gian mỗi lô, mỗi epoch | `run_full --check` trên máy huấn luyện (`implement/results/check/technical-check.json`) |
 | Độ phủ của Slither trên test | Phần 3, mục 3.8; báo cáo E-03 |
 | Kết quả chấm nhãn D-07 | `implement/docs/reports/label-audit.md` |
 | Mọi bảng ở mục 4.4 | `implement/results/registry.csv` → `implement/results/tables/*.md`, sinh bởi `run_full` |
+
+## 4.9. Kịch bản điểm cộng: so lớp GNN như RQ3 của bài báo (X-01)
+
+**Vì sao chọn kịch bản này.** RQ3 của bài báo so SS-GNN với GGNN, GCN, GAT, GATv2 ở mức câu lệnh [TLT-14] và là một trong ba câu hỏi nghiên cứu chính. Kịch bản này dùng lại toàn bộ dữ liệu, giao thức và khóa test của E-04, nên làm được trong phạm vi của nhóm.
+
+**Thiết kế (chốt trước khi chạy, P-04 mục 3.3).**
+
+- Bốn phương pháp `rq3-gcn`, `rq3-ggnn`, `rq3-gat`, `rq3-gatv2` là B2 với lớp attention theo loại câu lệnh thay bằng lớp GNN tương ứng của PyTorch Geometric. Đồ thị, nút ảo, đầu vào túi token và đầu phân loại giữ nguyên.
+- Bài báo cho các GNN này đọc nút như chuỗi token của câu lệnh [TLT-23]. Khung B2 (trung bình embedding token) là cách gần nhất trong mã của nhóm.
+- Hai phép so trả lời hai câu hỏi khác nhau:
+  - **B2 − rq3-\***: chỉ đổi lớp truyền thông điệp. Trả lời: attention theo loại câu lệnh có hơn GNN phổ biến khi cùng biểu diễn nút không;
+  - **SS-GNN − rq3-\***: đổi cả biểu diễn nút (Tree-LSTM) lẫn lớp truyền thông điệp, giống cách đặt của Table 7. Trả lời: mô hình đầy đủ có hơn GNN phổ biến không.
+- Lưới thu gọn (6 cấu hình mỗi phương pháp), seed 0 để chọn, 3 seed trên test, khóa test và bootstrap ghép cặp như E-04. Mỗi (phương pháp, seed) chạy trên test đúng một lần.
+- Không so với số của Table 7 (sổ căn cứ TLT-21, mục 4.5).
+
+**Tình trạng.** Chưa có kết quả thật. Lệnh `python -m sbpvd.scripts.run_full --x01 --grid reduced` đã chạy thông trên dữ liệu giả (`tests/test_run_full.py::test_x01_runs_after_e04_with_its_own_rows_and_test_lock`): từ chối chạy khi E-04 chưa xong, thêm dòng `X1-tune`, `X1-main` vào registry, `--verify` đạt, chạy lại không đổi registry. Trên `data-v1`, X-01 chạy sau khi E-04 đã ✅, theo luật việc mở rộng của `AGENTS.md`. Bảng và hình sẽ sinh vào `implement/results/x01/` và `implement/docs/reports/experiments.md` mục 8; phần này chỉ ghi là đã thực nghiệm khi các dòng `X1-main` có trong registry.
 
 # 5. Kết luận
 
@@ -1112,7 +1138,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 - **Hiện thực các giai đoạn chính của bài báo**, theo nhánh "bài báo không có mã nguồn chia sẻ công khai" (phần 1, mục 1.7):
   - xây dữ liệu mức câu lệnh bằng cách gỡ khóa chống gọi lại (phần 2);
   - đồ thị mã với cây AST trong từng nút CFG, chạy trên solc 0.4 tới 0.8 (phần 3);
-  - mô hình SS-GNN theo cách hiểu của nhóm, cùng các phương pháp so sánh (phần 4).
+  - mô hình SS-GNN theo công thức của toàn văn, cùng các phương pháp so sánh và kịch bản X-01 so lớp GNN như RQ3 (phần 4).
 - **Kiểm chứng từng thành phần** bằng đáp án viết tay, đối chiếu với công cụ độc lập (Slither) và với dữ liệu của tác giả (phần 2, mục 2.8; phần 3, mục 3.5–3.6).
 - **Kiểm tra chất lượng nhãn** trên 150 câu lệnh của tập test, và báo cáo thẳng kết quả: nhãn 1 chủ yếu là khóa phòng xa (phần 2, mục 2.7).
 - **Thực nghiệm có kiểm soát**: siêu tham số chỉ chọn trên validation, khóa tập test trong mã, mọi con số truy được về `run_id`, một lệnh chạy lại toàn bộ (phần 4, mục 4.3).
@@ -1126,7 +1152,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 - **Nhãn đo chỗ đặt khóa, không đo lỗ hổng đã xác nhận.** Hướng tiếp: kiểm tra nhãn bởi chuyên gia, và báo thêm chỉ số trên nhãn đã kiểm tra.
 - **Mô hình chỉ thấy thân hàm.** Hướng tiếp: thêm cạnh phụ thuộc dữ liệu (việc mở rộng X-05), phân tích liên thủ tục.
 - **Chỉ có reentrancy.** Hướng tiếp: thêm một loại SBP hoặc loại lỗ hổng thứ hai.
-- **Chưa đối chiếu được với toàn văn bài báo.** Các điểm cần xác minh nằm ở sổ căn cứ, mục 10; khi có toàn văn, làm theo mục 11 của sổ.
+- **Mô hình còn khác bài báo ở vài điểm.** Đã đối chiếu với toàn văn; chỗ còn khác (không có cạnh def-use, không dùng InferCode, tự chọn số lớp và lr) ghi ở sổ căn cứ mục 14. Hướng tiếp: cạnh def-use (ý trên) và embedding tiền huấn luyện thay cho embedding học từ đầu.
 
 # Đối chiếu tiêu chí chấm
 
@@ -1135,9 +1161,9 @@ Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. N
 | # | Tiêu chí | Điểm | Minh chứng | Còn thiếu |
 | --- | --- | --- | --- | --- |
 | 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Buổi diễn tập đủ ba người có demo (`implement/slides/README.md` mục 4) |
-| 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào không có trong bản in đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md` | Không |
+| 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào nhóm tự chốt đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md`. Mô hình đã đối chiếu với toàn văn: công thức, trang và đoạn trích ở sổ căn cứ mục 13; chỗ mã còn khác bài báo và tác động ở mục 14 (K1–K11) | Không |
 | 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`) | Kết quả thực nghiệm và cột "Kết quả" của phần 4, mục 4.6; phân tích lỗi E-05; demo với checkpoint final |
-| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN được hiện thực và huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả của `run_full`. Chưa có: so bốn loại GNN như bài báo (việc mở rộng X-01), các loại lỗ hổng khác ngoài reentrancy |
+| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chốt cấu hình `implement/configs/model/rq3-*.yaml` và chạy thử trên dữ liệu giả (`tests/test_run_full.py`). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả của `run_full`, rồi kết quả X-01 (`run_full --x01`, chạy sau E-04). Chưa có: các loại lỗ hổng khác ngoài reentrancy |
 
 **Lưu ý khi chấm tiêu chí 4.** Kết quả của nhóm không so trực tiếp được với số của bài báo (phần 4, mục 4.5): khác mức đánh giá, dữ liệu, luật nhãn và mô hình. Điểm cộng, nếu có, dựa trên việc hiện thực và thực nghiệm được phương pháp, không dựa trên việc đạt bằng số của bài báo.
 
@@ -1216,6 +1242,7 @@ Bảng nguồn chép từ sổ căn cứ (`implement/docs/evidence-log.md`, mụ
 | S12 | [defect-datasets.github.io](https://defect-datasets.github.io/) | Danh mục bộ dữ liệu |
 | S13 | [Solidity 0.8.34, Security Considerations](https://docs.soliditylang.org/en/v0.8.34/security-considerations.html) | Tài liệu chính thức của Solidity |
 | S14 | [ethereum.org, Smart contract security](https://ethereum.org/en/developers/docs/smart-contracts/security/) | Tài liệu của cộng đồng Ethereum |
+| S15 | Toàn văn bài báo, JSS 209 (2024) 111919, 14 trang | Bài báo |
 
 **Công trình được nhắc trong báo cáo.** Các công trình dưới đây được bài báo trích (mã TL tương ứng trong sổ căn cứ), hoặc là công cụ, dữ liệu nhóm dùng.
 
@@ -1239,26 +1266,27 @@ Bảng nguồn chép từ sổ căn cứ (`implement/docs/evidence-log.md`, mụ
 - `03-bieu-dien-ma-demo.md:218: *(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*`
 - `03-bieu-dien-ma-demo.md:220: ## 3.10. Phân tích lỗi — chờ E-05`
 - `03-bieu-dien-ma-demo.md:233: *(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*`
-- `04-mo-hinh-thuc-nghiem.md:3: > **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5 và 4.7 đã viết xong. Mục 4.4 và 4.6 mới có k`
-- `04-mo-hinh-thuc-nghiem.md:177: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:183: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:189: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:195: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:201: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:207: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:213: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:220: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:226: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:232: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:238: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:244: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:270: | U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra `
-- `04-mo-hinh-thuc-nghiem.md:271: | U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |`
-- `04-mo-hinh-thuc-nghiem.md:272: | U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùn`
-- `04-mo-hinh-thuc-nghiem.md:273: | U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |`
-- `04-mo-hinh-thuc-nghiem.md:280: | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội b`
-- `04-mo-hinh-thuc-nghiem.md:281: | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi c`
-- `04-mo-hinh-thuc-nghiem.md:282: | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2`
-- `04-mo-hinh-thuc-nghiem.md:283: | N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |`
+- `04-mo-hinh-thuc-nghiem.md:3: > **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5, 4.7 và 4.9 đã viết xong. Mục 4.4 và 4.6 mới`
+- `04-mo-hinh-thuc-nghiem.md:181: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:187: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:193: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:199: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:205: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:211: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:217: (chưa chạy)`
+- `04-mo-hinh-thuc-nghiem.md:224: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:230: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:236: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:242: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:248: **Nhận xét:** (viết sau khi chạy)`
+- `04-mo-hinh-thuc-nghiem.md:274: | U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra `
+- `04-mo-hinh-thuc-nghiem.md:275: | U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |`
+- `04-mo-hinh-thuc-nghiem.md:276: | U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùn`
+- `04-mo-hinh-thuc-nghiem.md:277: | U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |`
+- `04-mo-hinh-thuc-nghiem.md:283: | N1 | Tree-LSTM làm huấn luyện chậm hơn hẳn mô hình không có cây | So thời gian mỗi epoch của SS-GN`
+- `04-mo-hinh-thuc-nghiem.md:284: | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội b`
+- `04-mo-hinh-thuc-nghiem.md:285: | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi c`
+- `04-mo-hinh-thuc-nghiem.md:286: | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2`
+- `04-mo-hinh-thuc-nghiem.md:287: | N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |`
 - `05-ket-luan.md:3: > **NHÁP (R-05).** Mục 5.1 và 5.3 đã viết. Mục 5.2 viết sau khi có kết quả của `run_full` và E-05, t`
 - `05-ket-luan.md:17: (viết sau khi chạy: một câu cho mỗi câu hỏi Q1–Q5 ở phần 4, mục 4.4, kèm số và `run_id`)`

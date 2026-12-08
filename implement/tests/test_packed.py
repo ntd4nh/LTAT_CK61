@@ -56,12 +56,13 @@ def test_batch_matches_pyg_collate_exactly(graphs, vocabs, packed):
         assert got.num_nodes == ref.num_nodes and got.num_graphs == ref.num_graphs
 
 
-@pytest.mark.parametrize("variant", S.VARIANTS)
-def test_model_gives_same_logits_on_packed_batches(graphs, vocabs, packed, variant):
-    cfg = S.load_config(S.ROOT / "configs" / "model" / f"{variant}.yaml")
+@pytest.mark.parametrize("name", ["ssgnn", "b2", "b3", "rq3-gcn", "rq3-ggnn", "rq3-gat", "rq3-gatv2", "legacy/ssgnn",
+                                  "legacy/b2", "legacy/b3"])
+def test_model_gives_same_logits_on_packed_batches(graphs, vocabs, packed, name):
+    cfg = S.load_config(S.ROOT / "configs" / "model" / f"{name}.yaml")
     cfg["model"].update({"d_x": 16, "d_h": 16})
     torch.manual_seed(0)
-    model = S.build_model(S.check_model_config({**S.MODEL_DEFAULTS, **cfg["model"]}), vocabs).eval()
+    model = S.build_model(S.resolve_model_config(cfg["model"]), vocabs).eval()
     items = T.tensorize(graphs, vocabs)
     with torch.no_grad():
         for idx in _orders(len(graphs)):
@@ -71,7 +72,7 @@ def test_model_gives_same_logits_on_packed_batches(graphs, vocabs, packed, varia
 def test_score_items_and_labels_match_graphset(graphs, vocabs, packed):
     data = TR.GraphSet.build(graphs, vocabs)
     torch.manual_seed(0)
-    model = S.build_model(S.check_model_config({**S.MODEL_DEFAULTS, "d_x": 16, "d_h": 16}), vocabs)
+    model = S.build_model(S.resolve_model_config({"arch": "paper", "d_x": 16, "d_h": 16}), vocabs)
     a = TR.score_items(model, data.items, 4)
     b = TR.score_items(model, packed, 4)
     assert all(torch.equal(x, y) for x, y in zip(a, b)) and len(a) == len(b)

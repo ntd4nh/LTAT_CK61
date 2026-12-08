@@ -6,7 +6,8 @@
 
 - Người trả lời chính nói trước; người khác chỉ bổ sung khi được mời.
 - Mỗi ý nói rõ nguồn: theo bài báo (kèm trang), mã/dữ liệu của tác giả, hay nhóm đề xuất. Không trình bày ý của nhóm như ý của bài báo.
-- Không mô tả Fig. 11 hay Table 4 của bài báo: nhóm chưa xem được.
+- Không mô tả Fig. 11 hay Table 4 của bài báo. Nhóm đã có toàn văn, nhưng quy tắc ở `AGENTS.md` mục 7 vẫn còn hiệu lực cho tới khi nhóm quyết định bỏ.
+- Trang của bài báo: [TL-xx, trang N] là bản in 8 trang; [TLT-xx, trang N] là toàn văn (sổ căn cứ mục 13).
 - Không biết thì nói không biết và nói cách nhóm sẽ kiểm tra.
 
 | Phần | Người trình bày | Câu hỏi |
@@ -24,7 +25,7 @@
 **Trả lời chính:** A – Nhi
 
 - Bài báo nói phần lớn phương pháp học sâu trước đây chỉ đánh giá trên reentrancy [TL, trang 5].
-- "7 loại" là của một nguồn thứ cấp; nhóm chưa xác minh được trên toàn văn [NTC-10, CXM-13].
+- Toàn văn xác nhận bài báo xét 7 loại ở mức câu lệnh (Table 6), reentrancy là một trong số đó [TLT-20, trang 11].
 - Nhóm tự làm toàn bộ pipeline, nên chọn phạm vi hẹp để làm kỹ, với hai dạng khóa R1a và R1b [ĐX].
 
 **Nguồn:** báo cáo phần 1, mục 1.2.
@@ -43,22 +44,23 @@
 
 **Trả lời chính:** A – Nhi
 
-- Đây là lập luận của nhóm, bản in không nêu trực tiếp [ĐX].
+- Đây là lập luận của nhóm [ĐX].
 - Cấp hợp đồng chỉ nói "có vấn đề"; người kiểm tra vẫn phải đọc từng hàm.
 - Với reentrancy, chỗ cần sửa là một câu lệnh: lời gọi ra ngoài đứng trước lệnh ghi trạng thái.
 - Kết quả mức câu lệnh kiểm chứng được: nhìn câu lệnh bị chỉ ra và xác nhận đúng hay sai.
 
 **Nguồn:** báo cáo phần 1, mục 1.3.
 
-### Q04. Nhóm chỉ có bản in 8 trang. Làm sao biết mình hiểu đúng bài báo?
+### Q04. Làm sao biết nhóm hiểu đúng bài báo?
 
 **Trả lời chính:** A – Nhi
 
 - Mỗi khẳng định về bài báo đều kèm trang và đoạn trích nguyên văn trong sổ căn cứ (`implement/docs/evidence-log.md`).
-- Phần nhóm tự thiết kế ghi [ĐX]; phần chưa chắc ghi [CXM] kèm cách xác minh khi có toàn văn.
-- Nhóm không mô tả những phần chưa xem được, như hình khung phương pháp và bảng kết quả.
+- Lúc đầu nhóm chỉ có bản in 8 trang; sau đó có toàn văn và đã đối chiếu lại: mô hình, dữ liệu, thiết lập, RQ3 [TLT-01 … TLT-25].
+- Phần nhóm tự thiết kế ghi [ĐX]; mọi chỗ mã khác bài báo được liệt kê, kèm tác động, ở sổ căn cứ mục 14 (K1–K11).
+- Phần còn chưa chắc ghi [CXM], ví dụ đơn vị của lô 1024 [CXM, K7].
 
-**Nguồn:** sổ căn cứ mục 9 (danh sách CXM).
+**Nguồn:** sổ căn cứ mục 10 (danh sách CXM), 13 và 14.
 
 ## Phần 2. Xây dữ liệu dựa trên SBP (A – Nhi)
 
@@ -184,7 +186,8 @@
 **Trả lời chính:** C – Danh
 
 - Hai số đó là kết quả cấp hợp đồng [TL, trang 5]; kết quả chính của nhóm là mức câu lệnh.
-- Khác dữ liệu, khác cách chia, khác luật nhãn, khác mô hình; F1 của bài báo bị cắt trong bản in.
+- Mức câu lệnh, bài báo báo SS-GNN gộp 7 loại lỗ hổng [TLT-19, trang 11]; nhóm chỉ làm reentrancy, với dữ liệu, cách chia và luật nhãn khác [K9].
+- Mô hình của nhóm cũng còn khác: không có cạnh def-use, không có InferCode [K1, K2].
 - Phép so có ý nghĩa là so trong cùng dữ liệu và cách đo: SS-GNN với B0–B3.
 
 **Nguồn:** báo cáo phần 4, mục 4.5.
@@ -193,20 +196,23 @@
 
 **Trả lời chính:** C – Danh
 
-- Đúng ở ý chính có trong bản in: child-sum Tree-LSTM học cú pháp trước khi truyền thông điệp [TL, trang 2–3].
-- Phần còn lại do nhóm tự chốt: Tree-LSTM áp một lần, GGNN, cạnh hai chiều, hàm mất mát, siêu tham số [ĐX, CXM-06].
-- Vì vậy báo cáo luôn gọi là "SS-GNN theo cách hiểu của nhóm".
+- Đúng ở ba thành phần và công thức của toàn văn: Tree-LSTM child-sum ra `h_syn`, GCN với attention K đầu theo loại câu lệnh ra `h_sem`, MLP trên `[h_syn | h_sem]` [TLT-08 … TLT-12, trang 7–8].
+- Có 36 loại câu lệnh (gồm State/Memory Assignment, External/Internal FunctionCall) và hai nút ảo `v_fun`, `v_loop` như trang 6–7 [TLT-05, TLT-06].
+- Thiết lập theo trang 9: embedding 100, vector ẩn 64, Adamax, warmup tuyến tính, dropout 0,1, lô 1024 [TLT-17].
+- Còn khác ở 11 điểm, ghi kèm tác động; lớn nhất là thiếu cạnh def-use (K1) và không dùng InferCode (K2). Kiến trúc cũ Tree-LSTM → GGNN vẫn nạp được (`configs/model/legacy/`).
 
-**Nguồn:** báo cáo phần 4, mục 4.1.
+**Nguồn:** báo cáo phần 4, mục 4.1; sổ căn cứ mục 14; đặc tả P-04 mục 3.1.
 
-### Q18. Sao chọn GGNN? Sao không thử GCN, GAT?
+### Q18. Sao dùng GCN có attention theo loại câu lệnh? So với GGNN, GCN, GAT, GATv2 thì sao?
 
 **Trả lời chính:** C – Danh
 
-- GGNN là mô hình đầu tiên trong danh sách bài báo so sánh, và được dùng nhiều cho lỗ hổng trên đồ thị mã [ĐX].
-- So bốn loại GNN, có và không có Tree-LSTM, là việc mở rộng X-01. Mã đã hỗ trợ (`gnn_type`), chỉ chưa chạy.
+- Đó là lớp của bài báo; lý do bài báo nêu: attention dựa trên loại câu lệnh, không dựa trên nội dung nút như GGNN, GAT, GATv2 [TLT-22, trang 12].
+- Kịch bản điểm cộng X-01 đã chốt và đã chạy thử trên dữ liệu giả: bốn cấu hình `rq3-*` giữ khung B2, chỉ đổi lớp GNN; chưa chạy trên dữ liệu thật.
+- B2 so với `rq3-*` chỉ đổi lớp GNN; SS-GNN so với `rq3-*` đổi cả biểu diễn nút lẫn lớp GNN, giống Table 7 của bài báo [TLT-23].
+- Số của Table 7 chỉ làm bối cảnh: có chỗ không nhất quán, ví dụ tính lại F1 của GAT ra 78,53 thay vì 75,52 [TLT-21].
 
-**Nguồn:** báo cáo phần 4, mục 4.1, 4.2; đặc tả P-04 mục 6.
+**Nguồn:** báo cáo phần 4, mục 4.9; đặc tả P-04 mục 3.3.
 
 ### Q19. Làm sao chắc không có rò rỉ từ tập test?
 
@@ -245,7 +251,7 @@
 
 - Kết luận theo đúng luật đã chốt trước khi chạy, kể cả khi kết quả không ủng hộ mô hình.
 - Bảng ưu và nhược điểm giữ mọi dòng; dòng nào kết quả không ủng hộ thì ghi đúng như vậy.
-- Kết quả là của SS-GNN theo cách hiểu của nhóm trên dữ liệu của nhóm, không bác bỏ được bài báo.
+- Kết quả là của SS-GNN do nhóm hiện thực (còn khác bài báo ở K1–K11, sổ căn cứ mục 14) trên dữ liệu của nhóm, không bác bỏ được bài báo.
 - ⏳ Câu trả lời cụ thể theo Bảng 4.2, 4.3.
 
 **Nguồn:** báo cáo phần 4, mục 4.4, 4.6.

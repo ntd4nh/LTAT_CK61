@@ -2,7 +2,7 @@
 
 > **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong; B – Trường làm thay A – Nhi).
 >
-> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
+> Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Về sau nhóm có toàn văn; mã `TLT-xx` chỉ trang của toàn văn (sổ căn cứ mục 13). Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
 
 ## 1.1. Hợp đồng thông minh và vì sao lỗ hổng nguy hiểm
 
@@ -56,7 +56,7 @@ Khóa chống gọi lại là một **SBP** (security best practice, cách làm 
 - **R1a:** modifier khóa chống gọi lại;
 - **R1b:** khóa viết thẳng trong thân hàm.
 
-Theo một nguồn thứ cấp, bài báo xét 7 loại lỗ hổng [NTC-10]. Nhóm chưa xác minh được điều này trên toàn văn [CXM-13], nên chỉ coi phạm vi của nhóm là phạm vi rút gọn so với bài báo.
+Bài báo xét 7 loại lỗ hổng ở mức câu lệnh: IO, ERC20-TOD, RE (reentrancy), UR, ULC, DosGL, AC [TLT-20, trang 11 của toàn văn; trước đó nhóm chỉ biết qua nguồn thứ cấp NTC-10]. Phạm vi của nhóm vì vậy là phạm vi rút gọn so với bài báo: một trong bảy loại.
 
 ## 1.3. Các hướng phát hiện hiện có và mức chi tiết
 
@@ -204,14 +204,15 @@ Chỉ số chính là Precision, Recall, F1, và PR-AUC với phương pháp có
 | 1 | Không tìm thấy mã SS-GNN ở đâu: không có trong repo BSP_SC của tác giả; repo `SC_BSP_VDR` rỗng; tìm trên GitHub theo "SS-GNN", "syntax sensitive", "tree-lstm solidity" không thấy repo liên quan | NTC-06, NTC-09; kế hoạch mục A.6 |
 | 2 | BSP_SC chỉ là một phần pipeline: có Tree-LSTM nhưng không có GNN trên CFG; thiếu module `sol_analyzer.*` nên không chạy được nguyên trạng | NTC-06, NTC-14 |
 | 3 | BSP_SC không ghi là mã của bài báo: mô tả repo là "work3", không có README mô tả bài báo, không có giấy phép, cập nhật lần cuối 23/09/2022 | NTC-06 |
-| 4 | Toàn văn không có bản truy cập mở, nên không đọc được mục Data availability | NTC-01, CXM-11 |
+| 4 | Toàn văn không có bản truy cập mở. Bản nhóm có được về sau không trỏ tới mã (căn cứ 6) | NTC-01 |
 | 5 | Thứ được công khai và có liên hệ với bài báo là bộ dữ liệu `sbp_dataset`, không phải mã mô hình | NTC-02, NTC-12 |
+| 6 | Toàn văn: mục Data availability ghi "Data will be made available on request"; mục 5.2.1 chỉ trỏ `sbp_dataset` cho mã hợp đồng của bộ dữ liệu. Không có liên kết tới mã mô hình | TLT-24, TLT-15 |
 
 **Bằng chứng ngược.** Một bài tổng hợp (Ressi và cộng sự) đánh dấu bài báo là "có mã" [NTC-10], nhưng không chỉ ra repo nào. Danh mục defect-datasets ghi "available" [NTC-12], nhưng mục đó trỏ tới `sbp_dataset`, tức dữ liệu. Hai nguồn này không đủ để đổi quyết định.
 
 **Phần tận dụng của tác giả [NTC].** Nhóm dùng bộ dữ liệu công khai `sbp_dataset` làm nguồn hợp đồng, và đọc mã BSP_SC để tham khảo. Nhóm không phát hành lại dữ liệu này vì repo không có giấy phép. Phần SBP, đồ thị và mô hình do nhóm tự hiện thực theo đặc tả P-02, P-03, P-04.
 
-**Khi nào xem lại.** Nếu tìm thấy mã SS-GNN chạy được, hoặc có toàn văn cho thấy mục Data availability trỏ tới mã, nhóm xem lại quyết định này theo mục A.7 của kế hoạch.
+**Khi nào xem lại.** Nếu tìm thấy mã SS-GNN chạy được, nhóm xem lại quyết định này theo mục A.7 của kế hoạch. Toàn văn đã đọc: mục Data availability không trỏ tới mã, nên quyết định giữ nguyên.
 
 ## 1.8. Bố cục các phần sau
 

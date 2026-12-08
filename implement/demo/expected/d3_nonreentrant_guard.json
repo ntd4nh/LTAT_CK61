@@ -1,7 +1,7 @@
 {
   "file": "d3_nonreentrant_guard.sol",
   "solc_version": "0.8.34",
-  "threshold": 0.5558509826660156,
+  "threshold": 0.6835817098617554,
   "model": {
     "run_id": "smoke-mock-s0",
     "mock": true
@@ -30,7 +30,7 @@
       "end_line": 23,
       "end_col": 56,
       "code": "(bool ok, ) = msg.sender.call{value: amount}(\"\")",
-      "score": 0.9706,
+      "score": 0.7294,
       "kind": "VariableDeclarationStatement"
     }
   ]

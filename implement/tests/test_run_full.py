@@ -158,7 +158,11 @@ def test_grids_follow_p04():
     sizes = {g: {m: len(RF.grid_points(m, g)) for m in RF.LEARNED} for g in ("full", "reduced")}
     assert sizes == {"full": {"ssgnn": 24, "b2": 24, "b3": 8}, "reduced": {"ssgnn": 6, "b2": 6, "b3": 2}}
     assert all(p["model"]["num_layers"] == 0 for p in RF.grid_points("b3", "full"))
-    assert {(p["model"]["d_h"], p["model"]["dropout"]) for p in RF.grid_points("ssgnn", "reduced")} == {(150, 0.1)}
+    assert {(p["model"]["d_h"], p["model"]["dropout"]) for p in RF.grid_points("ssgnn", "reduced")} == {(64, 0.1)}
+    # X-01: mỗi phương pháp rq3-* dùng đúng lưới của B2 (cùng cách chọn, chỉ đổi lớp GNN)
+    for m in RF.RQ3_METHODS:
+        assert RF.grid_points(m, "reduced") == RF.grid_points("b2", "reduced")
+        assert RF.grid_points(m, "full") == RF.grid_points("b2", "full")
     cfg = RF.make_config("ssgnn", RF.grid_points("ssgnn", "full")[0], seed=2)
     assert cfg["train"]["seed"] == 2 and cfg["train"]["max_epochs"] == 100 and cfg["train"]["patience"] == 10
 
@@ -218,10 +222,11 @@ def test_technical_check_never_touches_test_or_registry(tmp_path, monkeypatch):
     run = info["run"]
     assert run["run_id"].startswith("check-ssgnn-1ep-") and run["prediction_issues"] == 0
     assert run["metrics_issues"] == 0 and run["reload_matches_checkpoint"] is True
-    assert set(info["estimate_seconds"]) == {"full", "reduced"}
+    assert set(info["estimate_seconds"]) == {"full", "reduced", "x01-reduced"}
     full, reduced = info["estimate_seconds"]["full"], info["estimate_seconds"]["reduced"]
     assert full["11"] < full["30"] < full["100"] and reduced["30"] < full["30"]
-    assert len(info["timing"]["ms_per_batch"]) == 14  # (phương pháp, d_h, K) của lưới đầy đủ
+    # (phương pháp, d_h, L): 14 của lưới đầy đủ E-04, 12 của lưới thu gọn X-01
+    assert len(info["timing"]["ms_per_batch"]) == 26
     assert "test.jsonl" not in read
     assert not (tmp_path / "results" / "registry.csv").exists()
     assert not (tmp_path / "results" / "check" / "registry.csv").exists()
@@ -445,15 +450,64 @@ def test_verify_traces_every_registry_row_and_catches_tampering(straight, tmp_pa
     rep = json.loads((clone / "results" / "verify.json").read_text(encoding="utf-8"))
     assert rep["ok"] and rep["test_rows"] == 12 and rep["rows"] > rep["test_rows"]
     rows = R.read(clone / "results" / "registry.csv")
+    # định danh kiến trúc có trong registry: phương pháp học mang kiến trúc theo bài báo, B0/B1 để trống
+    arch = {r["method"]: r["architecture"] for r in rows}
+    assert arch["ssgnn"] == arch["b2"] == "paper/typeattn/stmt-types-v1" and arch["b3"] == "paper/none/stmt-types-v1"
+    assert arch["b0a"] == arch["b1"] == ""
     t = next(i for i, r in enumerate(rows) if r["split"] == "test" and r["method"] == "ssgnn")
     rows[t]["statement_f1"] = "0.123"
     v = next(i for i, r in enumerate(rows) if r["split"] == "val" and r["checkpoint_sha256"])
     rows[v]["checkpoint_sha256"] = "0" * 64
     b = next(i for i, r in enumerate(rows) if r["method"] == "b0a" and r["split"] == "val")
     rows[b]["predictions_path"] = str(tmp_path / "khong-co.jsonl")
+    a = next(i for i, r in enumerate(rows) if r["split"] == "val" and r["method"] == "b2" and i != v)
+    rows[a]["architecture"] = "legacy/ggnn"
     R.write(clone / "results" / "registry.csv", rows)
     assert RF.main(base) == 1
     issues = "\n".join(json.loads((clone / "results" / "verify.json").read_text(encoding="utf-8"))["issues"])
     assert f"{rows[t]['run_id']}/test: statement_f1 = 0.123" in issues
     assert f"{rows[v]['run_id']}/val: sha256 của" in issues
     assert f"{rows[b]['run_id']}/val: không thấy predictions_path" in issues
+    assert f"{rows[a]['run_id']}/val: kiến trúc paper/typeattn/stmt-types-v1 theo config.yaml, registry ghi " \
+           "legacy/ggnn" in issues
+
+
+def test_x01_runs_after_e04_with_its_own_rows_and_test_lock(straight, tmp_path):
+    """X-01 (--x01): chỉ chạy sau E-04; thêm dòng X1-tune/X1-main cho rq3-*, mỗi (phương pháp, seed) test một lần;
+    tệp dự đoán giữ schema v1 (họ b2), checkpoint và registry mang tên rq3-*; --verify đạt; chạy lại không đổi gì."""
+    import shutil
+
+    from sbpvd.eval import metrics as E
+
+    fresh = tmp_path / "fresh"
+    args = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--report-mock", "--x01"]
+    assert RF.main(args + ["--mock-dir", str(fresh)]) == 1  # chưa có DONE.json của E-04
+    clone = tmp_path / "clone"
+    shutil.copytree(straight[0], clone)
+    before = R.read(clone / "results" / "registry.csv")
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    rows = R.read(clone / "results" / "registry.csv")
+    assert rows[:len(before)] == before  # dòng E-04 giữ nguyên
+    new = rows[len(before):]
+    assert {r["experiment"] for r in new} == {"X1-tune", "X1-main"}
+    tests = [r for r in new if r["split"] == "test"]
+    assert sorted((r["method"], r["seed"]) for r in tests) == sorted(
+        (m, str(s)) for m in RF.RQ3_METHODS for s in RF.SEEDS)
+    assert all(r["gnn_type"] == r["method"].split("-")[1] and r["final"] == "true" for r in tests)
+    for r in tests:
+        preds = E.read_jsonl(clone / r["predictions_path"]) if not Path(r["predictions_path"]).is_absolute()             else E.read_jsonl(Path(r["predictions_path"]))
+        assert {p["method"] for p in preds} == {"b2"}
+    done = json.loads((clone / "results" / "x01" / "DONE.json").read_text(encoding="utf-8"))
+    assert done["x01_test_rows"] == 12 and set(done["finals"]) == set(RF.RQ3_METHODS)
+    boot = json.loads((clone / "results" / "x01" / "bootstrap.json").read_text(encoding="utf-8"))
+    assert sorted((b["base"], b["other"]) for b in boot) == sorted(
+        (base, m) for base in ("b2", "ssgnn") for m in RF.RQ3_METHODS)
+    report = (clone / "experiments.md").read_text(encoding="utf-8")
+    assert "RQ3 GATv2" in report and "B2 (không Tree-LSTM) − RQ3 GCN" in report
+    assert RF.main(["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--mock-dir", str(clone),
+                    "--verify"]) == 0
+    rep = json.loads((clone / "results" / "verify.json").read_text(encoding="utf-8"))
+    assert rep["ok"] and rep["test_rows"] == 24
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0  # chạy lại: mọi run đã xong, registry không đổi
+    assert (clone / "results" / "registry.csv").read_bytes() == registry

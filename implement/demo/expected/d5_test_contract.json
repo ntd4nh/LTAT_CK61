@@ -1,7 +1,7 @@
 {
   "file": "KaliShareManager.sol",
   "solc_version": "0.8.34",
-  "threshold": 0.5558509826660156,
+  "threshold": 0.6835817098617554,
   "model": {
     "run_id": "smoke-mock-s0",
     "mock": true
@@ -40,7 +40,7 @@
       "start_col": 17,
       "end_line": 89,
       "end_col": 88,
-      "score": 0.9559,
+      "score": 0.6894,
       "kind": "ExpressionStatement"
     },
     {
@@ -50,7 +50,7 @@
       "start_col": 17,
       "end_line": 91,
       "end_col": 88,
-      "score": 0.9559,
+      "score": 0.6894,
       "kind": "ExpressionStatement"
     }
   ]

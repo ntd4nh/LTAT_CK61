@@ -2,15 +2,19 @@
 
 Tài liệu này dành cho người chạy lệnh huấn luyện chính thức, kể cả trên một máy chưa từng cài dự án (ví dụ máy HOC). Một lệnh ở gốc repo chạy hết chuỗi của E-04: chọn siêu tham số trên validation, chạy 3 seed, đánh giá trên test đúng một lần, bootstrap, rồi sinh bảng, hình, demo và mẫu lỗi. Bị ngắt giữa chừng thì chạy lại đúng lệnh đó.
 
+Mô hình là SS-GNN theo toàn văn bài báo (`arch: paper` trong `configs/model/ssgnn.yaml`: Tree-LSTM, GCN với attention theo loại câu lệnh, lô 1024 đồ thị, Adamax có warmup). Sau khi E-04 xong, kịch bản điểm cộng X-01 chạy bằng một lệnh riêng (mục 3, bước 3).
+
+> **Số đo thời gian và bộ nhớ ở mục 1 và mục 4 là của kiến trúc cũ** (Tree-LSTM → GGNN, d_h 150, lô 32 đồ thị). Kiến trúc theo bài báo chưa được đo trên `data-v1` thật. Trước khi chọn máy và lưới, chạy lại `-Check` (mục 3, bước 1) trên chính máy sẽ huấn luyện.
+
 ## 1. Máy cần có
 
 | | Tối thiểu | Ghi chú |
 | --- | --- | --- |
 | Hệ điều hành | Windows 10/11 hoặc Linux (macOS chưa thử) | Lệnh có cả bản PowerShell (`run-full.ps1`) và bash (`run-full.sh`) |
 | Python | 3.11 (đã chạy với 3.11.9; bản clone mới đã cài được với 3.13.7) | |
-| GPU | Không bắt buộc. Với mô hình này, CPU 4 nhân nhanh ngang GPU laptop (mục 4) | Cài torch bản CUDA hợp với driver. Không có GPU thì `--device auto` tự dùng CPU |
+| GPU | Không bắt buộc. Với kiến trúc cũ, CPU 4 nhân nhanh ngang GPU laptop (mục 4); kiến trúc theo bài báo cần đo lại | Cài torch bản CUDA hợp với driver. Không có GPU thì `--device auto` tự dùng CPU |
 | CPU | 4 nhân thật trở lên, xung nhịp càng cao càng tốt | Lệnh huấn luyện từng run một và tốc độ không tăng quá 4 luồng (mục 4), nên máy nhiều nhân không nhanh hơn |
-| RAM | 4 GB trống trở lên | Đỉnh đo được là 2,3 GB (mục 4) |
+| RAM | 4 GB trống trở lên | Đỉnh đo được với kiến trúc cũ, lô 32, là 2,3 GB (mục 4). Lô 1024 của kiến trúc theo bài báo cần nhiều hơn: xem dòng `[check] RAM đỉnh` (`memory.peak_rss_mb`) của `-Check` |
 | Ổ đĩa | Khoảng 10 GB trống | Dữ liệu cần chép khoảng 3,2 GB. Dự đoán val và test của 63 run khoảng 3,3 GB (44 MB mỗi tập). Lệnh từ chối chạy khi ổ chứa `runs/` còn dưới 5 GB |
 | Internet | Chỉ lúc cài | Tải thư viện và solc (`env_check --install`) |
 
@@ -62,6 +66,7 @@ Mọi lệnh dưới đây chạy ở **gốc repo**. Nếu Windows chặn chạ
 | 1 | `.\run-full.ps1 -Check` | `./run-full.sh --check` | Kiểm tra kỹ thuật trên dữ liệu thật, rồi ước tính thời gian cho từng lưới trên chính máy này. Không đọc test |
 | 2 | `.\run-full.ps1 -Grid full` | `./run-full.sh --grid full` | Chạy chính thức với lưới đầy đủ của P-04 mục 6.1 |
 | 2' | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | Hoặc lưới thu gọn, nếu bước 1 ước tính lưới đầy đủ quá lâu |
+| 3 (điểm cộng) | `.\run-full.ps1 -X01 -Grid reduced` | `./run-full.sh --x01 --grid reduced` | X-01: so lớp GNN như RQ3 của bài báo (P-04 mục 3.3). Chỉ chạy được sau khi bước 2 ghi `results/DONE.json`. Kết quả ở `implement/results/x01/`. Bước 1 in sẵn ước tính `x01-reduced` |
 
 **Chạy trên CPU** (máy không GPU, hoặc máy CPU thuê): đặt số luồng **trước** mọi lệnh, và giữ nguyên số đó khi chạy lại sau khi bị ngắt. Lệnh ghi số luồng vào `results/steps/preflight.json` (`torch_threads`) và vào dòng `[0] môi trường` của log. Lúc tái lập (mục 7), lệnh tự dùng lại đúng số này.
 
@@ -71,7 +76,7 @@ $env:OMP_NUM_THREADS = "4"      # Linux: export OMP_NUM_THREADS=4
 .\run-full.ps1 -Grid full
 ```
 
-Bốn luồng là mức nhanh nhất đo được trên máy của B – Trường (mục 4). Trên máy khác, nếu muốn chọn số khác thì đo trước bằng `-Check` với vài giá trị.
+Bốn luồng là mức nhanh nhất đo được trên máy của B – Trường, với kiến trúc cũ (mục 4). Với kiến trúc theo bài báo, hoặc trên máy khác, đo trước bằng `-Check` với vài giá trị.
 
 Bước 1 in ra ba ước tính cho mỗi lưới, ứng với mỗi run dừng sau 11, 30 hoặc 100 epoch (mục 4). Dựa vào đó để chọn lưới. Lưới thu gọn được ghi vào cột `grid` của registry và vào mục 1 của báo cáo.
 
@@ -86,6 +91,8 @@ Bước 1 in ra ba ước tính cho mỗi lưới, ứng với mỗi run dừng 
 **Khóa tập test.** Chỉ cấu hình được chọn trên validation (`final: true` trong `configs/experiments/<phương pháp>.yaml`) mới được chạy trên test, và mỗi cặp (phương pháp, seed) chỉ một lần. Khóa được kiểm tra trong mã trước khi đọc tệp test. Không sửa tay `configs/experiments/` hay `results/registry.csv`.
 
 ## 4. Số đo của lần kiểm tra kỹ thuật
+
+> **Không còn dùng được để ước tính thời gian.** Toàn bộ số trong mục này đo trên kiến trúc cũ (Tree-LSTM → GGNN, d_h 150, K 3, lô 32 đồ thị, 3.259 lô mỗi epoch), trước khi nhóm chuyển sang mô hình theo toàn văn. Kiến trúc theo bài báo dùng d_h 64, lô 1024 đồ thị (khoảng 102 bước tối ưu mỗi epoch) và có thêm nút ảo `v_fun`, `v_loop`, nên thời gian mỗi epoch và bộ nhớ đều khác. `run_full --check` đo ở điểm d_h 64, L 2, dropout 0,1, lr 0,002 (P-04 mục 6.1). Phần dưới giữ lại để tham khảo và để tái lập kiến trúc cũ (`configs/model/legacy/`).
 
 Kiểm tra kỹ thuật chạy trên máy làm việc của B – Trường: Windows 11, Intel Core thế hệ 11 (16 luồng), 15,7 GB RAM, GPU RTX 3050 Ti Laptop 4 GB, torch 2.15.0+cu132. Đây không phải kết quả thí nghiệm. Số liệu nằm trong `implement/results/check/technical-check.json`.
 
@@ -143,7 +150,7 @@ Sau đó đối chiếu registry với các tệp trên đĩa (chạy ở `imple
 .venv\Scripts\python -m sbpvd.scripts.run_full --verify
 ```
 
-Lệnh kiểm từng dòng hợp lệ của registry: checkpoint và tệp dự đoán đúng sha256, sáu cột chỉ số trùng tệp metrics, dòng test chỉ thuộc cấu hình final và mỗi (phương pháp, seed) đúng một dòng. Kết quả ở `implement/results/verify.json`; mã thoát 0 khi không có lỗi. Lệnh không đọc tập test và không ghi registry.
+Lệnh kiểm từng dòng hợp lệ của registry: checkpoint và tệp dự đoán đúng sha256, `config.yaml` cạnh checkpoint cho đúng `config_hash` và kiến trúc (cột `architecture`, ví dụ `paper/typeattn/stmt-types-v1`), sáu cột chỉ số trùng tệp metrics, dòng test chỉ thuộc cấu hình final và mỗi (phương pháp, seed) đúng một dòng. Kết quả ở `implement/results/verify.json`; mã thoát 0 khi không có lỗi. Lệnh không đọc tập test và không ghi registry.
 
 **Mang về hoặc commit:**
 
@@ -152,7 +159,7 @@ Lệnh kiểm từng dòng hợp lệ của registry: checkpoint và tệp dự 
 - `implement/docs/reports/experiments.md`: các bảng đã được điền. Commit được.
 - `implement/runs/`: **không** lên Git, vì chứa checkpoint và mẫu lỗi có mã của tác giả. Nếu việc sau train làm ở máy khác, chép cả thư mục này sang: `--verify` kiểm checkpoint và tệp dự đoán của mọi run trong registry, demo cần run final của SS-GNN (do `results/final-checkpoint.json` trỏ tới), E-05 cần `runs/analysis/`.
 
-Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prompt-sau-train.md](../../prompt/prompt-sau-train.md). Lệnh `.\run-full.ps1 -Grid full -PostTrainAgent` tự mở phiên đó sau khi chạy xong, nếu máy có lệnh `claude`; mặc định tùy chọn này tắt.
+Bước tiếp theo: mở một phiên AI agent mới và làm theo [prompt/prompt-sau-train.md](../../prompt/prompt-sau-train.md). Sau đó, nếu còn tài nguyên, chạy X-01 (mục 3, bước 3) và `--verify` lần nữa. Lệnh `.\run-full.ps1 -Grid full -PostTrainAgent` tự mở phiên đó sau khi chạy xong, nếu máy có lệnh `claude`; mặc định tùy chọn này tắt.
 
 ## 6. Lỗi thường gặp
 

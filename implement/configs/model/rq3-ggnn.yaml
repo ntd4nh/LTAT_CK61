@@ -1,0 +1,25 @@
+# X-01 (RQ3 của bài báo): B2 với lớp ggnn thay cho attention theo loại câu lệnh; cùng đồ thị, đầu vào, đầu phân loại.
+# Đặc tả: P-04 mục 3.3 và 6.1. Phần `model` do M-02 đọc; phần `train` do M-03 đọc. Cấu hình cũ (GGNN): legacy/.
+model:
+  arch: paper
+  variant: b2              # ssgnn | b2 | b3
+  d_x: 100                 # embedding token và loại câu lệnh [TL tr. 9]
+  d_h: 64                  # vector ẩn của nút [TL tr. 9]
+  tree_readout: root       # gốc Tree-LSTM (Eq. 2) [TL]
+  gnn_type: ggnn
+  num_layers: 2            # số lớp Eq. 1 chồng lên nhau [ĐX]
+  heads: 4                 # K đầu attention (Eq. 4) [ĐX]
+  edge_direction: both     # both [ĐX] | forward (đúng chiều cạnh của bài báo)
+  virtual_nodes: true      # v_fun, v_loop [TL tr. 7]
+  self_loops: true         # [ĐX]
+  dropout: 0.1             # [TL tr. 9]
+train:
+  optimizer: adamax        # Adamax [TL tr. 9]
+  lr: 0.002                # bài báo không nêu; mặc định của Adamax [ĐX]
+  warmup_epochs: 1         # "linear warmup" [TL tr. 9]; độ dài 1 epoch [ĐX]
+  batch_size: 1024         # [TL tr. 9]; đơn vị là đồ thị hàm [CXM]
+  max_epochs: 100
+  patience: 10
+  pos_weight_cap: 50
+  grad_clip: 1.0
+  seed: 0

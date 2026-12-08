@@ -1,9 +1,13 @@
-"""Chuỗi xử lý của demo (việc I-03): tệp .sol → biên dịch (D-02) → đồ thị (G-02, G-03) → điểm (M-04) → câu lệnh
-nghi ngờ.
+"""Chuỗi xử lý của demo (việc I-03): tệp .sol → biên dịch (D-02) → đồ thị (G-02, G-03, ``call_kind`` như D-05) →
+điểm (M-04) → câu lệnh nghi ngờ.
 
 - ``compiler(path) -> (đầu ra standard JSON, {tên nguồn: byte}, phiên bản solc)``: mặc định ``compile_with_d02``
   (``compile_for_demo`` của D-02: chọn solc theo ``pragma``, giải ``import`` như khi dựng dữ liệu, tự cài solc còn
   thiếu). Chỉ hàm của **tệp được đưa vào** mới được phân tích, không phân tích tệp được import.
+- ``call_kind`` của mọi câu lệnh tính bằng đúng hàm D-05 dùng khi dựng ``data-v1`` (``CallDetector``,
+  ``statement_calls``). Mô hình theo bài báo đọc trường này để phân biệt ``External``/``Internal FunctionCall``
+  (``features/stmt_types.py``); thiếu nó thì lúc demo mọi lời gọi ra ngoài thành ``Internal FunctionCall``, khác
+  lúc huấn luyện.
 - ``scorer(graphs) -> {(graph_id, node_id): điểm}``: ``load_scorer(checkpoint)`` nạp checkpoint ``checkpoint-v1``
   (M-03) và chấm điểm bằng đúng hàm của M-04; ngưỡng mặc định là τ lưu trong checkpoint.
 - Không đưa ``--checkpoint`` thì dùng ``default_checkpoint()``: checkpoint final do ``run_full`` ghi ở
@@ -21,6 +25,8 @@ from enum import IntEnum
 from pathlib import Path
 from typing import Callable
 
+from sbpvd.data.calls import CallDetector
+from sbpvd.data.label import statement_calls
 from sbpvd.graph.cfg import build_cfg, to_graph
 from sbpvd.graph.statements import extract_all
 from sbpvd.solidity.ast_loader import AstLoadError, SolidityAst
@@ -182,6 +188,13 @@ class DemoReport:
                 "findings": [f.__dict__ for f in self.findings]}
 
 
+def demo_call_kinds(ast: SolidityAst, fs, det: CallDetector) -> dict[int, str]:
+    """``call_kind`` theo id nút, tính như D-05 (``statement_calls``) rồi ghép theo ``src`` như G-04."""
+    node_of_src = {n.src: n.id for n in fs.nodes}
+    return {node_of_src[c["stmt_src"]]: c["call_kind"] for c in statement_calls(ast, fs, fs.definition, det)
+            if c["stmt_src"] in node_of_src}
+
+
 def analyze(path: str | Path, *, compiler: Compiler = compile_with_d02, scorer: Scorer, threshold: float = 0.5) -> DemoReport:
     """Phân tích một tệp: mọi hàm có thân thành đồ thị, chấm điểm từng câu lệnh, giữ câu lệnh có điểm ≥ ngưỡng."""
     path = Path(path)
@@ -200,9 +213,11 @@ def analyze(path: str | Path, *, compiler: Compiler = compile_with_d02, scorer: 
         raise DemoError(ExitCode.NO_FUNCTIONS, "tệp không có hàm nào có thân để phân tích (chỉ có interface, "
                                                 "hàm trừu tượng hoặc hàm rỗng)")
     graphs, by_id = [], {}
+    det = CallDetector(ast)
     for fs in statements:
         gid = f"demo__{fs.contract}__{fs.function}@{fs.function_src.split(':')[0]}__orig"
-        g = to_graph(fs, build_cfg(fs), sample_id=gid, file_path=path.name, solc_version=version)
+        g = to_graph(fs, build_cfg(fs), sample_id=gid, file_path=path.name, solc_version=version,
+                     call_kinds=demo_call_kinds(ast, fs, det))
         graphs.append(g)
         by_id[gid] = (fs, g)
     scores = scorer(graphs)

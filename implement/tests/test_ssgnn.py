@@ -1,4 +1,7 @@
-"""Kiểm tra SS-GNN và biến thể B2, B3 (việc M-02).
+"""Kiểm tra SS-GNN và biến thể B2, B3 của **kiến trúc cũ** (việc M-02, ``configs/model/legacy/``).
+
+Kiến trúc theo bài báo (mô hình chính của E-04) được kiểm tra ở ``tests/test_ssgnn_paper.py``; tệp này giữ để chắc
+đường nạp và định danh cấu hình GGNN cũ vẫn dùng được.
 
 Tiêu chí hoàn thành:
   1. cả 3 cấu hình chạy forward và backward trên batch mock;
@@ -22,7 +25,7 @@ from sbpvd.features.vocab import build_vocabs  # noqa: E402
 from sbpvd.graph import mock  # noqa: E402
 from sbpvd.models import ssgnn as S  # noqa: E402
 
-CONFIGS = {v: S.ROOT / "configs" / "model" / f"{v}.yaml" for v in S.VARIANTS}
+CONFIGS = {v: S.ROOT / "configs" / "model" / "legacy" / f"{v}.yaml" for v in S.VARIANTS}
 SMALL = {"d_x": 16, "d_h": 20}
 
 

@@ -7,7 +7,9 @@ nguyên thứ tự; các cột sau do E-04/I-04 thêm (P-04 mục 8.4 và phần
 - ``experiment`` (``E4-tune``, ``E4-main``, ``E4-repeat``, ``smoke``…), ``grid`` (``full``/``reduced``/``smoke``),
   ``threshold``, ``threshold_contract``, ``metrics_path``, ``predictions_path``, ``predictions_sha256``;
 - ``valid`` (``true``/``false``) và ``note``: dòng không hợp lệ được **giữ lại**, chỉ đánh dấu và ghi lý do
-  (P-04 mục 5.2, ý 3).
+  (P-04 mục 5.2, ý 3);
+- ``architecture``: định danh kiến trúc của checkpoint (``models.ssgnn.architecture_id``, ví dụ
+  ``paper/typeattn/stmt-types-v1``); trống với B0, B1. Cột thêm ở cuối nên registry cũ vẫn đọc được.
 
 **Khóa tập test** (``check_test_allowed``): chỉ cho đánh giá trên test khi cấu hình có ``final: true`` và cặp
 (phương pháp, seed) chưa có dòng test hợp lệ nào trong registry (P-04 mục 5.2, ý 1–2). Vi phạm thì báo
@@ -26,7 +28,7 @@ P05_COLUMNS = ("run_id", "commit", "config_hash", "manifest_hash", "vocab_hash",
                "statement_recall", "statement_f1", "checkpoint_path", "checkpoint_sha256")
 EXTRA_COLUMNS = ("method", "gnn_type", "final", "statement_pr_auc", "candidate_f1", "contract_f1", "experiment", "grid",
                  "threshold", "threshold_contract", "metrics_path", "predictions_path", "predictions_sha256", "valid",
-                 "note")
+                 "note", "architecture")
 COLUMNS = P05_COLUMNS + EXTRA_COLUMNS
 
 
