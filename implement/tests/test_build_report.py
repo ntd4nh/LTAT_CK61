@@ -10,30 +10,24 @@ from sbpvd.scripts import build_report as B
 
 STATUS = """# Trạng thái công việc
 
-## Thành viên
+## Người làm
 
-Điền tên khi đã chọn vai.
-
-| Vai | Họ tên | Liên hệ |
-| --- | --- | --- |
-| A — Dữ liệu | Nhi | |
-| B — Đồ thị | Trường | |
-| C — Mô hình | Danh | |
+Nhóm không chia vai.
 
 ## Việc cốt lõi
 
-| Mã | Việc | Người chính | Cần xong trước | Đợt | Trạng thái | Báo cáo |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-01 | Sổ căn cứ | A | — | 1 | ✅ Xong | [P-01](x) |
-| P-03 | Đặc tả đồ thị | B | — | 1 | ✅ Xong | [P-03](x) |
-| D-06 | Chia tập | C | P-01 | 5 | ✅ Xong | [D-06](x) |
-| E-04 | Thực nghiệm | C | D-06 | 8 | 🟦 Đang làm | — |
+| Mã | Việc | Cần xong trước | Đợt | Trạng thái | Báo cáo |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Sổ căn cứ | — | 1 | ✅ Xong | [P-01](x) |
+| P-03 | Đặc tả đồ thị | — | 1 | ✅ Xong | [P-03](x) |
+| D-06 | Chia tập | P-01 | 5 | ✅ Xong | [D-06](x) |
+| E-04 | Thực nghiệm | D-06 | 8 | 🟦 Đang làm | — |
 
 ## Việc mở rộng
 
-| Mã | Việc | Người chính | Cần xong trước | Đợt | Trạng thái | Báo cáo |
-| --- | --- | --- | --- | --- | --- | --- |
-| X-01 | So GNN | C | E-04 | 11 | ⬜ Chưa sẵn sàng | — |
+| Mã | Việc | Cần xong trước | Đợt | Trạng thái | Báo cáo |
+| --- | --- | --- | --- | --- | --- |
+| X-01 | So GNN | E-04 | 11 | ⬜ Chưa sẵn sàng | — |
 
 ## Nhật ký bàn giao
 
@@ -41,10 +35,38 @@ STATUS = """# Trạng thái công việc
 | --- | --- | --- | --- | --- | --- |
 | 1 | P-01 | 🟦 → ✅ Xong | A – Nhi | — | |
 | 2 | P-03 | 🟦 → ✅ Xong | C – Danh (làm hộ B – Trường) | — | |
-| 3 | D-06 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | — | |
+| 3 | D-06 | 🟦 → ✅ Xong | B – Trường (làm thay C – Danh) | — | lệch \\|ΔF1\\| vẫn là một ô |
 | 4 | P-01 | sửa lỗi | B – Trường | — | |
 | 5 | P-03 | ✅ (bổ sung) | B – Trường | — | |
 | 6 | E-04 | 🟦 (gộp phần không cần số liệu) | B – Trường (làm thay C – Danh) | — | |
+| 7 | E-04 | 🟦 (có số liệu) | Danh | — | |
+"""
+
+HISTORY = """# Phân công ban đầu (lịch sử)
+
+## Thành viên
+
+| Vai cũ | Họ tên | Trụ cột theo kế hoạch ban đầu |
+| --- | --- | --- |
+| A | Nhi | Dữ liệu |
+| B | Trường | Đồ thị |
+| C | Danh | Mô hình |
+
+## Mốc
+
+| Từ dòng nhật ký | Ghi chú |
+| --- | --- |
+| 7 | Mọi việc làm trên máy của Danh |
+
+## Người chính theo kế hoạch ban đầu
+
+| Mã | Việc | Người chính | Loại |
+| --- | --- | --- | --- |
+| P-01 | Sổ căn cứ | A | cốt lõi |
+| P-03 | Đặc tả đồ thị | B | cốt lõi |
+| D-06 | Chia tập | C | cốt lõi |
+| E-04 | Thực nghiệm | C | cốt lõi |
+| X-01 | So GNN | C | mở rộng |
 """
 
 EVIDENCE = """# Sổ căn cứ
@@ -73,6 +95,7 @@ def _setup(tmp: Path, *, draft: bool = True) -> tuple[Path, Path, Path]:
     (rep / "91-tai-lieu.md").write_text("**Công trình khác.** Tai và cộng sự (2015).\n", encoding="utf-8")
     status, evidence = tmp / "status.md", tmp / "evidence.md"
     status.write_text(STATUS, encoding="utf-8")
+    (tmp / "phan-cong-ban-dau.md").write_text(HISTORY, encoding="utf-8")
     evidence.write_text(EVIDENCE, encoding="utf-8")
     return rep, status, evidence
 
@@ -84,14 +107,19 @@ def test_parts_in_order_and_generated_appendices(tmp_path):
     order = [text.index(h) for h in ("# Báo cáo", "# 1. Bối cảnh", "# 4. Mô hình", "# Đối chiếu tiêu chí chấm",
                                      "# Phụ lục A.", "# Phụ lục B.", "# Phụ lục C.")]
     assert order == sorted(order)
-    # Đóng góp: người thực hiện lấy từ dòng "→ ✅", sửa lỗi và bổ sung ghi riêng, việc chưa xong ghi "—"
-    assert "| P-01 | Sổ căn cứ | A – Nhi | A – Nhi | ✅ Xong | sửa lỗi: B – Trường |" in text
-    assert "| P-03 | Đặc tả đồ thị | B – Trường | C – Danh (làm hộ B – Trường) | ✅ Xong | bổ sung: B – Trường |" in text
-    assert "| E-04 | Thực nghiệm | C – Danh | — | 🟦 Đang làm | — |" in text
-    assert "X-01" not in text.split("# Phụ lục A.")[1].split("# Phụ lục B.")[0]  # chỉ việc cốt lõi
-    assert "| A – Nhi | 1 | 1 | 0 |" in text
-    assert "| B – Trường | 1 | 1 | 1 |" in text
-    assert "| C – Danh | 2 | 1 | 1 |" in text
+    # Đóng góp: người chính lấy từ phân công ban đầu, người thực hiện từ dòng "→ ✅", sửa lỗi và bổ sung ghi riêng,
+    # người khác có dòng nhật ký trước khi xong ghi ở "Cùng góp phần"; ký hiệu vai cũ (A –, B –, C –) không in ra
+    contrib = text.split("# Phụ lục A.")[1].split("# Phụ lục B.")[0]
+    assert "| P-01 | Sổ căn cứ | Nhi | Nhi | — | ✅ Xong | sửa lỗi: Trường |" in contrib
+    assert "| P-03 | Đặc tả đồ thị | Trường | Danh (làm hộ Trường) | — | ✅ Xong | bổ sung: Trường |" in contrib
+    assert "| D-06 | Chia tập | Danh | Trường (làm thay Danh) | — | ✅ Xong | — |" in contrib
+    assert "| E-04 | Thực nghiệm | Danh | — | Trường, Danh | 🟦 Đang làm | — |" in contrib
+    assert "X-01" not in contrib  # chỉ việc cốt lõi
+    assert "| Nhi | 1 | 1 | 0 | 0 |" in contrib
+    assert "| Trường | 1 | 1 | 1 | 1 |" in contrib
+    assert "| Danh | 2 | 1 | 1 | 1 |" in contrib
+    assert "Từ dòng nhật ký #7 trở đi: Mọi việc làm trên máy của Danh." in contrib
+    assert not any(f"{v} – " in contrib for v in "ABC")
     # Danh mục nguồn: bảng S của sổ căn cứ + tệp 91
     assert "| S5 | <https://example.org/sbp> | Dữ liệu của tác giả |" in text and "Tai và cộng sự (2015)" in text
     # Phần còn chờ: hai dấu ở phần 4, không tính dấu trong khối mã
@@ -117,6 +145,13 @@ def test_missing_rubric_is_an_error(tmp_path):
     assert B.main(["--report-dir", str(rep), "--status", str(status), "--evidence", str(evidence)]) == 2
 
 
+def test_missing_history_is_an_error(tmp_path):
+    rep, status, evidence = _setup(tmp_path)
+    (tmp_path / "phan-cong-ban-dau.md").unlink()
+    with pytest.raises(B.BuildError, match="phan-cong-ban-dau.md"):
+        B.build(rep, status, evidence, tmp_path / "out.md")
+
+
 def test_builds_from_the_real_repository(tmp_path):
     """Chạy trên tệp thật của repo (chỉ đọc), ghi ra thư mục tạm."""
     text, _ = B.build(B.ROOT / "report", B.REPO / "plan" / "trang-thai-cong-viec.md",
@@ -125,3 +160,7 @@ def test_builds_from_the_real_repository(tmp_path):
         assert title in text
     contrib = text.split("# Phụ lục A.")[1].split("# Phụ lục B.")[0]
     assert contrib.count("\n| P-0") >= 5 and "| S1 |" in text
+    # nhật ký cũ ghi theo vai vẫn đọc được, nhưng không in ký hiệu vai; mốc chuyển sang máy của Danh có trong lời dẫn
+    assert "Trường" in contrib and "Danh" in contrib and "Nhi" in contrib
+    assert not any(f"{v} – " in contrib for v in "ABC")
+    assert "Từ dòng nhật ký #93 trở đi" in contrib

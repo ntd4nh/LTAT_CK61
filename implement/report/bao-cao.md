@@ -4,13 +4,7 @@
 
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
-**Nhóm:**
-
-| Vai | Thành viên | Trụ cột phụ trách | Phần trình bày |
-| --- | --- | --- | --- |
-| A | Nhi | Xây dữ liệu dựa trên SBP | 1, 2 |
-| B | Trường | Đồ thị mã, demo, đánh giá | 3 |
-| C | Danh | Mô hình SS-GNN, thực nghiệm | 4 |
+**Nhóm:** Nhi, Trường, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
 
 ## Tóm tắt
 
@@ -86,7 +80,7 @@ Tệp này (`bao-cao.md`) được ghép bằng `python -m sbpvd.scripts.build_r
 
 # 1. Bối cảnh và bài toán
 
-> **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong; B – Trường làm thay A – Nhi).
+> **R-04.** Phần này không cần kết quả thực nghiệm. Slide tương ứng: `implement/slides/01-boi-canh.md` (bổ sung sau khi R-04 xong).
 >
 > Nhãn nguồn: **[TL]** theo bài báo, kèm trang; **[NTC]** nguồn thứ cấp hoặc mã, dữ liệu của tác giả; **[ĐX]** nhóm đề xuất; **[CXM]** cần xác minh. Số trang là trang của bản in 8 trang trong `docs/` ở gốc repo. Bản in chỉ có trang tóm tắt của ScienceDirect, không phải toàn văn. Về sau nhóm có toàn văn; mã `TLT-xx` chỉ trang của toàn văn (sổ căn cứ mục 13). Mã như `TL-26` hay `NTC-15` tra ở sổ căn cứ `implement/docs/evidence-log.md`, kèm đoạn trích nguyên văn.
 
@@ -1320,58 +1314,58 @@ Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. N
 
 # Phụ lục A. Đóng góp của từng thành viên
 
-Sinh từ `plan/trang-thai-cong-viec.md`. "Người thực hiện" lấy từ dòng nhật ký chuyển việc sang ✅; "làm thay" nghĩa là người đó làm việc của thành viên khác theo phân công lại của nhóm. Phần AI agent hỗ trợ ghi ở mục 8 của từng báo cáo việc trong `plan/bao-cao-viec/`.
+Sinh từ nhật ký của `plan/trang-thai-cong-viec.md` và phân công ban đầu ở `plan/phan-cong-ban-dau.md`. "Người thực hiện" lấy từ dòng nhật ký chuyển việc sang ✅; "làm thay" nghĩa là người đó làm việc mà kế hoạch ban đầu giao cho thành viên khác. "Cùng góp phần" là những người khác có dòng nhật ký của việc đó (bắt đầu, làm trước, bổ sung) trước khi việc xong. Từ dòng nhật ký #93 trở đi: Mọi việc làm trên máy của Danh, với AI agent hỗ trợ. Đợt hoàn thiện của Trường kết thúc ở dòng #92 (commit cuối `3d6fc4e`). Phần AI agent hỗ trợ ghi ở mục 8 của từng báo cáo việc trong `plan/bao-cao-viec/`.
 
-| Mã | Việc | Người chính (kế hoạch) | Người thực hiện | Trạng thái | Sửa lỗi, bổ sung sau |
-| --- | --- | --- | --- | --- | --- |
-| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A – Nhi | A – Nhi | ✅ Xong | — |
-| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A – Nhi | A – Nhi | ✅ Xong | — |
-| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B – Trường | C – Danh (làm hộ B – Trường) | ✅ Xong | — |
-| P-04 | Đặc tả mô hình và cách làm thí nghiệm | C – Danh | C – Danh | ✅ Xong | — |
-| P-05 | Khung repo và môi trường (làm đầu tiên) | C – Danh | C – Danh | ✅ Xong | — |
-| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A – Nhi | A – Nhi | ✅ Xong | — |
-| R-04 | Báo cáo và slide phần bối cảnh bài toán | A – Nhi | A – Nhi | ✅ Xong | bổ sung: B – Trường (làm thay A – Nhi) |
-| S-01 | Schema `sample-v1` và bộ kiểm tra | A – Nhi | A – Nhi | ✅ Xong | — |
-| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B – Trường | B – Trường | ✅ Xong | — |
-| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B – Trường | B – Trường | ✅ Xong | — |
-| M-01 | Child-sum Tree-LSTM xử lý theo tầng | C – Danh | C – Danh | ✅ Xong | — |
-| S-03 | Schema `prediction-v1` và `metrics-v1` | C – Danh | C – Danh | ✅ Xong | — |
-| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A – Nhi | A – Nhi | ✅ Xong | sửa lỗi: A – Nhi |
-| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B – Trường | B – Trường | ✅ Xong | — |
-| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B – Trường | B – Trường | ✅ Xong | — |
-| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C – Danh | C – Danh | ✅ Xong | — |
-| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A – Nhi | A – Nhi | ✅ Xong | — |
-| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B – Trường | B – Trường | ✅ Xong | — |
-| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C – Danh | C – Danh | ✅ Xong | — |
-| M-03 | Huấn luyện, lưu và nạp checkpoint | C – Danh | C – Danh | ✅ Xong | sửa lỗi: B – Trường |
-| M-04 | Xuất dự đoán | C – Danh | C – Danh | ✅ Xong | — |
-| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A – Nhi | A – Nhi | ✅ Xong | — |
-| D-05 | Gán nhãn câu lệnh, xuất `samples` | A – Nhi | A – Nhi | ✅ Xong | — |
-| I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
-| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A – Nhi | A – Nhi | ✅ Xong | — |
-| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
-| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B – Trường | B – Trường | ✅ Xong | — |
-| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
-| E-02 | Baseline B0 bằng luật (không học máy) | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
-| E-03 | Baseline Slither | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường |
-| I-03 | Demo CLI và 5 tệp mẫu | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường; bổ sung: B – Trường |
-| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
-| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | sửa lỗi: B – Trường (làm thay A – Nhi) |
-| R-01 | Báo cáo và slide phần dữ liệu SBP | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
-| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B – Trường | B – Trường | ✅ Xong | — |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C – Danh | — | 🟦 Đang làm | — |
-| E-05 | Phân tích cảnh báo nhầm và bỏ sót | B – Trường | — | ⬜ Chưa sẵn sàng | — |
-| R-03 | Báo cáo và slide phần mô hình và kết quả | C – Danh | — | ⬜ Chưa sẵn sàng | — |
-| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | A – Nhi | — | ⬜ Chưa sẵn sàng | — |
-| R-02 | Báo cáo và slide phần đồ thị và demo | B – Trường | — | ⬜ Chưa sẵn sàng | — |
-| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | B – Trường | — | ⬜ Chưa sẵn sàng | — |
-| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | C – Danh | — | ⬜ Chưa sẵn sàng | — |
+| Mã | Việc | Người chính (kế hoạch ban đầu) | Người thực hiện | Cùng góp phần | Trạng thái | Sửa lỗi, bổ sung sau |
+| --- | --- | --- | --- | --- | --- | --- |
+| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | Nhi | Nhi | — | ✅ Xong | — |
+| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | Nhi | Nhi | Danh | ✅ Xong | — |
+| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | Trường | Danh (làm hộ Trường) | — | ✅ Xong | — |
+| P-04 | Đặc tả mô hình và cách làm thí nghiệm | Danh | Danh | — | ✅ Xong | — |
+| P-05 | Khung repo và môi trường (làm đầu tiên) | Danh | Danh | — | ✅ Xong | — |
+| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | Nhi | Nhi | — | ✅ Xong | — |
+| R-04 | Báo cáo và slide phần bối cảnh bài toán | Nhi | Nhi | — | ✅ Xong | bổ sung: Trường (làm thay Nhi) |
+| S-01 | Schema `sample-v1` và bộ kiểm tra | Nhi | Nhi | — | ✅ Xong | — |
+| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | Trường | Trường | — | ✅ Xong | — |
+| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | Trường | Trường | — | ✅ Xong | — |
+| M-01 | Child-sum Tree-LSTM xử lý theo tầng | Danh | Danh | — | ✅ Xong | — |
+| S-03 | Schema `prediction-v1` và `metrics-v1` | Danh | Danh | — | ✅ Xong | — |
+| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | Nhi | Nhi | — | ✅ Xong | sửa lỗi: Nhi |
+| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | Trường | Trường | — | ✅ Xong | — |
+| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | Trường | Trường | — | ✅ Xong | — |
+| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | Danh | Danh | — | ✅ Xong | — |
+| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | Nhi | Nhi | — | ✅ Xong | — |
+| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | Trường | Trường | — | ✅ Xong | — |
+| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | Danh | Danh | — | ✅ Xong | — |
+| M-03 | Huấn luyện, lưu và nạp checkpoint | Danh | Danh | — | ✅ Xong | sửa lỗi: Trường |
+| M-04 | Xuất dự đoán | Danh | Danh | — | ✅ Xong | — |
+| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | Nhi | Nhi | — | ✅ Xong | — |
+| D-05 | Gán nhãn câu lệnh, xuất `samples` | Nhi | Nhi | — | ✅ Xong | — |
+| I-01 | Chạy thông cả chuỗi trên dữ liệu giả | Danh | Trường (làm thay Danh) | — | ✅ Xong | — |
+| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | Nhi | Nhi | — | ✅ Xong | — |
+| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | — |
+| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | Trường | Trường | — | ✅ Xong | — |
+| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | Danh | Trường (làm thay Danh) | — | ✅ Xong | — |
+| E-02 | Baseline B0 bằng luật (không học máy) | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | — |
+| E-03 | Baseline Slither | Trường | Trường | — | ✅ Xong | sửa lỗi: Trường |
+| I-03 | Demo CLI và 5 tệp mẫu | Trường | Trường | — | ✅ Xong | sửa lỗi: Trường; bổ sung: Danh |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | Danh | Trường (làm thay Danh) | — | ✅ Xong | — |
+| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | sửa lỗi: Trường (làm thay Nhi) |
+| R-01 | Báo cáo và slide phần dữ liệu SBP | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | — |
+| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | Trường | Trường | — | ✅ Xong | — |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | Danh | — | Trường, Danh | 🟦 Đang làm | — |
+| E-05 | Phân tích cảnh báo nhầm và bỏ sót | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| R-03 | Báo cáo và slide phần mô hình và kết quả | Danh | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | Nhi | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| R-02 | Báo cáo và slide phần đồ thị và demo | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | Danh | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
 
-| Thành viên | Việc chính theo kế hoạch | Việc đã ✅ do người này thực hiện | Trong đó làm thay người khác |
-| --- | ---: | ---: | ---: |
-| A – Nhi | 15 | 10 | 0 |
-| B – Trường | 13 | 16 | 7 |
-| C – Danh | 14 | 9 | 1 |
+| Thành viên | Việc chính theo kế hoạch ban đầu | Việc đã ✅ do người này thực hiện | Trong đó làm thay người khác | Việc có góp phần nhưng người khác đóng hoặc chưa xong |
+| --- | ---: | ---: | ---: | ---: |
+| Nhi | 15 | 10 | 0 | 0 |
+| Trường | 13 | 16 | 7 | 7 |
+| Danh | 14 | 9 | 1 | 8 |
 
 # Phụ lục B. Danh mục nguồn
 

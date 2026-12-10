@@ -2,13 +2,7 @@
 
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
-**Nhóm:**
-
-| Vai | Thành viên | Trụ cột phụ trách | Phần trình bày |
-| --- | --- | --- | --- |
-| A | Nhi | Xây dữ liệu dựa trên SBP | 1, 2 |
-| B | Trường | Đồ thị mã, demo, đánh giá | 3 |
-| C | Danh | Mô hình SS-GNN, thực nghiệm | 4 |
+**Nhóm:** Nhi, Trường, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
 
 ## Tóm tắt
 

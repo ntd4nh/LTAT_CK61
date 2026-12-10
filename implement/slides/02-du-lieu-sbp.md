@@ -2,7 +2,7 @@
 marp: true
 paginate: true
 size: 16:9
-footer: "Phần 2 · Xây dữ liệu dựa trên SBP · A – Nhi"
+footer: "Phần 2 · Xây dữ liệu dựa trên SBP"
 ---
 
 <!--
@@ -14,8 +14,6 @@ Mọi số liệu lấy từ implement/report/02-du-lieu-sbp.md, mục 2.10 ghi 
 # Phần 2. Xây dữ liệu dựa trên SBP
 
 Dữ liệu mức câu lệnh · kết quả `data-v1` · kiểm tra nhãn · hạn chế
-
-Người trình bày: A – Nhi
 
 <!--
 Phần 1 đã nêu thách thức thứ nhất: thiếu dữ liệu có nhãn ở từng câu lệnh. Phần này trình bày cách nhóm xây dữ liệu đó theo ý tưởng của bài báo, bộ dữ liệu thu được, và nhãn đúng tới đâu.
@@ -197,5 +195,5 @@ Cảnh báo của Slither không phải xác nhận lỗ hổng, chỉ là cận
 - Vì vậy phần 4 báo hai loại chỉ số: trên nhãn tự động, và trên **150 câu lệnh đã kiểm tra**
 
 <!--
-Chuyển sang phần 3 (B – Trường): biểu diễn mỗi hàm thành đồ thị mà mô hình học trên đó.
+Chuyển sang phần 3: biểu diễn mỗi hàm thành đồ thị mà mô hình học trên đó.
 -->

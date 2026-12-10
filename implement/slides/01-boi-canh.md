@@ -2,7 +2,7 @@
 marp: true
 paginate: true
 size: 16:9
-footer: "Phần 1 · Bối cảnh và bài toán · A – Nhi"
+footer: "Phần 1 · Bối cảnh và bài toán"
 ---
 
 <!--
@@ -15,10 +15,10 @@ Phần này không cần số liệu thực nghiệm.
 
 Đồ án dựa trên bài báo *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*
 
-Phần 1. Bối cảnh và bài toán · Người trình bày: A – Nhi
+Phần 1. Bối cảnh và bài toán
 
 <!--
-Giới thiệu nhóm và thứ tự trình bày: phần 1 bối cảnh (Nhi), phần 2 dữ liệu, phần 3 đồ thị và demo (Trường), phần 4 mô hình và kết quả (Danh).
+Giới thiệu nhóm (Nhi, Trường, Danh) và thứ tự trình bày: phần 1 bối cảnh, phần 2 dữ liệu, phần 3 đồ thị và demo, phần 4 mô hình và kết quả.
 Quy ước nhãn nguồn dùng suốt bài: [TL] theo bài báo kèm trang, [NTC] nguồn thứ cấp hoặc mã của tác giả, [ĐX] nhóm đề xuất, [CXM] cần xác minh.
 -->
 

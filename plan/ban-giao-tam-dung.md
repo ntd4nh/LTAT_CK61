@@ -1,4 +1,4 @@
-# Bàn giao: sau lần huấn luyện chính thức (B – Trường)
+# Bàn giao: sau lần huấn luyện chính thức
 
 Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chính thức và phiên làm theo `prompt/prompt-sau-train.md`, để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Bản trước, "sẵn sàng huấn luyện", nằm trong lịch sử Git của tệp.
 
@@ -21,7 +21,7 @@ Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chí
 | B0b (gọi rồi ghi trạng thái) | 0,1754 | — | 0,1578 |
 | B1 (Slither) | 0,1109 | — | 0,1614 |
 
-- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ. SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827]. Kết quả không ủng hộ vai trò của Tree-LSTM.
+- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ. SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827]. Chưa đủ bằng chứng là Tree-LSTM giúp ích.
 - **Q2, ngữ cảnh đồ thị:** có. SS-GNN − B3 = 0,0863, khoảng [0,0079; 0,1620], cận dưới sát 0.
 - **Q3, so với luật:** có. SS-GNN hơn B0a 0,3177 và hơn B0b 0,3389.
 - **Q4, so với Slither:** có trên nhãn SBP (0,4028). Nhưng theo nhãn chấm tay, Slither đứng đầu.
@@ -63,7 +63,7 @@ Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chí
 
 ## 3. Checkpoint final và các tệp ngoài Git
 
-- **Checkpoint final:** run `tune-ssgnn-16-75f279ea`, tệp `implement/runs/tune-ssgnn-16-75f279ea/checkpoint.pt` (khoảng 1,9 MB), sha256 `8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919` (`implement/results/final-checkpoint.json`). Tệp chỉ có trên máy huấn luyện của Trường.
+- **Checkpoint final:** run `tune-ssgnn-16-75f279ea`, tệp `implement/runs/tune-ssgnn-16-75f279ea/checkpoint.pt` (khoảng 1,9 MB), sha256 `8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919` (`implement/results/final-checkpoint.json`). Tệp chỉ có trên máy huấn luyện (máy của Danh).
 - **Cách lấy:** chép đúng đường dẫn đó sang máy khác, kiểm sha256, rồi chạy demo không kèm `--checkpoint` (`implement/docs/demo-guide.md` mục 8). Chỉ cần tệp `checkpoint.pt`. Không có tệp thì dùng `implement/results/demo/` làm phương án dự phòng.
 - **Cả thư mục `implement/runs/`** cần cho `--verify` (checkpoint và dự đoán của mọi run) và cho E-05 (`runs/analysis/`, có mã nên không lên Git). Muốn làm tiếp trên máy khác thì chép cả thư mục này, cùng `implement/results/vocab.json` (không lên Git).
 - **Bản clone dùng cho I-04** nằm ở thư mục `LTAT_CK61-i04-clone` cạnh repo, trên máy huấn luyện. Có thể xóa khi không cần.
@@ -71,23 +71,17 @@ Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chí
 ## 4. Việc cần người thật
 
 - **Quyết định ở mục 2.**
-- **R-06:** một buổi diễn tập đủ ba người, có demo, theo danh sách ở mục 4 của `implement/slides/README.md`.
+- **R-06:** một buổi diễn tập có demo, theo danh sách ở mục 4 của `implement/slides/README.md`.
   - Máy trình bày cần checkpoint final (mục 3).
   - Bước 4 của demo chạy kèm `--threshold 0.85`.
 - **R-05:** xuất `implement/report/bao-cao.md` sang PDF, rồi đóng R-05 theo mục 2 của `AGENTS.md`. Chỉ đóng được khi R-02, R-03, E-05 đã ✅.
-- **Đọc lại nội dung do agent viết:**
-  - C – Danh đọc phần 4 (báo cáo và slide), là phần mình trình bày;
-  - A – Nhi đọc mở đầu, kết luận và đối chiếu rubric.
+- **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide), mở đầu, kết luận và đối chiếu rubric.
 
 ## 5. Việc mở rộng X-xx
 
-**Chưa việc nào 🟩.** Theo mục 4c của `AGENTS.md`, cần E-04 ✅, mà E-04 còn 🟦. Ngoài ra, chưa vai nào ✅ mọi việc cốt lõi:
+**Chưa việc nào 🟩.** Theo mục 4c của `AGENTS.md`, việc mở rộng 🟩 khi mọi mã ở cột "Cần xong trước" đã ✅. Mọi việc X-xx đều cần E-04, mà E-04 còn 🟦. X-01 chỉ cần E-04, nên chuyển 🟩 ngay khi E-04 ✅. Việc mở rộng không được làm chậm việc cốt lõi: việc cốt lõi được mở khóa cùng lúc (E-05, R-03, I-04) làm trước.
 
-- A còn R-05;
-- B còn E-05, R-02, R-06;
-- C còn E-04, I-04, R-03.
-
-**X-01 (điểm cộng, C – Danh)** đã có mã và cấu hình (`implement/configs/model/rq3-*.yaml`).
+**X-01 (điểm cộng)** đã có mã và cấu hình (`implement/configs/model/rq3-*.yaml`).
 
 - Lệnh chạy khi được phép: `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`).
 - Lệnh từ chối chạy khi chưa có `implement/results/DONE.json`. Kết quả ghi ở `implement/results/x01/`; sau đó chạy `--verify` lần nữa.
@@ -99,6 +93,6 @@ Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chí
 
 ## 6. Không được làm
 
-- Không tính chỉ số nào trên tập test ngoài lần chạy chính thức. Không gọi lại `run_full` không kèm `--verify` hay `--reproduce`. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
+- Không tính chỉ số nào trên tập test ngoài lần chạy chính thức. Không gọi lại `run_full` trừ khi kèm `--verify`, `--reproduce`, hoặc `--x01` khi X-01 đã 🟩. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
 - Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, thông tin cá nhân.
 - Không sửa kế hoạch (`plan/ke-hoach-du-an.md`) nếu người dùng không yêu cầu.

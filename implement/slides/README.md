@@ -1,17 +1,15 @@
 # Slide thuyết trình (R-06)
 
-> Đã có slide của cả bốn phần, có số liệu của lần chạy chính thức `run_full` (lưới full, GPU). Còn lại hai việc cần người thật: xuất PDF (mục 3) và một lượt diễn tập đủ ba người có demo, theo danh sách kiểm tra ở mục 4.
+> Đã có slide của cả bốn phần, có số liệu của lần chạy chính thức `run_full` (lưới full, GPU). Còn lại hai việc cần người thật: xuất PDF (mục 3) và một lượt diễn tập có demo, theo danh sách kiểm tra ở mục 4.
 
 ## 1. Thứ tự trình bày
 
-Mỗi người trình bày phần mình sở hữu.
-
-| # | Tệp | Nội dung | Người trình bày | Số trang | Còn chờ |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `01-boi-canh.md` | Bối cảnh, reentrancy, hai thách thức, phát biểu bài toán, nhánh rubric | A – Nhi | 9 | Không |
-| 2 | `02-du-lieu-sbp.md` | Xây dữ liệu bằng SBP, `data-v1`, kiểm tra nhãn, hạn chế | A – Nhi | 11 | Không |
-| 3 | `03-bieu-dien-ma-demo.md` | Đồ thị câu lệnh, kiểm chứng, Slither, demo, phân tích lỗi | B – Trường | 10 | Không |
-| 4 | `04-mo-hinh-thuc-nghiem.md` | SS-GNN theo toàn văn bài báo, thiết lập, kết quả, ưu và nhược điểm | C – Danh | 10 | Không |
+| # | Tệp | Nội dung | Số trang | Còn chờ |
+| --- | --- | --- | --- | --- |
+| 1 | `01-boi-canh.md` | Bối cảnh, reentrancy, hai thách thức, phát biểu bài toán, nhánh rubric | 9 | Không |
+| 2 | `02-du-lieu-sbp.md` | Xây dữ liệu bằng SBP, `data-v1`, kiểm tra nhãn, hạn chế | 11 | Không |
+| 3 | `03-bieu-dien-ma-demo.md` | Đồ thị câu lệnh, kiểm chứng, Slither, demo, phân tích lỗi | 10 | Không |
+| 4 | `04-mo-hinh-thuc-nghiem.md` | SS-GNN theo toàn văn bài báo, thiết lập, kết quả, ưu và nhược điểm | 10 | Không |
 
 Bốn phần ứng với tiêu chí của đồ án (`docs/Project.md`):
 
@@ -28,11 +26,11 @@ Bốn phần ứng với tiêu chí của đồ án (`docs/Project.md`):
   marp: true
   paginate: true
   size: 16:9
-  footer: "Phần <số> · <tên phần> · <người trình bày>"
+  footer: "Phần <số> · <tên phần>"
   ---
   ```
 
-- **Trang đầu** của mỗi phần ghi tên phần và người trình bày.
+- **Trang đầu** của mỗi phần ghi tên phần.
 - **Lời nói** của người trình bày đặt trong ghi chú HTML `<!-- ... -->`; Marp hiển thị chúng ở chế độ người trình bày.
 - **Không dùng `<div>` hay CSS riêng**, để mọi phần giữ cùng một giao diện mặc định.
 - **Nhãn nguồn** như báo cáo: [TL, tr. N], [NTC], [ĐX], [CXM]. Không mô tả Fig. 11 hay Table 4 của bài báo.
@@ -52,9 +50,9 @@ Xuất từng phần thành PDF riêng rồi ghép theo thứ tự ở mục 1, 
 
 Danh sách kiểm tra cho buổi diễn tập đầy đủ (tiêu chí hoàn thành của R-06):
 
-- [ ] Cả ba người trình bày phần mình, đúng thứ tự ở mục 1.
+- [ ] Trình bày đủ bốn phần, đúng thứ tự ở mục 1.
 - [ ] Demo chạy trực tiếp theo kịch bản 4 bước ở báo cáo phần 3, mục 3.9. Nếu máy không chạy được, mở `implement/results/demo/*.html`.
   - Máy trình bày cần checkpoint final, chép theo `implement/docs/demo-guide.md` mục 8 và kiểm sha256.
   - Bước 4 chạy kèm `--threshold 0.85`, và người trình bày nói rõ là đã hạ ngưỡng.
-- [ ] Mỗi người trả lời thử ít nhất ba câu của mình trong `implement/docs/qa-bank.md`.
+- [ ] Trả lời thử ít nhất ba câu của mỗi phần trong `implement/docs/qa-bank.md`.
 - [ ] Ghi lại thời lượng từng phần, câu hỏi trả lời chưa tốt, và chỗ cần sửa trên slide.

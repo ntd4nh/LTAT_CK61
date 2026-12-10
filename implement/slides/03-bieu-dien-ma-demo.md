@@ -2,7 +2,7 @@
 marp: true
 paginate: true
 size: 16:9
-footer: "Phần 3 · Biểu diễn mã, demo, Slither · B – Trường"
+footer: "Phần 3 · Biểu diễn mã, demo, Slither"
 ---
 
 <!--
@@ -14,8 +14,6 @@ Số liệu của lần chạy chính thức (lưới full, GPU), demo với che
 # Phần 3. Biểu diễn mã thành đồ thị
 
 Đồ thị câu lệnh · chuẩn hóa phiên bản solc · kiểm chứng · Slither · demo
-
-Người trình bày: B – Trường
 
 <!--
 Phần 2 cho ta nhãn ở từng câu lệnh. Phần này biến mỗi hàm thành một đồ thị để mô hình học trên đó.
