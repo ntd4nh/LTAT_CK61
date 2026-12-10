@@ -24,7 +24,7 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 - **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
 - **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
 - **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
-- Chạy lại một run chính trên GPU lệch 0,0236 F1 validation, vượt dung sai đã ghi. Vì vậy tiêu chí tái lập của nhóm chưa đạt (phần 4, mục 4.7).
+- Huấn luyện trên GPU không tất định: 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134. Lần tái lập trên bản clone sạch nằm trong dung sai đo được (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo
 

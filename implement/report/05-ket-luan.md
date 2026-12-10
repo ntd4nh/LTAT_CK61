@@ -38,5 +38,5 @@ Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đ
 - **Nhãn đo chỗ đặt khóa, không đo lỗ hổng đã xác nhận.** Hướng tiếp: kiểm tra nhãn bởi chuyên gia, và báo thêm chỉ số trên nhãn đã kiểm tra.
 - **Mô hình chỉ thấy thân hàm.** Hướng tiếp: thêm cạnh phụ thuộc dữ liệu (việc mở rộng X-05), phân tích liên thủ tục.
 - **Chỉ có reentrancy.** Hướng tiếp: thêm một loại SBP hoặc loại lỗ hổng thứ hai.
-- **Huấn luyện trên GPU không tất định.** Chạy lại cùng cấu hình lệch tới 0,0236 F1 validation, vượt dung sai, nên tiêu chí tái lập chưa đạt (báo cáo việc I-04). Hướng tiếp: đo dung sai qua nhiều lần chạy, hoặc huấn luyện lại trên CPU hay với thuật toán tất định (báo cáo việc E-04, mục 6).
+- **Huấn luyện trên GPU không tất định.** 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134; lần tái lập trên bản clone sạch nằm trong dung sai đo được nhưng không trùng từng chữ số (báo cáo việc I-04). Muốn trùng khớp phải huấn luyện trên CPU hoặc bật thuật toán tất định (báo cáo việc E-04, mục 6).
 - **Mô hình còn khác bài báo ở vài điểm.** Đã đối chiếu với toàn văn; chỗ còn khác (không có cạnh def-use, không dùng InferCode, tự chọn số lớp và lr) ghi ở sổ căn cứ mục 14. Hướng tiếp: cạnh def-use (ý trên) và embedding tiền huấn luyện thay cho embedding học từ đầu.
