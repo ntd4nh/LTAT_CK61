@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phát hiện reentrancy ở cấp câu lệnh</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="mock-banner" class="mock-banner" role="alert" hidden>
+  Đang dùng checkpoint thử nghiệm học trên dữ liệu giả — điểm không có ý nghĩa.
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>Phát hiện reentrancy ở cấp câu lệnh</h1>
+    <p class="subtitle">Đồ án tái hiện Cai và cộng sự, Journal of Systems and Software 209 (2024)</p>
+  </div>
+  <div class="top-actions">
+    <span id="model-chip" class="chip mono-num">Đang nạp thông tin mô hình…</span>
+    <button id="btn-help" class="btn btn-icon" type="button" aria-label="Phím tắt" aria-haspopup="dialog" title="Phím tắt (?)"></button>
+    <button id="btn-present" class="btn" type="button" aria-pressed="false" title="Chế độ trình chiếu (F)"><span class="ico" data-icon="expand"></span><span>Trình chiếu</span></button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Chọn mã và thông tin">
+    <section class="block" aria-labelledby="h-samples">
+      <h2 id="h-samples" class="block-title">Mẫu có sẵn</h2>
+      <div id="sample-list" class="sample-list"></div>
+    </section>
+
+    <section class="block block-own" aria-labelledby="h-own">
+      <h2 id="h-own" class="block-title">Mã của bạn</h2>
+      <div class="own-actions">
+        <button id="btn-open" class="btn" type="button"><span class="ico" data-icon="file"></span><span>Mở tệp .sol</span></button>
+        <button id="btn-new" class="btn" type="button"><span class="ico" data-icon="pen"></span><span>Dán mã mới</span></button>
+        <input id="file-input" type="file" accept=".sol" hidden>
+      </div>
+      <p class="hint">Có thể kéo thả tệp <span class="mono">.sol</span> vào khung mã.</p>
+    </section>
+
+    <section id="block-metrics" class="block" aria-labelledby="h-metrics" hidden>
+      <div class="block-head">
+        <h2 id="h-metrics" class="block-title">Kết quả trên tập test</h2>
+        <button id="btn-table" class="btn btn-small" type="button" aria-pressed="false">Xem bảng</button>
+      </div>
+      <p class="chart-title">F1 cấp câu lệnh trên tập test</p>
+      <p class="hint">Trung bình 3 seed với mô hình học; B0 và B1 chạy một lần.</p>
+      <div id="chart" class="chart"></div>
+      <div id="metrics-table" class="metrics-table" hidden></div>
+      <div id="bootstrap" class="bootstrap"></div>
+    </section>
+
+    <section class="block block-info" aria-labelledby="h-about">
+      <details open>
+        <summary><h2 id="h-about" class="block-title">Mô hình trả lời câu hỏi gì?</h2></summary>
+        <p class="prose">Với mỗi câu lệnh trong thân hàm, mô hình cho một điểm từ 0 đến 1: câu lệnh này giống đến đâu những lời gọi mà lập trình viên thật đã phải đặt khóa chống reentrancy. Điểm cao là chỗ nên xem lại, chưa phải bằng chứng có lỗ hổng.</p>
+      </details>
+    </section>
+
+    <section class="block block-info" aria-labelledby="h-limits">
+      <details open>
+        <summary><h2 id="h-limits" class="block-title">Hạn chế</h2></summary>
+        <ul class="prose">
+          <li>Không thấy modifier như <span class="mono">nonReentrant</span>, vì đồ thị chỉ lấy thân hàm (mẫu 3).</li>
+          <li>Không phân biệt rõ thứ tự gửi tiền và cập nhật số dư: mẫu đã sửa theo checks-effects-interactions vẫn bị báo (mẫu 2).</li>
+          <li>Nhãn huấn luyện được sinh tự động từ dữ liệu, không do chuyên gia gán.</li>
+          <li>Không thay cho kiểm toán. Mọi câu lệnh bị báo cần người đọc lại.</li>
+        </ul>
+      </details>
+    </section>
+  </aside>
+
+  <main class="workspace" aria-label="Mã và kết quả">
+    <section class="code-pane" id="code-pane" aria-label="Mã nguồn">
+      <div class="progress" id="progress" hidden><div class="progress-bar"></div></div>
+      <div class="code-toolbar">
+        <div class="file-meta">
+          <span id="file-name" class="file-name mono">Chưa chọn tệp</span>
+          <span id="file-extra" class="file-extra"></span>
+          <span id="edited-tag" class="tag" hidden>đã sửa</span>
+        </div>
+        <div class="toolbar-actions">
+          <button id="btn-cancel" class="btn" type="button" hidden>Hủy <kbd>Esc</kbd></button>
+          <button id="btn-edit" class="btn" type="button" disabled><span class="ico" data-icon="pen"></span><span>Sửa mã</span></button>
+          <button id="btn-analyze" class="btn btn-primary" type="button" disabled>Phân tích</button>
+        </div>
+      </div>
+
+      <div class="threshold-row">
+        <label for="thr-range" class="thr-label">Ngưỡng báo</label>
+        <div class="range-wrap">
+          <input id="thr-range" type="range" min="0.5" max="1" step="0.001" value="0.974" aria-describedby="thr-note">
+          <span id="tau-mark" class="tau-mark" aria-hidden="true"><span class="tau-label">τ</span></span>
+        </div>
+        <input id="thr-input" class="thr-input mono-num" type="text" inputmode="decimal" aria-label="Ngưỡng báo (nhập số)" value="0,974">
+        <button id="btn-tau" class="btn btn-small" type="button" title="Về τ (T)">Về τ</button>
+        <label class="check"><input id="show-all" type="checkbox"> Hiện điểm mọi câu lệnh</label>
+      </div>
+      <p id="thr-note" class="thr-note">τ chọn trên tập validation để F1 cao nhất. Hạ ngưỡng thì báo nhiều hơn nhưng sai cũng nhiều hơn.</p>
+
+      <div id="status" class="status" aria-live="polite"></div>
+      <div id="error-box" class="error-box" role="alert" hidden></div>
+      <div id="summary" class="summary" hidden></div>
+
+      <div id="code-area" class="code-area">
+        <div id="empty-state" class="empty-state">
+          <h2>Bắt đầu</h2>
+          <ol>
+            <li>Chọn một mẫu bên trái</li>
+            <li>hoặc mở tệp <span class="mono">.sol</span> của bạn</li>
+            <li>Kéo thanh ngưỡng để xem mô hình nhạy đến đâu</li>
+          </ol>
+          <button id="btn-start" class="btn btn-primary" type="button">Bắt đầu với mẫu 1</button>
+        </div>
+        <div id="code-view" class="code-view mono" hidden></div>
+        <div id="editor" class="editor" hidden>
+          <div id="editor-gutter" class="editor-gutter mono" aria-hidden="true"></div>
+          <textarea id="editor-text" class="editor-text mono" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Mã Solidity"></textarea>
+        </div>
+      </div>
+      <div id="drop-hint" class="drop-hint" hidden>Thả tệp .sol để phân tích</div>
+    </section>
+
+    <aside class="results" aria-label="Kết quả phân tích">
+      <section class="block">
+        <h2 class="block-title">Câu lệnh bị báo (<span id="flag-count">0</span>)</h2>
+        <ol id="flag-list" class="flag-list"></ol>
+        <p id="flag-empty" class="hint">Chưa có kết quả.</p>
+      </section>
+      <section class="block">
+        <h2 class="block-title">Theo hàm</h2>
+        <table class="fn-table" id="fn-table" hidden>
+          <thead><tr><th scope="col">Hàm</th><th scope="col" class="num">Câu lệnh</th><th scope="col" class="num">Vượt ngưỡng</th></tr></thead>
+          <tbody id="fn-body"></tbody>
+        </table>
+        <p id="fn-empty" class="hint">Chưa có kết quả.</p>
+      </section>
+      <section class="block">
+        <h2 class="block-title">Đã bỏ qua</h2>
+        <ul id="skip-list" class="skip-list"></ul>
+        <p id="skip-empty" class="hint">Chưa có kết quả.</p>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+<div id="help" class="help" role="dialog" aria-modal="false" aria-labelledby="help-title" hidden>
+  <div class="help-head">
+    <h2 id="help-title">Phím tắt</h2>
+    <button id="help-close" class="btn btn-small" type="button">Đóng</button>
+  </div>
+  <table>
+    <tbody>
+      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Chọn mẫu</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Sửa mã</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Phân tích</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Hủy sửa</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Chế độ trình chiếu</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Câu lệnh bị báo trước / sau</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Về τ</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Mở hoặc đóng hộp này</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
