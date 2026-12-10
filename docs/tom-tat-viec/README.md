@@ -46,3 +46,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 35 | [R-01](R-01.md) | Báo cáo và slide phần dữ liệu SBP | B – Trường (làm thay A – Nhi) | ✅ Xong | Có phần 2 của báo cáo và slide kèm lời trình bày: cách xây dữ liệu từ SBP, ví dụ thật trước và sau khi gỡ khóa, kết quả data-v1, kiểm tra nhãn và 7 hạn chế có số liệu |
 | 36 | [E-04](E-04.md) | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | Danh | ✅ Xong | Có bảng kết quả chính trên test đã kiểm lại với registry, và biết mức dao động của GPU khi huấn luyện lại (đo bằng 5 lần chạy lặp) |
 | 37 | [E-05](E-05.md) | Phân tích cảnh báo nhầm và bỏ sót | Danh | ✅ Xong | Biết mô hình sai vì đâu: phần lớn lỗi do thông tin nằm ngoài thân hàm, và F1 theo nhãn chấm tay thấp hơn hẳn theo nhãn tự động |
+| 38 | [R-03](R-03.md) | Báo cáo và slide phần mô hình và kết quả | Danh | ✅ Xong | Phần 4 của báo cáo và slide có bảng kết quả lấy tự động từ registry, câu trả lời Q1–Q5 và ưu nhược điểm gắn với số liệu |

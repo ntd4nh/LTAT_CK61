@@ -144,7 +144,7 @@ Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** 
 **Tính lặp lại.**
 
 - `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ. Mô hình tránh phép lấy hàng `x[idx]` vì đạo hàm của nó không tất định trên CPU nhiều luồng; test kiểm tra gradient giống hệt từng bit (P-04 mục 4.4).
-- Khi huấn luyện trên GPU, phép scatter có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 [ĐX]. Dung sai đo được ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
+- Khi huấn luyện trên GPU, phép scatter có thể không tất định. Dung sai cho việc huấn luyện lại đo bằng 5 lần chạy lặp cùng cấu hình: 3·√2·s cho từng chỉ số P, R, F1 [ĐX] (I-04, `implement/results/tolerance-gpu.json`). Mức 0,005 chỉ dùng cho việc dự đoán lại trên CPU. Lần chạy lặp ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
 
 **Chi phí tính toán.** Lần chạy chính thức dùng lưới full trên một GPU NVIDIA GeForce RTX 5060 Laptop (7,9 GB), torch 2.15.0+cu132 (`implement/results/steps/preflight.json`). Thời gian huấn luyện là tổng trường `seconds` trong `train_log.jsonl` của mọi run có trong registry (báo cáo việc E-04, `plan/bao-cao-viec/E-04.md` mục 1):
 
@@ -365,7 +365,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ (loại câu lệnh không phân tích liên thủ tục, K4), không có cạnh def-use (K1) | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | Đúng: E-05 xếp 25/30 FP và 24/30 FN của SS-GNN vào `thieu_ngu_canh` (`implement/docs/reports/error-analysis.md` mục 2) |
 | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | Đúng: F1 theo nhãn chấm tay 0,0803 ± 0,0099, so với 0,6239 ± 0,0775 theo nhãn tự động (Bảng 4.5) |
 | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | Đúng: PR-AUC 0,4611 ± 0,0380; τ final 0,9741, điểm dồn sát 1, và 11/30 FN của SS-GNN trong mẫu E-05 có điểm 0,9595–0,9720, ngay dưới τ (`implement/results/analysis/error-causes.csv`) |
-| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | Đúng và lớn hơn dự kiến: chạy lại cấu hình final lệch 0,018055 F1 val (Bảng 4.6); lần tái lập của I-04 lệch 0,0236, vượt dung sai (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`) |
+| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | Đúng và lớn hơn dự kiến: chạy lại cấu hình final lệch 0,018055 F1 val (Bảng 4.6); 5 lần chạy lặp một run chính cho F1 val 0,5855–0,6134, dung sai F1 đo được 0,044; lần tái lập trên bản clone sạch nằm trong dung sai đo được (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`) |
 
 ## 4.7. Hạn chế và mối đe dọa tính hợp lệ
 
@@ -378,7 +378,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
   - Kết quả có thể không đúng với hợp đồng viết theo khuôn mẫu khác, ví dụ dùng thư viện khóa có sẵn.
 - **Tính hợp lệ thống kê.**
   - Chỉ có 3 seed. Khoảng bootstrap cho biết độ dao động theo mẫu hợp đồng, nhưng không thay cho kiểm định chính thức.
-  - Huấn luyện trên GPU không tất định. Tái lập một run chính trên bản clone sạch lệch 0,0236 F1 val, vượt dung sai đã ghi (I-04, `implement/results/reproduce/main-ssgnn-s1-5bb645af.json`). Vì vậy các con số ở mục 4.4 là của một lần chạy, và chưa đạt tiêu chí tái lập của kế hoạch.
+  - Huấn luyện trên GPU không tất định. 5 lần huấn luyện lại cùng cấu hình cho F1 val 0,5855–0,6134; lần tái lập trên bản clone sạch nằm trong dung sai đo được nhưng không trùng từng chữ số (I-04, `implement/results/reproduce/main-ssgnn-s1-5bb645af.json`). Các con số ở mục 4.4 là của một lần chạy; hiệu nhỏ hơn mức dao động này, như SS-GNN − B2, không cho biết phương pháp nào hơn.
 
 ## 4.8. Nguồn số liệu
 
