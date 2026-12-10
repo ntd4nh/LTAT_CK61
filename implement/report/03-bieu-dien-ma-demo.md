@@ -1,6 +1,6 @@
 # 3. Biểu diễn mã, demo, baseline Slither và phân tích lỗi
 
-> **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần chạy chính thức `run_full`: kết quả của B1 trên test (mục 3.8) và đầu ra demo với checkpoint final (mục 3.9). Mục 3.10 chờ E-05. Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay.
+> Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay. Số liệu của mục 3.8–3.10 lấy từ lần chạy chính thức `run_full` (lưới full, GPU) và phân tích lỗi E-05.
 >
 > Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh.
 
@@ -185,7 +185,12 @@ CFG của nhóm được so với CFG của Slither 0.11.6 trên 95 hàm (`imple
 - Slither không nhận ra khóa tự viết, và không dùng nhãn SBP. Nó đo một điều khác với nhãn của dữ liệu: dạng "gọi ra ngoài rồi mới ghi trạng thái".
 - Trên 499 hàm neutral lấy từ train, Slither cảnh báo 91 hàm (18,2%); trên 199 hàm nhãn 1 là 58 hàm (29,1%) (`docs/reports/data-stats.md` mục 6). Vì vậy F1 của B1 trên nhãn SBP sẽ thấp, dù Slither không hẳn sai.
 
-*(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
+**Kết quả trên test** (run `slither-test`; phần 4, Bảng 4.2, sinh từ registry):
+
+- B1 đạt P 0,0722, R 0,2391, F1 câu lệnh 0,1109. F1 tập ứng viên là 0,1736, F1 hợp đồng là 0,1614.
+- SS-GNN hơn B1 0,4028 F1 câu lệnh, khoảng bootstrap 95% [0,3163; 0,4900] (phần 4, Bảng 4.3).
+- F1 thấp đúng như dự đoán ở trên, vì Slither đo một điều khác nhãn SBP.
+- Theo nhãn chấm tay trên 150 câu lệnh của D-07, B1 lại có F1 cao nhất trong các phương pháp (0,2609; phần 4, Bảng 4.5).
 
 ## 3.9. Demo
 
@@ -207,7 +212,7 @@ python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|j
 | 1 | `python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol` | Hàm `withdraw` gửi tiền rồi mới trừ số dư: câu lệnh gọi ra ngoài phải có điểm cao |
 | 2 | `python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol` | Cùng hợp đồng, trừ số dư trước khi gửi. So điểm của câu lệnh gửi tiền với bước 1 |
 | 3 | `python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol` | Hàm đã có `nonReentrant` vẫn có thể bị báo, vì mô hình không thấy modifier (hạn chế 1, mục 3.7) |
-| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng |
+| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html --threshold 0.85`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng. Ở τ của checkpoint final, d4 không có câu lệnh nào bị báo, nên bước này hạ ngưỡng và nói rõ điều đó |
 
 Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu này chỉ chạy được trên máy có `data/`, nên không nằm trong kịch bản trực tiếp.
 
@@ -215,9 +220,21 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`).
 2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
 
-*(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*
+**Đầu ra với checkpoint final** (`results/demo/`; run `tune-ssgnn-16-75f279ea`, τ = 0,9741):
 
-## 3.10. Phân tích lỗi — chờ E-05
+| Mẫu | Câu lệnh bị báo | Điểm |
+| --- | --- | --- |
+| d1 | `ClassicBank.withdraw`, dòng 14: lời gọi gửi tiền trước khi trừ số dư | 0,9906 |
+| d2 | `SafeBank.withdraw`, dòng 15: lời gọi gửi tiền, sau khi đã trừ số dư | 0,9920 |
+| d3 | `GuardedBank.withdraw`, dòng 23: lời gọi gửi tiền trong hàm có `nonReentrant` | 0,9906 |
+| d4 | Không có câu lệnh nào vượt τ. Câu lệnh trải dòng 20–23 của `Distributor.pay` có điểm 0,861, nên bị báo khi chạy với `--threshold 0.85` | — |
+
+- **d2 vẫn bị báo, điểm còn cao hơn d1.** Mô hình nhận ra dạng lời gọi gửi tiền, nhưng không phân biệt được việc trừ số dư nằm trước hay sau lời gọi. Đây là kết quả thật, cần nói thẳng ở bước 2 của kịch bản.
+- d3 bị báo đúng như hạn chế 1 ở mục 3.7: mô hình không thấy modifier.
+- Mẫu 5 (`KaliShareManager.callExtension`, thuộc test) bị báo ở dòng 89 và 91, cả hai điểm 0,9778. Tệp `results/demo/d5_test_contract.json` không chứa mã.
+- Chạy lại năm mẫu không kèm `--checkpoint` ra cùng câu lệnh và cùng điểm. Lần chạy lại làm cả trên một bản clone sạch, sau khi chép checkpoint theo `docs/demo-guide.md` mục 8 (báo cáo I-03, mục 9).
+
+## 3.10. Phân tích lỗi
 
 **Cách làm** (`docs/specs/error-analysis-protocol.md`; viết trước khi có kết quả):
 - Lấy tối đa 30 cảnh báo nhầm (FP) và 30 bỏ sót (FN) trên test, của SS-GNN (seed 0) và của luật B0b.
@@ -230,4 +247,29 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 - Nhiễu nhãn được xác định theo cùng tiêu chí với đợt kiểm tra nhãn của D-07.
 - Bảng tổng hợp và chỉ số trên 150 câu lệnh đã kiểm tra tay do `python -m sbpvd.eval.error_analysis report` sinh ra.
 
-*(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*
+**Kết quả** (`docs/reports/error-analysis.md`, sinh từ `results/analysis/error-causes.csv`):
+
+- **Người phân loại** là tác tử AI (Claude Opus 5.5), phân loại cả 120 mẫu theo giao thức, chia bốn lô song song.
+  - Đây là đánh giá của một mô hình ngôn ngữ, không phải của chuyên gia, và không đo độ đồng thuận.
+  - 14/120 mục được đánh dấu không chắc.
+
+| Nguyên nhân | SS-GNN FP | SS-GNN FN | B0b FP | B0b FN | Tổng |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nhiễu nhãn | 2 | 5 | 2 | 8 | 17 (14,2%) |
+| Thiếu ngữ cảnh ngoài hàm | 25 | 24 | 11 | 22 | 82 (68,3%) |
+| Lỗi mô hình (hoặc luật) | 3 | 1 | 17 | 0 | 21 (17,5%) |
+| Lỗi ánh xạ, cấu trúc không hỗ trợ | 0 | 0 | 0 | 0 | 0 |
+
+- **Lỗi của SS-GNN chủ yếu do thông tin nằm ngoài thân hàm**, đúng hạn chế 1 và 2 ở mục 3.7:
+  - ở FP, quyết định nằm ở modifier phân quyền, ở bên được gọi là hằng hoặc hợp đồng của chính hệ thống, hay ở hàm gọi đã có khóa;
+  - ở FN, nhãn 1 đến từ khóa phòng xa ở modifier đã gỡ.
+- **Lỗi của luật B0b** phần lớn nằm ngay trong thân hàm: 17/30 FP là lời gọi `transfer` hay `send` chỉ chuyển 2300 gas, mà luật không phân biệt.
+- **Đối chiếu D-07**: 8 mẫu thuộc 150 câu lệnh đã chấm tay.
+  - 6 mẫu chấm `khong_khai_thac` (khóa phòng xa) đều được xếp "thiếu ngữ cảnh".
+  - Mẫu chấm `khong_lien_quan` được xếp "nhiễu nhãn".
+- **Chỉ số trên tập con đã kiểm tra tay** báo riêng ở `error-analysis.md` mục 5: F1 của SS-GNN là 0,080 ± 0,010 theo nhãn tay, so với 0,624 ± 0,078 theo nhãn tự động.
+- **Ca minh họa** (SmartBugs-wild, E030): `GuessBaseBiz.depositAgent` dòng 452 kéo token MOS từ người gọi rồi mới cộng tổng cược.
+  - Mô hình báo với điểm 0,978.
+  - Nhãn 0 vẫn hợp lý: token là địa chỉ ghi cứng và hàm chỉ operator gọi được.
+  - Hai điều đó nằm ở khai báo và modifier ngoài thân hàm.
+- Khi lập phiếu, hai mục nằm trong tệp xuống dòng bằng CR CR LF hiện sai đoạn mã. Lỗi đã được sửa trước khi chốt phân loại (`docs/reports/experiments.md` mục 9).
