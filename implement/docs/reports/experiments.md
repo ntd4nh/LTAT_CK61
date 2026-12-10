@@ -1,6 +1,6 @@
 # Báo cáo thí nghiệm (E-04, E-05, X-01)
 
-> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`, `results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 (X-01) chưa chạy; mục 9 do E-05 viết. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`, `results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 (X-01) chưa chạy; mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`). Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
@@ -173,6 +173,40 @@ Chỉ chạy sau khi E-04 xong (`.\run-full.ps1 -X01 -Grid reduced`). Bốn phư
 ## 9. Phân tích lỗi (E-05)
 
 Mẫu lỗi được lấy cố định với seed 0: tối đa 30 cảnh báo nhầm (FP) và 30 bỏ sót (FN) của SS-GNN (seed 0), cùng số mẫu như vậy của B0b. Mỗi mẫu có span, đoạn mã, nhãn tự động, nhãn chấm tay (nếu mẫu thuộc tập D-07) và điểm. Vì đoạn mã là dữ liệu của tác giả, các mẫu nằm ở `runs/analysis/error-samples.jsonl`, không đưa lên Git. Phân loại nguyên nhân nằm ở `docs/reports/error-analysis.md`.
+
+**Người phân loại.** Một tác tử AI (Claude Opus 5.5, mức suy luận cao nhất) phân loại 120 mẫu theo `docs/specs/error-analysis-protocol.md`, chia bốn lô chạy song song. Đây là đánh giá của một mô hình ngôn ngữ, không phải của chuyên gia, và không đo độ đồng thuận. 14/120 mục được đánh dấu không chắc.
+
+**Phân bố nguyên nhân** (`error-analysis.md` mục 2):
+
+- `thieu_ngu_canh` (thiếu ngữ cảnh ngoài hàm) chiếm 82/120 mục (68,3%), và là nguyên nhân chính của cả FP lẫn FN của SS-GNN: 25/30 FP, 24/30 FN.
+  - Ở FP, câu lệnh trông như "gọi ra ngoài rồi ghi trạng thái". Điều làm nhãn 0 hợp lý lại nằm ngoài thân hàm: modifier phân quyền, bên được gọi là hằng hoặc hợp đồng của chính hệ thống, hay hàm gọi nó đã có khóa.
+  - Ở FN, nhãn 1 đến từ khóa phòng xa ở modifier đã gỡ, và thân hàm không có gì phân biệt câu lệnh đó với câu lệnh cùng dạng mang nhãn 0.
+- `nhieu_nhan` (nhiễu nhãn): 17/120 (14,2%), nhiều nhất ở FN của B0b (8/30) và SS-GNN (5/30). Đó là lời gọi vào hợp đồng của chính hệ thống, mang nhãn 1 chỉ vì nằm trong hàm có khóa.
+- `loi_mo_hinh` (lỗi mô hình): 21/120 (17,5%), tập trung ở FP của B0b (17/30), phần lớn là `transfer` hay `send` chỉ chuyển 2300 gas mà luật không phân biệt. Theo loại lời gọi, 12/18 mẫu `transfer` là `loi_mo_hinh` (`error-analysis.md` mục 3). SS-GNN chỉ có 4/60 mục loại này (3 FP, 1 FN).
+- Không mục nào là `loi_anh_xa` hay `cau_truc`.
+
+**Đối chiếu D-07** (`error-analysis.md` mục 4): 8 mẫu nằm trong 150 câu lệnh đã chấm tay.
+
+- 6 mẫu D-07 chấm `khong_khai_thac` (khóa phòng xa) đều được xếp `thieu_ngu_canh`.
+- Mẫu D-07 chấm `khong_lien_quan` (E038) được xếp `nhieu_nhan`.
+- Mẫu `dung` ở tầng neutral (E014) được xếp `thieu_ngu_canh`.
+
+Cách xếp khớp mục 3.1 của giao thức.
+
+**Chỉ số trên tập con đã kiểm tra tay** báo riêng ở `error-analysis.md` mục 5 (cùng số với mục 6 ở trên): F1 của SS-GNN theo nhãn tay là 0,080 ± 0,010, so với 0,624 ± 0,078 theo nhãn tự động.
+
+**Ý nghĩa.**
+
+- Phần lớn lỗi của SS-GNN không sửa được bằng cách học tốt hơn trên đồ thị một hàm, vì thông tin quyết định không có trong đồ thị.
+- Hướng cải thiện là đưa modifier, hàm gọi hoặc loại hợp đồng được gọi vào biểu diễn (phần 3, mục 3.7; khác biệt K4 với bài báo).
+- Lỗi của B0b thì phần lớn nằm ngay trong thân hàm.
+- 11/30 FN của SS-GNN có điểm từ 0,9595 đến 0,9720, chỉ dưới τ = 0,9741 một chút (`results/analysis/error-causes.csv`, cột `score`).
+
+**Sửa lỗi khi lập phiếu.** Hai mục E001 và E038 nằm trong tệp xuống dòng bằng CR CR LF. Ở hai mục này, đoạn mã trên phiếu lệch dòng so với span, vì bước cắt đoạn mã tách cả CR đứng riêng.
+
+- Đã sửa `sbpvd.eval.analysis` để đếm dòng theo LF như span, và thêm một test.
+- Đã sinh lại đoạn mã của hai mục từ siêu dữ liệu đồ thị (không chạy mô hình, không đánh giá lại).
+- Đã giao lại E001 cho tác tử phân loại. 118 mục khác không đổi đoạn mã.
 
 ## 10. Hạn chế
 
