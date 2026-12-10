@@ -86,7 +86,7 @@ Bước 1 in ra ba ước tính cho mỗi lưới, ứng với mỗi run dừng 
 - Trên Windows, lệnh tự giữ máy không ngủ. Trên Linux, `run-full.sh` dùng `systemd-inhibit` nếu có. Máy chủ truy cập qua SSH thì chạy trong `tmux` hoặc `screen`.
 - Bị ngắt (Ctrl+C, mất điện, tắt máy) thì chạy lại **đúng lệnh cũ**. Run đã xong được bỏ qua; run đang dở chạy tiếp từ epoch cuối đã lưu. Trên CPU, kết quả giống hệt lần chạy liền một mạch, và điều này có test kiểm tra (`tests/test_run_full.py`).
 - Không đổi lưới giữa chừng: lệnh sẽ từ chối. Muốn đổi lưới thì chuyển `implement/results/` và `implement/configs/experiments/` sang chỗ khác trước.
-- Trên GPU, phép cộng dồn song song có thể làm kết quả lệch nhẹ giữa hai lần chạy. Lệnh tự chạy lặp một run để đo độ lệch này và ghi vào mục 7 của báo cáo.
+- Trên GPU, phép cộng dồn song song có thể làm kết quả lệch nhẹ giữa hai lần chạy. Lệnh tự chạy lặp một run để đo độ lệch này và ghi vào mục 7 của báo cáo. Dung sai dùng để phán quyết tái lập được đo riêng bằng 5 lần chạy lặp (mục 7, "Dung sai GPU").
 
 **Khóa tập test.** Chỉ cấu hình được chọn trên validation (`final: true` trong `configs/experiments/<phương pháp>.yaml`) mới được chạy trên test, và mỗi cặp (phương pháp, seed) chỉ một lần. Khóa được kiểm tra trong mã trước khi đọc tệp test. Không sửa tay `configs/experiments/` hay `results/registry.csv`.
 
@@ -210,10 +210,28 @@ Kết quả nằm ở `implement/results/reproduce/<run_id>.json`, cột `verdic
 | `verdict` | Nghĩa | Mã thoát |
 | --- | --- | --- |
 | `trung_khop` | Mọi hiệu ≤ 10⁻⁹, như đòi hỏi khi chạy trên CPU (P-04 mục 4.4) | 0 |
-| `trong_dung_sai` | Mọi hiệu ≤ 0,005, dung sai đã ghi cho run huấn luyện trên GPU (mục 4) | 0 |
+| `trong_dung_sai` | Run gốc huấn luyện trên GPU: **từng** hiệu P, R, F1 nằm trong dung sai đo được của chỉ số đó, ghi ở `implement/results/tolerance-gpu.json` (mục "Dung sai GPU" bên dưới). Chưa có tệp đó, hoặc run gốc chạy trên CPU: mọi hiệu ≤ 0,005 | 0 |
 | `khac` | Vượt dung sai: ghi vào báo cáo I-04 và tìm nguyên nhân | 1 |
 
-Bị ngắt thì chạy lại đúng lệnh: run tái lập chạy tiếp từ epoch cuối đã lưu.
+Tệp kết quả ghi dung sai đã dùng ở mục `tolerance` (`per_metric` khi lấy từ `tolerance-gpu.json`, `fixed` khi dùng 0,005) và thiết bị của run gốc ở `device_official`. Bị ngắt thì chạy lại đúng lệnh: run tái lập chạy tiếp từ epoch cuối đã lưu.
+
+Bước dự đoán validation luôn chạy trên CPU, nên lệnh luôn dùng lại số luồng CPU của lần chạy chính thức (`torch_threads` trong `results/steps/preflight.json`), kể cả khi huấn luyện trên GPU.
+
+### Dung sai GPU
+
+Trên GPU, phép cộng dồn song song không tất định: hai lần huấn luyện cùng cấu hình, cùng seed, cùng máy vẫn lệch nhau (lần chạy chính thức lệch train loss từ epoch 1). Vì vậy dung sai cho run GPU được **đo**, không đặt tay [ĐX]:
+
+1. Trên chính máy và GPU đã huấn luyện, chạy lặp K = 5 lần đúng cấu hình của run sẽ tái lập. Chỉ dùng validation; lệnh không đọc test, không ghi registry:
+
+   ```powershell
+   .venv\Scripts\python -m sbpvd.scripts.run_full --reproduce <run_id> --repeats 5 --device cuda
+   ```
+
+   Mỗi lần chạy nằm ở `implement/runs/reproduce-lap/<run_id>-r<k>/`. Bị ngắt thì chạy lại đúng lệnh: lần nào xong thì bỏ qua.
+2. Với mỗi chỉ số P, R, F1 mức câu lệnh, `s` là độ lệch chuẩn mẫu của 5 giá trị. **Dung sai = 3·√2·s**, làm tròn lên tới 0,001. √2·s là độ lệch chuẩn của hiệu giữa hai lần chạy độc lập, nên dung sai bằng ba lần độ lệch chuẩn đó. Kết quả ghi ở `implement/results/tolerance-gpu.json`, gồm cả 5 giá trị, `s`, dung sai, và số lần chạy nằm trên hay dưới giá trị của registry (`side`).
+3. Commit `tolerance-gpu.json`, rồi tái lập **một lần** trên bản clone sạch theo các bước ở đầu mục này. Phán quyết là lần tái lập đó: mọi hiệu phải nằm trong dung sai của chỉ số tương ứng.
+
+Quy tắc này chốt trước khi chạy lặp và không đổi sau khi thấy kết quả. Không chạy tái lập lại để "lọt" dung sai.
 
 **Khi lần chạy chính thức dùng CPU:** trên CPU, kết quả chỉ giống hệt khi cùng loại CPU và cùng số luồng, vì thứ tự cộng dồn số thực thay đổi theo hai yếu tố đó. Vì vậy:
 
