@@ -6,9 +6,9 @@ footer: "Phần 4 · Mô hình SS-GNN và thực nghiệm · C – Danh"
 ---
 
 <!--
-Slide phần 4 (R-03, nháp). Cú pháp Marp; R-06 ghép và xuất PDF.
+Slide phần 4 (R-03). Cú pháp Marp; R-06 ghép và xuất PDF.
 Lời nói của người trình bày nằm trong ghi chú HTML. Số liệu lấy từ implement/report/04-mo-hinh-thuc-nghiem.md.
-Ba slide còn chờ số liệu của run_full: kết quả chính (slide 7), Tree-LSTM và ngữ cảnh (slide 8), ưu và nhược điểm (slide 10, cột kết quả).
+Số liệu của lần chạy chính thức (lưới full, GPU) lấy từ results/tables/, khớp báo cáo phần 4 mục 4.4 và 4.6.
 -->
 
 # Phần 4. Mô hình SS-GNN và thực nghiệm
@@ -116,26 +116,38 @@ Viết luật kết luận trước khi có số để không chọn cách đọ
 
 ---
 
-## Kết quả chính trên test (chờ `run_full`)
+## Kết quả chính trên test
 
-*Bảng 4.2 của báo cáo: P, R, F1, PR-AUC mức câu lệnh; F1 tập ứng viên; F1 mức hợp đồng; trung bình ± độ lệch chuẩn qua 3 seed.*
+![bg right:38% fit](../results/figures/f1-statement.svg)
 
-(chưa chạy)
+| Phương pháp | F1 câu lệnh | PR-AUC | F1 hợp đồng |
+| --- | --- | --- | --- |
+| **SS-GNN** | **0,5166 ± 0,0344** | **0,4611** | **0,5164** |
+| B2 (không Tree-LSTM) | 0,5040 ± 0,0066 | 0,4562 | 0,5061 |
+| B3 (không đồ thị) | 0,4296 ± 0,0139 | 0,3666 | 0,4429 |
+| B0a (mọi lời gọi) | 0,1963 | — | 0,1679 |
+| B0b (gọi rồi ghi) | 0,1754 | — | 0,1578 |
+| B1 (Slither) | 0,1109 | — | 0,1614 |
+
+*Bảng 4.2, `results/tables/main.md`: trung bình ± độ lệch chuẩn qua 3 seed; B0, B1 chạy một lần*
 
 <!--
-Thay bằng bảng rút gọn từ results/tables/main.md và hình results/figures/f1-statement.svg. Mỗi số phải có run_id trong registry.
+SS-GNN cao nhất nhưng sát B2. F1 test của SS-GNN dao động 0,4890–0,5552 giữa ba seed (tune-ssgnn-16-75f279ea, main-ssgnn-s1-5bb645af, main-ssgnn-s2-dcf884cd), nhiều hơn khoảng cách với B2.
+Mọi run_id nằm trong results/registry.csv; bảng sinh từ registry, không gõ tay.
 -->
 
 ---
 
-## Tree-LSTM và ngữ cảnh có giúp không? (chờ `run_full`)
+## Tree-LSTM và ngữ cảnh có giúp không?
 
-*Bảng 4.3 của báo cáo: hiệu F1 mức câu lệnh và khoảng bootstrap 95%.*
+![h:330](../results/figures/bootstrap.svg)
 
-(chưa chạy)
+- **Q1, Tree-LSTM:** SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827] chứa 0, nên **chưa thấy khác biệt rõ**
+- **Q2, ngữ cảnh đồ thị:** SS-GNN − B3 = 0,0863, khoảng [0,0079; 0,1620], nên **có**, dù cận dưới sát 0
 
 <!--
-Thay bằng hình results/figures/bootstrap.svg và một câu kết luận cho Q1, Q2 theo luật ở slide 6.
+Đọc theo luật ở slide 6. Q1 không ủng hộ nhận định Tree-LSTM giúp ích, trong khi Tree-LSTM làm mỗi epoch chậm gấp khoảng 3,6 lần (10,15 so với 2,82 giây).
+Q3, Q4 (so với luật và Slither): khoảng nằm hẳn trên 0, hiệu 0,32–0,40. Nhưng Slither đo điều khác nhãn SBP.
 -->
 
 ---
@@ -160,12 +172,12 @@ Nếu bị hỏi "vậy mô hình của nhóm tốt hay kém hơn bài báo": kh
 
 | | Nhận định | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- |
-| U1 | Chỉ ra câu lệnh, không chỉ hợp đồng | F1 câu lệnh, demo | (chờ) |
-| U2 | Học cú pháp, không phụ thuộc tên biến | Q1 | (chờ) |
-| U3 | Dùng ngữ cảnh luồng điều khiển | Q2, so B0b | (chờ) |
-| N1 | Tree-LSTM làm huấn luyện chậm hơn | So thời gian mỗi epoch với B2 | (chờ) |
-| N2 | Không thấy modifier, lời gọi trong hàm nội bộ | Phân tích lỗi E-05 | (chờ) |
-| N3 | Học "chỗ đặt khóa", không phải lỗ hổng đã xác nhận | Q5 | (chờ) |
+| U1 | Chỉ ra câu lệnh, không chỉ hợp đồng | F1 câu lệnh, demo | Một phần: F1 0,5166; demo vẫn báo bản d2 đã sửa |
+| U2 | Học cú pháp, không phụ thuộc tên biến | Q1 | **Không ủng hộ**: so B2 chưa rõ |
+| U3 | Dùng ngữ cảnh luồng điều khiển | Q2, so B0b | Có: +0,0863 so B3, +0,3389 so B0b |
+| N1 | Tree-LSTM làm huấn luyện chậm hơn | So thời gian mỗi epoch với B2 | Đúng: 10,15 so với 2,82 giây |
+| N2 | Không thấy modifier, lời gọi trong hàm nội bộ | Phân tích lỗi E-05 | Đúng: 25/30 FP, 24/30 FN do thiếu ngữ cảnh |
+| N3 | Học "chỗ đặt khóa", không phải lỗ hổng đã xác nhận | Q5 | Đúng: F1 nhãn tay 0,0803 so với 0,6239 |
 
 <!--
 Điểm nào kết quả không ủng hộ thì nói thẳng. Báo cáo mục 4.6 có thêm N4 (ngưỡng) và N5 (GPU).
