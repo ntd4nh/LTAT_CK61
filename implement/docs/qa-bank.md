@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> **NHÁP (R-06, chuẩn bị trước).** 24 câu hỏi, chia theo phần trình bày. Mỗi câu có người trả lời chính, ý trả lời và nguồn để mở ra khi bị hỏi sâu. Các câu đánh dấu ⏳ cần số liệu của lần chạy chính thức `run_full`; ý trả lời của chúng được bổ sung sau khi chạy. Câu trả lời không được nêu bất kỳ số nào trên tập test trước khi có kết quả chính thức.
+> 24 câu hỏi, chia theo phần trình bày. Mỗi câu có người trả lời chính, ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -70,7 +70,10 @@
 
 - Nhãn 1 nghĩa là "lập trình viên đã thấy câu lệnh này cần khóa", không phải "khai thác được". Phần lớn là khóa phòng xa (56/75 có lời gọi nhưng không khai thác được).
 - Điều này không mâu thuẫn với bài báo: SBP phản ánh hiểu biết của lập trình viên về câu lệnh **có thể** bị tấn công [TL, trang 3].
-- Nhóm báo cáo thêm chỉ số trên 150 câu lệnh đã kiểm tra, đặt cạnh chỉ số trên nhãn tự động (phần 4, Q5). ⏳ Bổ sung con số sau khi chạy.
+- Nhóm báo cáo thêm chỉ số trên 150 câu lệnh đã kiểm tra, đặt cạnh chỉ số trên nhãn tự động (phần 4, Q5, Bảng 4.5).
+  - Trên tập này, nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.
+  - F1 của SS-GNN là 0,6239 ± 0,0775 theo nhãn tự động, nhưng chỉ 0,0803 ± 0,0099 theo nhãn chấm tay. Số này tính trên ba run `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd`.
+- Vì vậy kết quả nên đọc là "tìm lại chỗ lập trình viên đã khóa", không phải "tìm lỗ hổng".
 
 **Nguồn:** báo cáo phần 2, mục 2.7, 2.9; `implement/docs/reports/label-audit.md`.
 
@@ -111,7 +114,8 @@
 
 - Slither cảnh báo reentrancy ở 91/499 hàm neutral có lời gọi lấy từ train (18,2%), so với 58/199 hàm nhãn 1 (29,1%).
 - Cảnh báo của Slither không phải xác nhận lỗ hổng, nhưng cho thấy nhóm neutral có lẫn hàm mang dạng reentrancy.
-- Hệ quả: một số "cảnh báo nhầm" của mô hình có thể là đúng. Phân tích lỗi E-05 có mã `nhieu_nhan` để đếm trường hợp này. ⏳
+- Hệ quả: một số "cảnh báo nhầm" của mô hình có thể là đúng. Phân tích lỗi E-05 có mã `nhieu_nhan` để đếm trường hợp này.
+- Trong 30 cảnh báo nhầm của SS-GNN (`tune-ssgnn-16-75f279ea`), 2 được xếp nhiễu nhãn, còn 25 là thiếu ngữ cảnh ngoài hàm (`implement/docs/reports/error-analysis.md` mục 2). Người phân loại là tác tử AI.
 
 **Nguồn:** báo cáo phần 2, mục 2.9, hạn chế 2.
 
@@ -164,7 +168,10 @@
 
 - Mô hình không thấy modifier (Q10), nên nó đánh giá thân hàm như thể chưa có khóa.
 - Điểm cao ở d3 nghĩa là "câu lệnh này có dạng của chỗ cần khóa", và lập trình viên đã khóa thật.
-- ⏳ Điểm cụ thể của d1–d4 lấy từ `implement/results/demo/` sau khi có checkpoint final.
+- Với checkpoint final (`tune-ssgnn-16-75f279ea`, τ = 0,9741; `implement/results/demo/`):
+  - d1 được 0,9906, d3 cũng 0,9906, tức mô hình coi hàm đã khóa giống hệt hàm chưa khóa;
+  - d2, bản đã sửa, vẫn bị báo với 0,9920, vì mô hình không phân biệt thứ tự trừ số dư;
+  - d4 không vượt τ.
 
 **Nguồn:** báo cáo phần 3, mục 3.9; `implement/docs/demo-guide.md`.
 
@@ -175,7 +182,10 @@
 - Giao thức và thứ tự xét nguyên nhân được viết **trước** khi có kết quả (`implement/docs/specs/error-analysis-protocol.md`).
 - Mỗi mẫu chỉ nhận một mã, xét theo thứ tự cố định; tiêu chí "nhiễu nhãn" dùng chung với đợt kiểm tra nhãn D-07.
 - Mỗi phiếu có cột ghi chú bắt buộc nêu căn cứ (dòng mã), để người đọc kiểm lại; báo cáo ghi rõ người phân loại là tác tử AI.
-- ⏳ Phân bố nguyên nhân bổ sung sau khi chạy.
+- Phân bố nguyên nhân (`implement/docs/reports/error-analysis.md` mục 2):
+  - thiếu ngữ cảnh ngoài hàm 82/120, lỗi mô hình 21, nhiễu nhãn 17, lỗi ánh xạ và cấu trúc 0;
+  - 14/120 mục đánh dấu không chắc.
+- Chỉ có một người phân loại (Claude Opus 5.5) và không đo độ đồng thuận. Đây là giới hạn, cần nói thẳng.
 
 **Nguồn:** báo cáo phần 3, mục 3.10.
 
@@ -252,7 +262,10 @@
 - Kết luận theo đúng luật đã chốt trước khi chạy, kể cả khi kết quả không ủng hộ mô hình.
 - Bảng ưu và nhược điểm giữ mọi dòng; dòng nào kết quả không ủng hộ thì ghi đúng như vậy.
 - Kết quả là của SS-GNN do nhóm hiện thực (còn khác bài báo ở K1–K11, sổ căn cứ mục 14) trên dữ liệu của nhóm, không bác bỏ được bài báo.
-- ⏳ Câu trả lời cụ thể theo Bảng 4.2, 4.3.
+- Kết quả thật (Bảng 4.2, 4.3):
+  - SS-GNN đạt F1 0,5166 ± 0,0344, B2 đạt 0,5040 ± 0,0066. Hiệu 0,0122 có khoảng [−0,0581; 0,0827], chứa 0, nên **chưa thấy khác biệt rõ**. Vì vậy dòng U2 (vai trò Tree-LSTM) ghi "không ủng hộ".
+  - SS-GNN hơn rõ B3 (0,0863, khoảng [0,0079; 0,1620]).
+  - SS-GNN hơn rõ B0a, B0b và B1, hiệu 0,3177–0,4028, mọi khoảng nằm hẳn trên 0.
 
 **Nguồn:** báo cáo phần 4, mục 4.4, 4.6.
 
@@ -274,6 +287,10 @@
 - Một lệnh ở gốc repo chạy từ huấn luyện tới bảng cuối, chạy tiếp được sau khi bị ngắt: `.\run-full.ps1` (Windows) hoặc `./run-full.sh` (Linux).
 - Mỗi con số truy được về `run_id` trong registry: commit, hash cấu hình, hash dữ liệu, seed, sha256 checkpoint.
 - Hướng dẫn, ước tính thời gian và cách xử lý lỗi thường gặp nằm ở `implement/docs/reproduce.md`.
-- ⏳ Kết quả chạy lại sạch một cấu hình (I-04) bổ sung sau.
+- Kết quả chạy lại sạch một cấu hình (I-04):
+  - Bản clone mới cài đúng hướng dẫn và không phải sửa tay bước nào.
+  - Nhưng tái lập `main-ssgnn-s1-5bb645af` trên GPU lệch 0,0236 F1 val, vượt dung sai đo được 0,0181 (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`).
+  - Nguyên nhân là huấn luyện trên GPU không tất định: hai lần chạy lệch nhau ngay từ epoch 1.
+  - Tiêu chí tái lập chưa đạt; nhóm đang chọn cách đóng (báo cáo I-04, mục 6).
 
 **Nguồn:** `implement/docs/reproduce.md`.
