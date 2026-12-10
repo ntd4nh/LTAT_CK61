@@ -1,0 +1,7 @@
+{
+ "checkpoint_path": "runs/tune-ssgnn-16-75f279ea/checkpoint.pt",
+ "run_id": "tune-ssgnn-16-75f279ea",
+ "method": "ssgnn",
+ "config_hash": "75f279ea55598b5a",
+ "checkpoint_sha256": "8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919"
+}

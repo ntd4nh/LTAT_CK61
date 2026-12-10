@@ -1,0 +1,22 @@
+{
+ "result": {
+  "checkpoint": "runs/tune-ssgnn-16-75f279ea/checkpoint.pt",
+  "pointer": "results/final-checkpoint.json",
+  "status": "ok",
+  "files": [
+   "d1_classic_reentrancy.json",
+   "d1_classic_reentrancy.txt",
+   "d1_classic_reentrancy.html",
+   "d2_checks_effects_interactions.json",
+   "d2_checks_effects_interactions.txt",
+   "d2_checks_effects_interactions.html",
+   "d3_nonreentrant_guard.json",
+   "d3_nonreentrant_guard.txt",
+   "d3_nonreentrant_guard.html",
+   "d4_multiline_unicode.json",
+   "d4_multiline_unicode.txt",
+   "d4_multiline_unicode.html",
+   "d5_test_contract.json"
+  ]
+ }
+}

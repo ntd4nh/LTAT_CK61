@@ -1,0 +1,9 @@
+{
+ "result": {
+  "path": "runs/analysis/error-samples.jsonl",
+  "samples": 120,
+  "sheet": "results/analysis/error-causes.csv",
+  "cards": "runs/analysis/error-cards.md",
+  "report": "docs/reports/error-analysis.md"
+ }
+}

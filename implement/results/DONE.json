@@ -1,0 +1,31 @@
+{
+ "format": "run-full-done-v1",
+ "grid": "full",
+ "mock": false,
+ "device": "cuda",
+ "data_manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7",
+ "registry": "results/registry.csv",
+ "registry_rows": 76,
+ "test_rows": 12,
+ "finals": {
+  "ssgnn": "tune-ssgnn-16-75f279ea",
+  "b2": "tune-b2-22-c0d5c451",
+  "b3": "tune-b3-04-26a0cd62"
+ },
+ "steps": [
+  "analyses",
+  "baselines",
+  "bootstrap",
+  "demo",
+  "errors",
+  "main",
+  "preflight",
+  "repeat",
+  "select",
+  "tables",
+  "tune"
+ ],
+ "missing": [],
+ "seconds_this_session": 21559.6,
+ "next_step": "Mở một phiên agent mới và làm theo prompt/prompt-sau-train.md"
+}

@@ -1,0 +1,7 @@
+Tệp: d4_multiline_unicode.sol · solc 0.8.34 · ngưỡng 0.9740985035896301
+Hàm đã phân tích: 2 · câu lệnh nghi ngờ: 0
+
+Không có câu lệnh nào có điểm vượt ngưỡng.
+Bỏ qua IToken.transfer: no_body
+
+Mô hình chỉ thấy thân hàm: modifier (ví dụ nonReentrant) không có trong đồ thị, nên câu lệnh trong hàm đã được khóa vẫn có thể bị báo (đặc tả P-03 mục 1).

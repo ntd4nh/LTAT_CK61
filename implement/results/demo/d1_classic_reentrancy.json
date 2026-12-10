@@ -1,0 +1,37 @@
+{
+  "file": "d1_classic_reentrancy.sol",
+  "solc_version": "0.8.34",
+  "threshold": 0.9740985035896301,
+  "model": {
+    "run_id": "tune-ssgnn-16-75f279ea",
+    "mock": false
+  },
+  "functions": [
+    {
+      "contract": "ClassicBank",
+      "function": "deposit",
+      "statements": 1,
+      "flagged": 0
+    },
+    {
+      "contract": "ClassicBank",
+      "function": "withdraw",
+      "statements": 4,
+      "flagged": 1
+    }
+  ],
+  "skipped": [],
+  "findings": [
+    {
+      "contract": "ClassicBank",
+      "function": "withdraw",
+      "start_line": 14,
+      "start_col": 9,
+      "end_line": 14,
+      "end_col": 56,
+      "code": "(bool ok, ) = msg.sender.call{value: amount}(\"\")",
+      "score": 0.9906,
+      "kind": "VariableDeclarationStatement"
+    }
+  ]
+}

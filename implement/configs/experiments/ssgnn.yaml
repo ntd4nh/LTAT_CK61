@@ -1,0 +1,36 @@
+# Cấu hình final của ssgnn, do run_full (I-04) sinh sau E4-tune trên validation.
+# Chỉ cấu hình có final: true mới được chạy trên test (P-04 mục 5.2). Không sửa tay.
+final: true
+method: ssgnn
+grid: full
+selected_from: tune-ssgnn-16-75f279ea
+selected_by: F1 mức câu lệnh trên validation cao nhất; hòa thì ít tham số hơn (P-04
+  mục 6)
+val_statement_f1: 0.5953307392996109
+params: 476389
+config_hash: 75f279ea55598b5a
+candidates: 24
+config:
+  model:
+    arch: paper
+    variant: ssgnn
+    d_x: 100
+    d_h: 128
+    tree_readout: root
+    gnn_type: typeattn
+    num_layers: 2
+    heads: 4
+    edge_direction: both
+    virtual_nodes: true
+    self_loops: true
+    dropout: 0.1
+  train:
+    lr: 0.002
+    batch_size: 1024
+    max_epochs: 100
+    patience: 10
+    pos_weight_cap: 50
+    grad_clip: 1.0
+    seed: 0
+    optimizer: adamax
+    warmup_epochs: 1
