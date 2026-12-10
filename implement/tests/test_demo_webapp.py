@@ -7,6 +7,8 @@ hoặc ``transfer`` được 0,9 điểm, câu lệnh khác 0,1. Cần solc 0.8.
 2. ``/api/analyze``: điểm của mọi câu lệnh (ngưỡng 0), câu lệnh nhiều dòng, hàm bị bỏ qua.
 3. Lỗi: phiên bản không hỗ trợ, lỗi biên dịch, không có hàm, JSON hỏng, thân quá 1 MB, tên tệp có đường dẫn.
 4. Số liệu trên tập test đọc từ ``registry.csv`` và ``bootstrap.json`` giả.
+5. Tiêu chí X-06, với checkpoint final thật (không có thì bỏ qua): 5 mẫu demo qua máy chủ web cho cùng kết quả
+   với CLI (``results/demo/`` do ``run_full`` ghi).
 
 Chạy trong implement/: python -m pytest tests/test_demo_webapp.py
 """
@@ -234,3 +236,30 @@ def test_real_results_match_report():
     assert all(abs(f1[k] - v) < 6e-4 for k, v in want.items()), f1
     boot = {b["other"]: b["verdict"] for b in W.read_bootstrap(ROOT)}
     assert boot["b2"] == "chưa đủ bằng chứng" and boot["b3"] == "SS-GNN tốt hơn"
+
+
+def test_five_samples_match_cli_with_final_checkpoint():
+    """Tiêu chí X-06: 5 mẫu demo qua ``DemoApp.analyze`` (đường của trang web) cho đúng các câu lệnh vượt τ, cùng vị trí
+    và điểm, như đầu ra CLI ở ``results/demo/``. Cần checkpoint final trong ``runs/`` (ngoài Git)."""
+    from sbpvd.demo.pipeline import DemoError, load_scorer
+    try:
+        ck = load_scorer(None, device="cpu")
+    except DemoError as exc:
+        pytest.skip(f"chưa có checkpoint final: {exc.message}")
+    if ck.is_mock:
+        pytest.skip("chỉ có checkpoint thử nghiệm")
+    app = W.DemoApp(scorer=ck.scorer, threshold=ck.threshold, model={"run_id": ck.run_id})
+    sources = {sid: app.sample(sid) for sid in app.samples}
+    if len(sources) != 5 or any(s is None for s in sources.values()):
+        pytest.skip("thiếu mã nguồn của mẫu (mẫu d5 lấy từ dữ liệu test, ngoài Git)")
+    keys = ("contract", "function", "start_line", "start_col", "end_line", "end_col")
+
+    def key(f):
+        return (*(f[k] for k in keys), round(f["score"], 9))
+
+    for sid, s in app.samples.items():
+        cli = json.loads(next((ROOT / "results" / "demo").glob(f"{sid}_*.json")).read_text(encoding="utf-8"))
+        web = app.analyze({"source": sources[sid]["source"], "sample": sid, "filename": s["file"]})
+        assert cli["threshold"] == pytest.approx(ck.threshold, abs=1e-12)
+        flagged = sorted(key(f) for f in web["statements"] if f["score"] >= ck.threshold)
+        assert flagged == sorted(key(f) for f in cli["findings"]), sid
