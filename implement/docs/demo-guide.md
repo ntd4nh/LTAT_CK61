@@ -9,7 +9,7 @@ Chuỗi xử lý giống hệt lúc dựng dữ liệu: chọn solc theo `pragma
 1. Cài theo [README](../README.md), mục "Cài đặt" (cần nhóm `ml`).
 2. Chạy `python -m sbpvd.env_check --install` để có đủ các phiên bản solc.
 3. Lấy một checkpoint, theo một trong hai cách:
-   - **Checkpoint final** do lệnh chạy chính thức ghi ra (`run_full`, xem `docs/reproduce.md`). Lệnh đó ghi đường dẫn vào `results/final-checkpoint.json`.
+   - **Checkpoint final** do lệnh chạy chính thức ghi ra (`run_full`, xem `docs/reproduce.md`). Lệnh đó ghi đường dẫn vào `results/final-checkpoint.json`. Xem mục 8 để biết đó là run nào và cách lấy tệp khi máy không có `runs/`.
    - **Checkpoint mock** để thử khi chưa có checkpoint final: `python -m sbpvd.scripts.smoke_mock` (khoảng 10 giây trên CPU). Lệnh ghi `runs/smoke-mock/checkpoint.pt`. Checkpoint này học trên đồ thị giả, nên điểm không có ý nghĩa; demo sẽ in cảnh báo.
 
 ## 2. Lệnh
@@ -70,11 +70,28 @@ python -m sbpvd.demo data/variants/files/306d0619af2cfb64/KaliShareManager.sol
 
 Nếu máy trình bày không chạy được demo:
 
-1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/` (sau khi có lệnh chạy chính thức).
-2. Chưa có `results/demo/` thì sinh bản với checkpoint mock: `python -m sbpvd.demo.expected --checkpoint runs/smoke-mock/checkpoint.pt --out runs/demo-backup --all-formats`. Nói rõ khi trình bày rằng đây là checkpoint mock.
+1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/`. Thư mục này nằm trong Git, sinh bằng checkpoint final (mục 8), nên dùng được cả trên máy không có checkpoint.
+2. Chỉ khi không có `results/demo/` mới sinh bản với checkpoint mock: `python -m sbpvd.demo.expected --checkpoint runs/smoke-mock/checkpoint.pt --out runs/demo-backup --all-formats`. Nói rõ khi trình bày rằng đây là checkpoint mock.
 
 ## 7. Hạn chế cần nói khi trình bày
 
 - Mô hình chỉ nhìn thân hàm. Modifier như `nonReentrant` không có trong đồ thị (mẫu 3).
 - Nhãn huấn luyện sinh tự động từ bản vá của SBP. Một câu lệnh bị báo nghĩa là "giống các câu lệnh đã được vá", chưa chắc là lỗ hổng.
 - Demo không thay cho kiểm toán; mọi câu lệnh bị báo cần người đọc lại.
+
+## 8. Checkpoint final
+
+- **Run nào.** Checkpoint final là của run `tune-ssgnn-16-75f279ea`. Đây là SS-GNN với cấu hình đã chốt (`config_hash` `75f279ea55598b5a`, seed 0), huấn luyện trong lần chạy chính thức của E-04. τ lưu trong checkpoint là 0,9741. `results/final-checkpoint.json` ghi đường dẫn và sha256 của tệp.
+- **Không nằm trong Git.** Thư mục `runs/` không đưa lên Git, nên máy vừa clone chưa có checkpoint. Nếu chạy demo khi chưa có tệp, lệnh sẽ dùng checkpoint mock và in cảnh báo.
+- **Cách lấy khi máy không có `runs/`:**
+  1. Trên máy đã huấn luyện, lấy tệp `implement/runs/tune-ssgnn-16-75f279ea/checkpoint.pt` (khoảng 1,9 MB).
+  2. Chép tệp vào đúng đường dẫn đó trên máy trình bày, tính từ `implement/`.
+  3. Kiểm sha256. Kết quả phải trùng `checkpoint_sha256` trong `results/final-checkpoint.json`:
+     ```bash
+     python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" runs/tune-ssgnn-16-75f279ea/checkpoint.pt
+     ```
+     PowerShell dùng được lệnh `Get-FileHash runs\tune-ssgnn-16-75f279ea\checkpoint.pt` (in chữ hoa).
+  4. Chạy demo **không** kèm `--checkpoint`. Đầu ra JSON phải có `"run_id": "tune-ssgnn-16-75f279ea"` và `"mock": false`.
+- **Chỉ có tệp `checkpoint.pt` là đủ.** Demo đọc cấu hình, τ và bộ từ vựng từ chính checkpoint, không cần các tệp khác trong thư mục run.
+- **Đầu ra mong đợi** với checkpoint final nằm ở `results/demo/`. Chạy lại phải ra cùng câu lệnh và cùng điểm.
+- **Không lấy được checkpoint** (hoặc sha256 không khớp): dùng `results/demo/` làm phương án dự phòng (mục 6), đừng thay bằng checkpoint mock khi trình bày kết quả.
