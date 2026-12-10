@@ -2,8 +2,6 @@
 
 # Báo cáo đồ án: Phát hiện lỗ hổng hợp đồng thông minh ở mức câu lệnh
 
-> **NHÁP (R-05, chuẩn bị trước).** Khung báo cáo tổng đã ghép đủ bốn phần. Còn chờ: kết quả của lần chạy chính thức `run_full` (phần 3, 4, 5 và câu cuối của tóm tắt), phân tích lỗi E-05, và xác nhận nội dung của B và C cho phần của mình.
-
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
 **Nhóm:**
@@ -24,7 +22,17 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 - bộ dựng đồ thị chạy trên solc 0.4 tới 0.8, được kiểm chứng bằng đáp án viết tay và đối chiếu với CFG của Slither;
 - mô hình SS-GNN theo công thức của toàn văn (Tree-LSTM, GCN với attention theo loại câu lệnh, MLP), cùng hai biến thể bỏ từng thành phần (B2, B3), hai luật (B0a, B0b) và Slither (B1). Chỗ còn khác bài báo, như thiếu cạnh def-use, được ghi kèm tác động (phần 4, mục 4.1).
 
-Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa. Kết quả trên tập test: (chờ `run_full`).
+Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa.
+
+**Kết quả trên tập test** (lần chạy chính thức, lưới full, GPU; phần 4, mục 4.4):
+
+- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp so sánh (Bảng 4.2).
+- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ so với B2, mô hình bỏ Tree-LSTM. Hiệu F1 là 0,0122, khoảng bootstrap 95% [−0,0581; 0,0827].
+- **Q2, ngữ cảnh đồ thị:** có giúp. SS-GNN hơn B3 0,0863 F1, khoảng [0,0079; 0,1620], dù cận dưới sát 0.
+- **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
+- **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
+- **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
+- Chạy lại một run chính trên GPU lệch 0,0236 F1 validation, vượt dung sai đã ghi. Vì vậy tiêu chí tái lập của nhóm chưa đạt (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo
 
@@ -568,7 +576,7 @@ Riêng số hàm theo solc ở mục 2.6 (87.510 hàm solc 0.4; 19.382 hàm solc
 
 # 3. Biểu diễn mã, demo, baseline Slither và phân tích lỗi
 
-> **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần chạy chính thức `run_full`: kết quả của B1 trên test (mục 3.8) và đầu ra demo với checkpoint final (mục 3.9). Mục 3.10 chờ E-05. Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay.
+> Mọi sơ đồ được sinh tự động từ đầu ra của bộ dựng đồ thị (`python -m sbpvd.graph.diagram`), không vẽ tay. Số liệu của mục 3.8–3.10 lấy từ lần chạy chính thức `run_full` (lưới full, GPU) và phân tích lỗi E-05.
 >
 > Nhãn nguồn: **[TL]** theo bài báo (kèm trang), **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** cần xác minh.
 
@@ -753,7 +761,12 @@ CFG của nhóm được so với CFG của Slither 0.11.6 trên 95 hàm (`imple
 - Slither không nhận ra khóa tự viết, và không dùng nhãn SBP. Nó đo một điều khác với nhãn của dữ liệu: dạng "gọi ra ngoài rồi mới ghi trạng thái".
 - Trên 499 hàm neutral lấy từ train, Slither cảnh báo 91 hàm (18,2%); trên 199 hàm nhãn 1 là 58 hàm (29,1%) (`docs/reports/data-stats.md` mục 6). Vì vậy F1 của B1 trên nhãn SBP sẽ thấp, dù Slither không hẳn sai.
 
-*(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*
+**Kết quả trên test** (run `slither-test`; phần 4, Bảng 4.2, sinh từ registry):
+
+- B1 đạt P 0,0722, R 0,2391, F1 câu lệnh 0,1109. F1 tập ứng viên là 0,1736, F1 hợp đồng là 0,1614.
+- SS-GNN hơn B1 0,4028 F1 câu lệnh, khoảng bootstrap 95% [0,3163; 0,4900] (phần 4, Bảng 4.3).
+- F1 thấp đúng như dự đoán ở trên, vì Slither đo một điều khác nhãn SBP.
+- Theo nhãn chấm tay trên 150 câu lệnh của D-07, B1 lại có F1 cao nhất trong các phương pháp (0,2609; phần 4, Bảng 4.5).
 
 ## 3.9. Demo
 
@@ -775,7 +788,7 @@ python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|j
 | 1 | `python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol` | Hàm `withdraw` gửi tiền rồi mới trừ số dư: câu lệnh gọi ra ngoài phải có điểm cao |
 | 2 | `python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol` | Cùng hợp đồng, trừ số dư trước khi gửi. So điểm của câu lệnh gửi tiền với bước 1 |
 | 3 | `python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol` | Hàm đã có `nonReentrant` vẫn có thể bị báo, vì mô hình không thấy modifier (hạn chế 1, mục 3.7) |
-| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng |
+| 4 | `python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html --threshold 0.85`, rồi mở `d4.html` | Câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji: tô sáng đúng dòng. Ở τ của checkpoint final, d4 không có câu lệnh nào bị báo, nên bước này hạ ngưỡng và nói rõ điều đó |
 
 Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu này chỉ chạy được trên máy có `data/`, nên không nằm trong kịch bản trực tiếp.
 
@@ -783,9 +796,21 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`).
 2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
 
-*(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*
+**Đầu ra với checkpoint final** (`results/demo/`; run `tune-ssgnn-16-75f279ea`, τ = 0,9741):
 
-## 3.10. Phân tích lỗi — chờ E-05
+| Mẫu | Câu lệnh bị báo | Điểm |
+| --- | --- | --- |
+| d1 | `ClassicBank.withdraw`, dòng 14: lời gọi gửi tiền trước khi trừ số dư | 0,9906 |
+| d2 | `SafeBank.withdraw`, dòng 15: lời gọi gửi tiền, sau khi đã trừ số dư | 0,9920 |
+| d3 | `GuardedBank.withdraw`, dòng 23: lời gọi gửi tiền trong hàm có `nonReentrant` | 0,9906 |
+| d4 | Không có câu lệnh nào vượt τ. Câu lệnh trải dòng 20–23 của `Distributor.pay` có điểm 0,861, nên bị báo khi chạy với `--threshold 0.85` | — |
+
+- **d2 vẫn bị báo, điểm còn cao hơn d1.** Mô hình nhận ra dạng lời gọi gửi tiền, nhưng không phân biệt được việc trừ số dư nằm trước hay sau lời gọi. Đây là kết quả thật, cần nói thẳng ở bước 2 của kịch bản.
+- d3 bị báo đúng như hạn chế 1 ở mục 3.7: mô hình không thấy modifier.
+- Mẫu 5 (`KaliShareManager.callExtension`, thuộc test) bị báo ở dòng 89 và 91, cả hai điểm 0,9778. Tệp `results/demo/d5_test_contract.json` không chứa mã.
+- Chạy lại năm mẫu không kèm `--checkpoint` ra cùng câu lệnh và cùng điểm. Lần chạy lại làm cả trên một bản clone sạch, sau khi chép checkpoint theo `docs/demo-guide.md` mục 8 (báo cáo I-03, mục 9).
+
+## 3.10. Phân tích lỗi
 
 **Cách làm** (`docs/specs/error-analysis-protocol.md`; viết trước khi có kết quả):
 - Lấy tối đa 30 cảnh báo nhầm (FP) và 30 bỏ sót (FN) trên test, của SS-GNN (seed 0) và của luật B0b.
@@ -798,15 +823,35 @@ Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu 
 - Nhiễu nhãn được xác định theo cùng tiêu chí với đợt kiểm tra nhãn của D-07.
 - Bảng tổng hợp và chỉ số trên 150 câu lệnh đã kiểm tra tay do `python -m sbpvd.eval.error_analysis report` sinh ra.
 
-*(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*
+**Kết quả** (`docs/reports/error-analysis.md`, sinh từ `results/analysis/error-causes.csv`):
+
+- **Người phân loại** là tác tử AI (Claude Opus 5.5), phân loại cả 120 mẫu theo giao thức, chia bốn lô song song.
+  - Đây là đánh giá của một mô hình ngôn ngữ, không phải của chuyên gia, và không đo độ đồng thuận.
+  - 14/120 mục được đánh dấu không chắc.
+
+| Nguyên nhân | SS-GNN FP | SS-GNN FN | B0b FP | B0b FN | Tổng |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nhiễu nhãn | 2 | 5 | 2 | 8 | 17 (14,2%) |
+| Thiếu ngữ cảnh ngoài hàm | 25 | 24 | 11 | 22 | 82 (68,3%) |
+| Lỗi mô hình (hoặc luật) | 3 | 1 | 17 | 0 | 21 (17,5%) |
+| Lỗi ánh xạ, cấu trúc không hỗ trợ | 0 | 0 | 0 | 0 | 0 |
+
+- **Lỗi của SS-GNN chủ yếu do thông tin nằm ngoài thân hàm**, đúng hạn chế 1 và 2 ở mục 3.7:
+  - ở FP, quyết định nằm ở modifier phân quyền, ở bên được gọi là hằng hoặc hợp đồng của chính hệ thống, hay ở hàm gọi đã có khóa;
+  - ở FN, nhãn 1 đến từ khóa phòng xa ở modifier đã gỡ.
+- **Lỗi của luật B0b** phần lớn nằm ngay trong thân hàm: 17/30 FP là lời gọi `transfer` hay `send` chỉ chuyển 2300 gas, mà luật không phân biệt.
+- **Đối chiếu D-07**: 8 mẫu thuộc 150 câu lệnh đã chấm tay.
+  - 6 mẫu chấm `khong_khai_thac` (khóa phòng xa) đều được xếp "thiếu ngữ cảnh".
+  - Mẫu chấm `khong_lien_quan` được xếp "nhiễu nhãn".
+- **Chỉ số trên tập con đã kiểm tra tay** báo riêng ở `error-analysis.md` mục 5: F1 của SS-GNN là 0,080 ± 0,010 theo nhãn tay, so với 0,624 ± 0,078 theo nhãn tự động.
+- **Ca minh họa** (SmartBugs-wild, E030): `GuessBaseBiz.depositAgent` dòng 452 kéo token MOS từ người gọi rồi mới cộng tổng cược.
+  - Mô hình báo với điểm 0,978.
+  - Nhãn 0 vẫn hợp lý: token là địa chỉ ghi cứng và hàm chỉ operator gọi được.
+  - Hai điều đó nằm ở khai báo và modifier ngoài thân hàm.
+- Khi lập phiếu, hai mục nằm trong tệp xuống dòng bằng CR CR LF hiện sai đoạn mã. Lỗi đã được sửa trước khi chốt phân loại (`docs/reports/experiments.md` mục 9).
 
 # 4. Mô hình SS-GNN, thực nghiệm và kết quả
 
-> **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5, 4.7 và 4.9 đã viết xong. Mục 4.4 và 4.6 mới có khung:
->
-> - bảng ở mục 4.4 nằm giữa các dấu `<!-- AUTO:... -->` và được điền từ `implement/results/tables/` sau lần chạy chính thức `run_full`;
-> - phần "Nhận xét" ở mục 4.4 và cột "Kết quả" ở mục 4.6 được viết sau khi có số liệu.
->
 > Nhãn nguồn: **[TL]** theo bài báo, **[NTC]** theo mã/dữ liệu của tác giả, **[ĐX]** nhóm đề xuất, **[CXM]** chưa xác minh được. Mã TL-xx (trang của bản in 8 trang), TLT-xx (trang của toàn văn), NTC-xx, CXM-xx và K1 … K11 tra ở `implement/docs/evidence-log.md`.
 
 ## 4.1. SS-GNN theo bài báo và cách nhóm hiện thực
@@ -953,7 +998,17 @@ Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** 
 - `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ. Mô hình tránh phép lấy hàng `x[idx]` vì đạo hàm của nó không tất định trên CPU nhiều luồng; test kiểm tra gradient giống hệt từng bit (P-04 mục 4.4).
 - Khi huấn luyện trên GPU, phép scatter có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 [ĐX]. Dung sai đo được ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
 
-**Chi phí tính toán.** Số đo cũ trong `implement/docs/reproduce.md` mục 4 là của kiến trúc cũ với lô 32, nên không dùng cho kiến trúc mới. Thời gian mỗi lô 1024 và mỗi epoch của kiến trúc mới được đo bằng `run_full --check` trên máy huấn luyện (`implement/results/check/technical-check.json`) và điền vào đây cùng thời gian của lần chạy chính thức.
+**Chi phí tính toán.** Lần chạy chính thức dùng lưới full trên một GPU NVIDIA GeForce RTX 5060 Laptop (7,9 GB), torch 2.15.0+cu132 (`implement/results/steps/preflight.json`). Thời gian huấn luyện là tổng trường `seconds` trong `train_log.jsonl` của mọi run có trong registry (báo cáo việc E-04, `plan/bao-cao-viec/E-04.md` mục 1):
+
+| Phương pháp | Số run | Số epoch | Thời gian | Giây mỗi epoch |
+| --- | ---: | ---: | ---: | ---: |
+| SS-GNN | 26 (24 tune, 2 main) | 1.515 | 4,27 giờ | 10,15 |
+| B2 | 26 | 1.918 | 1,50 giờ | 2,82 |
+| B3 | 10 | 492 | 1,26 giờ | 9,24 |
+
+- Cả lệnh chạy 7 giờ 54 phút. Lệnh bị ngắt ba lần và chạy tiếp từ trạng thái đã lưu.
+- Một epoch của SS-GNN chậm gấp khoảng 3,6 lần B2. B3 cũng có Tree-LSTM và chậm gần bằng SS-GNN, nên phần chậm nằm ở Tree-LSTM.
+- Số đo cũ trong `implement/docs/reproduce.md` mục 4 là của kiến trúc cũ với lô 32, không dùng cho kiến trúc mới.
 
 **Cách đo** (P-04 mục 7; phần 1, mục 1.6):
 
@@ -980,74 +1035,150 @@ Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** 
 **Lưới đã dùng**
 
 <!-- AUTO:grid -->
-(chưa chạy)
+Lưới: **full**.
 <!-- /AUTO:grid -->
 
 **Bảng 4.1. Chọn siêu tham số trên validation (E4-tune)**
 
 <!-- AUTO:tune -->
-(chưa chạy)
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| SS-GNN | 24 | 0,5953 | `tune-ssgnn-16-75f279ea` |
+| B2 (không Tree-LSTM) | 24 | 0,5550 | `tune-b2-22-c0d5c451` |
+| B3 (không học trên đồ thị) | 8 | 0,4570 | `tune-b3-04-26a0cd62` |
 <!-- /AUTO:tune -->
 
 **Bảng 4.2. Kết quả chính trên test (E4-main)**
 
 <!-- AUTO:main -->
-(chưa chạy)
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B2 (không Tree-LSTM) | 3 | 0,4496 ± 0,0349 | 0,5797 ± 0,0555 | 0,5040 ± 0,0066 | 0,4562 ± 0,0203 | 0,5073 ± 0,0062 | 0,5061 ± 0,0345 | `tune-b2-22-c0d5c451`, `main-b2-s1-5c195957`, `main-b2-s2-69b354c2` |
+| B3 (không học trên đồ thị) | 3 | 0,3866 ± 0,0160 | 0,4868 ± 0,0520 | 0,4296 ± 0,0139 | 0,3666 ± 0,0157 | 0,4494 ± 0,0173 | 0,4429 ± 0,0175 | `tune-b3-04-26a0cd62`, `main-b3-s1-87b61acb`, `main-b3-s2-6600f745` |
+| B0a (mọi lời gọi) | 1 | 0,1088 | 1,0000 | 0,1963 | — | 0,1963 | 0,1679 | `b0a-data-v1` |
+| B0b (gọi rồi ghi trạng thái) | 1 | 0,1265 | 0,2859 | 0,1754 | — | 0,1754 | 0,1578 | `b0b-data-v1` |
+| B1 (Slither) | 1 | 0,0722 | 0,2391 | 0,1109 | — | 0,1736 | 0,1614 | `slither-test` |
 <!-- /AUTO:main -->
 
 **Bảng 4.3. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh**
 
 <!-- AUTO:bootstrap -->
-(chưa chạy)
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN − B2 (không Tree-LSTM) | 0,0122 | [-0,0581; 0,0827] | không | 3000 |
+| SS-GNN − B3 (không học trên đồ thị) | 0,0863 | [0,0079; 0,1620] | có | 3000 |
+| SS-GNN − B0a (mọi lời gọi) | 0,3177 | [0,2434; 0,3940] | có | 3000 |
+| SS-GNN − B0b (gọi rồi ghi trạng thái) | 0,3389 | [0,2488; 0,4254] | có | 3000 |
+| SS-GNN − B1 (Slither) | 0,4028 | [0,3163; 0,4900] | có | 3000 |
 <!-- /AUTO:bootstrap -->
 
 **Bảng 4.4. Theo loại lời gọi và nguồn của mẫu neutral (E4-break)**
 
 <!-- AUTO:break -->
-(chưa chạy)
+**F1 mức câu lệnh theo `call_kind`** (số nút nhãn 1 / nhãn 0 trong ngoặc)
+
+| `call_kind` | SS-GNN | B0a (mọi lời gọi) |
+| --- | --- | --- |
+| `delegatecall` (1 / 16) | 0,1333 ± 0,2309 | 0,1111 |
+| `external-call` (381 / 3679) | 0,4756 ± 0,0419 | 0,1716 |
+| `low-level-call` (0 / 40) | — | — |
+| `low-level-call-value` (38 / 159) | 0,6236 ± 0,0634 | 0,3234 |
+| `send` (0 / 266) | — | — |
+| `transfer` (47 / 1325) | 0,2113 ± 0,0148 | 0,0662 |
+| `wrapper` (250 / 386) | 0,6398 ± 0,0301 | 0,5643 |
+
+**Tỷ lệ cảnh báo nhầm trên nút nhãn 0 theo `neutral_source`** (FP / số nút nhãn 0)
+
+| Nguồn | SS-GNN | B0a (mọi lời gọi) |
+| --- | --- | --- |
+| `contract_without_sbp` (82784 nút) | 0,0037 ± 0,0005 | 0,0638 |
+| `stripped` (3735 nút) | 0,0015 ± 0,0006 | 0,0000 |
+| `unguarded_in_sbp_contract` (8796 nút) | 0,0146 ± 0,0028 | 0,0670 |
 <!-- /AUTO:break -->
 
 **Bảng 4.5. Nhãn chấm tay và nhãn tự động trên cùng tập con (E5-audit)**
 
 <!-- AUTO:audit -->
-(chưa chạy)
+| Phương pháp | Số nút | P (tự động) | R (tự động) | F1 (tự động) | P (chấm tay) | R (chấm tay) | F1 (chấm tay) | F1 chấm tay − tự động |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 150 | 0,8175 ± 0,0419 | 0,5067 ± 0,0874 | 0,6239 ± 0,0775 | 0,0437 ± 0,0058 | 0,5000 ± 0,0000 | 0,0803 ± 0,0099 | -0,5437 ± 0,0869 |
+| B2 (không Tree-LSTM) | 150 | 0,8786 ± 0,0442 | 0,5733 ± 0,0706 | 0,6921 ± 0,0570 | 0,0413 ± 0,0056 | 0,5000 ± 0,0000 | 0,0762 ± 0,0095 | -0,6158 ± 0,0649 |
+| B3 (không học trên đồ thị) | 150 | 0,8777 ± 0,0077 | 0,4800 ± 0,0353 | 0,6202 ± 0,0311 | 0,0489 ± 0,0031 | 0,5000 ± 0,0000 | 0,0891 ± 0,0051 | -0,5311 ± 0,0362 |
+| B0a (mọi lời gọi) | 150 | 0,5000 | 1,0000 | 0,6667 | 0,0267 | 1,0000 | 0,0519 | -0,6147 |
+| B0b (gọi rồi ghi trạng thái) | 150 | 0,5000 | 0,1600 | 0,2424 | 0,1250 | 0,7500 | 0,2143 | -0,0281 |
+| B1 (Slither) | 150 | 0,4737 | 0,1200 | 0,1915 | 0,1579 | 0,7500 | 0,2609 | 0,0694 |
 <!-- /AUTO:audit -->
 
 **Bảng 4.6. Tính lặp lại**
 
 <!-- AUTO:tolerance -->
-(chưa chạy)
+Chạy lại cấu hình final của SS-GNN, seed 0, trên `cuda`: `tune-ssgnn-16-75f279ea` và `repeat-ssgnn-s0-75f279ea`. Trên validation, |ΔF1| = 0,018055, |Δđiểm| lớn nhất = 0,846851, best epoch 35 và 33.
 <!-- /AUTO:tolerance -->
 
 ### 4.4.1. Vai trò của Tree-LSTM (Q1: SS-GNN so với B2)
 
 Đọc: Bảng 4.2, dòng SS-GNN và B2; Bảng 4.3, dòng B2.
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** **chưa thấy khác biệt rõ**, nên kết quả **không ủng hộ** nhận định "Tree-LSTM giúp ích".
+
+- F1 câu lệnh trung bình của SS-GNN là 0,5166 ± 0,0344, của B2 là 0,5040 ± 0,0066 (Bảng 4.2). Hiệu 0,0122 có khoảng bootstrap 95% [−0,0581; 0,0827], chứa 0 (Bảng 4.3).
+- Khoảng cách này nhỏ hơn độ dao động giữa ba seed của SS-GNN: F1 test 0,4890 (`tune-ssgnn-16-75f279ea`), 0,5552 (`main-ssgnn-s1-5bb645af`), 0,5055 (`main-ssgnn-s2-dcf884cd`).
+- SS-GNN vẫn nhỉnh hơn B2 ở các chỉ số khác, nhưng đều sát nhau: PR-AUC 0,4611 so với 0,4562, F1 tập ứng viên 0,5244 so với 0,5073, F1 hợp đồng 0,5164 so với 0,5061.
+- Đổi lại, Tree-LSTM làm mỗi epoch chậm gấp khoảng 3,6 lần (mục 4.3).
 
 ### 4.4.2. Vai trò của phần học trên đồ thị (Q2: SS-GNN so với B3)
 
 Đọc: Bảng 4.2, dòng SS-GNN và B3; Bảng 4.3, dòng B3.
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** **có**, nhưng sát ngưỡng kết luận.
+
+- SS-GNN đạt F1 0,5166 ± 0,0344, B3 đạt 0,4296 ± 0,0139 (Bảng 4.2). Hiệu 0,0863 có khoảng [0,0079; 0,1620], nằm hẳn trên 0 nhưng cận dưới rất gần 0 (Bảng 4.3).
+- Thứ tự giữ nguyên ở PR-AUC (0,4611 so với 0,3666) và F1 tập ứng viên (0,5244 so với 0,4494).
+- B3 có cùng Tree-LSTM nhưng bỏ phần lan truyền trên đồ thị (L = 0). Vậy ngữ cảnh luồng điều khiển quanh câu lệnh có giúp.
 
 ### 4.4.3. So với luật đơn giản (Q3: B0a, B0b)
 
 Đọc: Bảng 4.2, cột tập ứng viên; Bảng 4.4.
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** **có**, và khác biệt rõ.
+
+- Hiệu F1 so với hai luật đều có khoảng nằm hẳn trên 0 (Bảng 4.3):
+  - SS-GNN − B0a: 0,3177, khoảng [0,2434; 0,3940];
+  - SS-GNN − B0b: 0,3389, khoảng [0,2488; 0,4254].
+- B0a báo mọi lời gọi ra ngoài.
+  - Trên tập ứng viên, B0a có Recall = 1 nhưng F1 chỉ 0,1963, vì P chỉ 0,1088. SS-GNN đạt 0,5244.
+  - Nghĩa là phần lớn cảnh báo của B0a là cảnh báo nhầm.
+- B0b chính xác hơn B0a một chút (P 0,1265), nhưng chỉ tìm được 0,2859 số câu lệnh nhãn 1.
+- Theo loại lời gọi (Bảng 4.4), SS-GNN cao hơn B0a ở mọi loại có nhãn 1.
+  - Khoảng cách nhỏ nhất ở `wrapper` (0,6398 so với 0,5643), lớn ở `external-call` (0,4756 so với 0,1716).
+  - `transfer` khó nhất với cả hai (0,2113 và 0,0662).
+- Theo nguồn neutral, SS-GNN báo nhầm ít hơn B0a ở hai nguồn: `contract_without_sbp` (0,0037 so với 0,0638) và `unguarded_in_sbp_contract` (0,0146 so với 0,0670).
 
 ### 4.4.4. So với Slither (Q4: B1)
 
 Đọc: Bảng 4.2, dòng B1; Bảng 4.3, dòng B1.
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** **có** theo luật đã chốt, nhưng phải đọc kèm khác biệt về điều được đo.
+
+- B1 (`slither-test`) có P 0,0722, R 0,2391, F1 0,1109 (Bảng 4.2). SS-GNN − B1 là 0,4028, khoảng [0,3163; 0,4900] (Bảng 4.3).
+- Slither tìm mẫu reentrancy theo luồng dữ liệu, không tìm "chỗ lập trình viên đặt khóa" như nhãn SBP (phần 3, mục 3.8).
+- F1 tập ứng viên của B1 (0,1736) cao hơn F1 câu lệnh (0,1109), tức một phần cảnh báo của Slither rơi vào câu lệnh không có lời gọi ra ngoài.
+- Theo nhãn chấm tay thì ngược lại: B1 đứng đầu với F1 0,2609 (Bảng 4.5).
+- Vì vậy kết quả này chỉ nói SS-GNN khớp nhãn SBP tốt hơn Slither. Nó không nói SS-GNN tìm lỗ hổng thật tốt hơn Slither.
 
 ### 4.4.5. Ảnh hưởng của nhiễu nhãn (Q5)
 
 Đọc: Bảng 4.5; phần 2, mục 2.7. Ở D-07, chỉ 2/75 câu lệnh nhãn 1 có kết quả chấm cuối là `dung`; người chấm là tác tử AI (`implement/docs/reports/label-audit.md`).
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** nhiễu nhãn ảnh hưởng rất lớn.
+
+- Trên 150 câu lệnh của D-07, nhãn chấm tay chỉ có 4 câu lệnh nhãn 1, so với 75 theo nhãn tự động (`implement/results/analysis.json`, mục `audit`).
+- F1 của SS-GNN là 0,6239 ± 0,0775 theo nhãn tự động, nhưng chỉ 0,0803 ± 0,0099 theo nhãn chấm tay, chênh −0,5437 ± 0,0869 (Bảng 4.5). B2 và B3 theo nhãn chấm tay cũng chỉ đạt 0,0762 và 0,0891.
+- Thứ tự đảo lại: theo nhãn chấm tay, B1 (0,2609) và B0b (0,2143) đứng đầu. Có thể vì hai phương pháp này tìm mẫu "gọi ra ngoài rồi ghi trạng thái", gần với lỗ hổng gây hại được hơn là với chỗ đặt khóa.
+- Với chỉ 4 nhãn 1, một câu lệnh đổi phía cũng làm F1 theo nhãn chấm tay đổi nhiều, nên số này chỉ cho thấy hướng.
+- Người chấm D-07 và người phân loại E-05 đều là tác tử AI, không phải chuyên gia.
+- Phân tích lỗi E-05 cho cùng hướng (`implement/docs/reports/error-analysis.md`): 82/120 lỗi do thông tin quyết định nằm ngoài thân hàm, 17/120 do nhiễu nhãn.
 
 ## 4.5. Vì sao không so trực tiếp với 91,40% và 89,77%
 
@@ -1073,31 +1204,33 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 
 | # | Nhận định | Kiểm bằng | Kết quả |
 | --- | --- | --- | --- |
-| U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra demo (phần 3, mục 3.9) | (sau khi chạy) |
-| U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |
-| U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùng ý tưởng | (sau khi chạy) |
-| U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |
+| U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra demo (phần 3, mục 3.9) | Có một phần: F1 câu lệnh 0,5166 ± 0,0344 (Bảng 4.2), demo chỉ đúng dòng gửi tiền ở d1; nhưng bản d2 đã sửa theo checks-effects-interactions vẫn bị báo (`implement/results/demo/`) |
+| U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | **Không ủng hộ**: SS-GNN − B2 chưa thấy khác biệt rõ, khoảng [−0,0581; 0,0827] (Bảng 4.3) |
+| U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùng ý tưởng | Có: SS-GNN − B3 = 0,0863, khoảng [0,0079; 0,1620], cận dưới sát 0; SS-GNN − B0b = 0,3389 (Bảng 4.3) |
+| U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | Có: hơn B0a 0,3177 và B0b 0,3389 F1, cả hai khoảng nằm hẳn trên 0 (Bảng 4.3) |
 
 **Nhược điểm**
 
 | # | Nhận định | Căn cứ hoặc cách kiểm | Kết quả |
 | --- | --- | --- | --- |
-| N1 | Tree-LSTM làm huấn luyện chậm hơn hẳn mô hình không có cây | So thời gian mỗi epoch của SS-GNN với B2 (mục 4.3). Với kiến trúc cũ đã đo được 125–144 giây so với 24–31 giây; kiến trúc mới đo lại bằng `--check` | (sau khi chạy) |
-| N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ (loại câu lệnh không phân tích liên thủ tục, K4), không có cạnh def-use (K1) | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | (sau khi chạy) |
-| N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi chạy) |
-| N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | (sau khi chạy) |
-| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |
+| N1 | Tree-LSTM làm huấn luyện chậm hơn hẳn mô hình không có cây | So thời gian mỗi epoch của SS-GNN với B2 (mục 4.3). Với kiến trúc cũ đã đo được 125–144 giây so với 24–31 giây; kiến trúc mới đo lại bằng `--check` | Đúng: 10,15 so với 2,82 giây mỗi epoch, gấp khoảng 3,6 lần (mục 4.3) |
+| N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ (loại câu lệnh không phân tích liên thủ tục, K4), không có cạnh def-use (K1) | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | Đúng: E-05 xếp 25/30 FP và 24/30 FN của SS-GNN vào `thieu_ngu_canh` (`implement/docs/reports/error-analysis.md` mục 2) |
+| N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | Đúng: F1 theo nhãn chấm tay 0,0803 ± 0,0099, so với 0,6239 ± 0,0775 theo nhãn tự động (Bảng 4.5) |
+| N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | Đúng: PR-AUC 0,4611 ± 0,0380; τ final 0,9741, điểm dồn sát 1, và 11/30 FN của SS-GNN trong mẫu E-05 có điểm 0,9595–0,9720, ngay dưới τ (`implement/results/analysis/error-causes.csv`) |
+| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | Đúng và lớn hơn dự kiến: chạy lại cấu hình final lệch 0,018055 F1 val (Bảng 4.6); lần tái lập của I-04 lệch 0,0236, vượt dung sai (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`) |
 
 ## 4.7. Hạn chế và mối đe dọa tính hợp lệ
 
 - **Tính hợp lệ nội tại.**
   - Kiến trúc theo pt. 1–6 của toàn văn, nhưng còn 11 điểm khác bài báo (sổ căn cứ mục 14), quan trọng nhất là thiếu cạnh def-use và không có InferCode. Kết quả là của SS-GNN do nhóm hiện thực, không phải của mô hình gốc.
-  - Lưới siêu tham số nhỏ. Nếu dùng lưới thu gọn thì không gian tìm càng hẹp.
+  - Lưới siêu tham số nhỏ: lưới full có 24, 24 và 8 cấu hình. Ba cấu hình SS-GNN đứng đầu chỉ cách nhau 0,011 F1 val, ít hơn độ lệch 0,018 khi chạy lại đúng cấu hình final trên GPU (Bảng 4.6), nên thứ hạng giữa chúng nằm trong nhiễu.
 - **Tính hợp lệ cấu trúc.** Nhãn SBP đo "câu lệnh lập trình viên thấy cần khóa", không đo "câu lệnh khai thác được". Kiểm tra nhãn D-07 do tác tử AI chấm, không phải chuyên gia (phần 2, mục 2.7).
 - **Tính hợp lệ bên ngoài.**
   - Chỉ xét reentrancy, trên hợp đồng Solidity 0.4–0.8 từ `sbp_dataset` và SmartBugs-wild.
   - Kết quả có thể không đúng với hợp đồng viết theo khuôn mẫu khác, ví dụ dùng thư viện khóa có sẵn.
-- **Tính hợp lệ thống kê.** Chỉ có 3 seed. Khoảng bootstrap cho biết độ dao động theo mẫu hợp đồng, nhưng không thay cho kiểm định chính thức.
+- **Tính hợp lệ thống kê.**
+  - Chỉ có 3 seed. Khoảng bootstrap cho biết độ dao động theo mẫu hợp đồng, nhưng không thay cho kiểm định chính thức.
+  - Huấn luyện trên GPU không tất định. Tái lập một run chính trên bản clone sạch lệch 0,0236 F1 val, vượt dung sai đã ghi (I-04, `implement/results/reproduce/main-ssgnn-s1-5bb645af.json`). Vì vậy các con số ở mục 4.4 là của một lần chạy, và chưa đạt tiêu chí tái lập của kế hoạch.
 
 ## 4.8. Nguồn số liệu
 
@@ -1108,7 +1241,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | Số tham số | `sbpvd.models.ssgnn.count_parameters` với `configs/model/{ssgnn,b2,b3}.yaml` và từ vựng 38/1.815 token |
 | Loại câu lệnh và nút ảo của ví dụ F02 | `sbpvd.features.stmt_types.virtual_layout`; test `test_demo_graphs_carry_call_kind_like_the_dataset` |
 | Công thức, thiết lập và bảng của bài báo | Sổ căn cứ `implement/docs/evidence-log.md`, mục 13 (TLT-xx, trang toàn văn) |
-| Thời gian mỗi lô, mỗi epoch | `run_full --check` trên máy huấn luyện (`implement/results/check/technical-check.json`) |
+| Thời gian huấn luyện (mục 4.3) | Trường `seconds` trong `runs/<run_id>/train_log.jsonl` của từng run, tổng hợp ở báo cáo việc E-04 mục 1; giờ chạy ở `implement/results/logs/run_full.log` |
 | Độ phủ của Slither trên test | Phần 3, mục 3.8; báo cáo E-03 |
 | Kết quả chấm nhãn D-07 | `implement/docs/reports/label-audit.md` |
 | Mọi bảng ở mục 4.4 | `implement/results/registry.csv` → `implement/results/tables/*.md`, sinh bởi `run_full` |
@@ -1131,8 +1264,6 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 
 # 5. Kết luận
 
-> **NHÁP (R-05).** Mục 5.1 và 5.3 đã viết. Mục 5.2 viết sau khi có kết quả của `run_full` và E-05, theo đúng luật kết luận đã chốt ở phần 4, mục 4.4.
-
 ## 5.1. Nhóm đã làm được gì
 
 - **Hiện thực các giai đoạn chính của bài báo**, theo nhánh "bài báo không có mã nguồn chia sẻ công khai" (phần 1, mục 1.7):
@@ -1145,13 +1276,33 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 
 ## 5.2. Kết quả trả lời các câu hỏi
 
-(viết sau khi chạy: một câu cho mỗi câu hỏi Q1–Q5 ở phần 4, mục 4.4, kèm số và `run_id`)
+Kết luận theo luật đã chốt trước khi chạy (phần 4, mục 4.4). Số liệu là của lần chạy chính thức: SS-GNN gồm `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd`; các run khác ghi ở Bảng 4.2.
+
+- **Q1, Tree-LSTM có giúp không:** chưa thấy khác biệt rõ.
+  - SS-GNN đạt F1 câu lệnh 0,5166 ± 0,0344, B2 (`tune-b2-22-c0d5c451`, `main-b2-s1-5c195957`, `main-b2-s2-69b354c2`) đạt 0,5040 ± 0,0066.
+  - Hiệu 0,0122 có khoảng [−0,0581; 0,0827], chứa 0.
+  - Kết quả không ủng hộ vai trò của Tree-LSTM, trong khi Tree-LSTM làm mỗi epoch chậm gấp khoảng 3,6 lần.
+- **Q2, ngữ cảnh đồ thị có giúp không:** có.
+  - SS-GNN − B3 (`tune-b3-04-26a0cd62`, `main-b3-s1-87b61acb`, `main-b3-s2-6600f745`) là 0,0863, khoảng [0,0079; 0,1620].
+  - Cận dưới sát 0.
+- **Q3, có hơn luật không:** có.
+  - SS-GNN − B0a (`b0a-data-v1`) là 0,3177, khoảng [0,2434; 0,3940].
+  - SS-GNN − B0b (`b0b-data-v1`) là 0,3389, khoảng [0,2488; 0,4254].
+- **Q4, so với Slither:** có, theo luật đã chốt.
+  - SS-GNN − B1 (`slither-test`) là 0,4028, khoảng [0,3163; 0,4900].
+  - Slither đo dạng "gọi rồi mới ghi trạng thái", không đo chỗ đặt khóa. Theo nhãn chấm tay, B1 có F1 cao nhất (0,2609).
+- **Q5, ảnh hưởng của nhiễu nhãn:** rất lớn.
+  - Trên 150 câu lệnh của D-07, F1 của SS-GNN là 0,6239 ± 0,0775 theo nhãn tự động và 0,0803 ± 0,0099 theo nhãn chấm tay, vì nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.
+  - Phân tích lỗi E-05 xếp 25/30 cảnh báo nhầm và 24/30 bỏ sót của SS-GNN vào nhóm "thiếu ngữ cảnh ngoài hàm" (`implement/docs/reports/error-analysis.md`).
+
+Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đặt khóa tốt hơn rõ so với luật và Slither, và phần học trên đồ thị có giúp. Nhưng thí nghiệm chưa cho thấy Tree-LSTM giúp ích. Phần lớn lỗi còn lại cần thông tin nằm ngoài thân hàm.
 
 ## 5.3. Hạn chế chính và hướng tiếp
 
 - **Nhãn đo chỗ đặt khóa, không đo lỗ hổng đã xác nhận.** Hướng tiếp: kiểm tra nhãn bởi chuyên gia, và báo thêm chỉ số trên nhãn đã kiểm tra.
 - **Mô hình chỉ thấy thân hàm.** Hướng tiếp: thêm cạnh phụ thuộc dữ liệu (việc mở rộng X-05), phân tích liên thủ tục.
 - **Chỉ có reentrancy.** Hướng tiếp: thêm một loại SBP hoặc loại lỗ hổng thứ hai.
+- **Huấn luyện trên GPU không tất định.** Chạy lại cùng cấu hình lệch tới 0,0236 F1 validation, vượt dung sai, nên tiêu chí tái lập chưa đạt (báo cáo việc I-04). Hướng tiếp: đo dung sai qua nhiều lần chạy, hoặc huấn luyện lại trên CPU hay với thuật toán tất định (báo cáo việc E-04, mục 6).
 - **Mô hình còn khác bài báo ở vài điểm.** Đã đối chiếu với toàn văn; chỗ còn khác (không có cạnh def-use, không dùng InferCode, tự chọn số lớp và lr) ghi ở sổ căn cứ mục 14. Hướng tiếp: cạnh def-use (ý trên) và embedding tiền huấn luyện thay cho embedding học từ đầu.
 
 # Đối chiếu tiêu chí chấm
@@ -1160,10 +1311,10 @@ Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. N
 
 | # | Tiêu chí | Điểm | Minh chứng | Còn thiếu |
 | --- | --- | --- | --- | --- |
-| 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Buổi diễn tập đủ ba người có demo (`implement/slides/README.md` mục 4) |
+| 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Buổi diễn tập đủ ba người có demo (`implement/slides/README.md` mục 4); bản PDF của slide |
 | 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào nhóm tự chốt đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md`. Mô hình đã đối chiếu với toàn văn: công thức, trang và đoạn trích ở sổ căn cứ mục 13; chỗ mã còn khác bài báo và tác động ở mục 14 (K1–K11) | Không |
-| 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`) | Kết quả thực nghiệm và cột "Kết quả" của phần 4, mục 4.6; phân tích lỗi E-05; demo với checkpoint final |
-| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chốt cấu hình `implement/configs/model/rq3-*.yaml` và chạy thử trên dữ liệu giả (`tests/test_run_full.py`). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả của `run_full`, rồi kết quả X-01 (`run_full --x01`, chạy sau E-04). Chưa có: các loại lỗ hổng khác ngoài reentrancy |
+| 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`). **Kết quả:** bảng thực nghiệm sinh từ registry (`implement/results/tables/`, phần 4, mục 4.4); demo với checkpoint final (`implement/results/demo/`) | Tiêu chí tái lập trên GPU chưa đạt (phần 4, mục 4.7); bản PDF của báo cáo |
+| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chốt cấu hình `implement/configs/model/rq3-*.yaml` và chạy thử trên dữ liệu giả (`tests/test_run_full.py`). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả X-01 (`run_full --x01 --grid reduced`, chưa chạy). Chưa có: các loại lỗ hổng khác ngoài reentrancy |
 
 **Lưu ý khi chấm tiêu chí 4.** Kết quả của nhóm không so trực tiếp được với số của bài báo (phần 4, mục 4.5): khác mức đánh giá, dữ liệu, luật nhãn và mô hình. Điểm cộng, nếu có, dựa trên việc hiện thực và thực nghiệm được phương pháp, không dựa trên việc đạt bằng số của bài báo.
 
@@ -1203,7 +1354,7 @@ Sinh từ `plan/trang-thai-cong-viec.md`. "Người thực hiện" lấy từ d�
 | D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
 | E-02 | Baseline B0 bằng luật (không học máy) | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
 | E-03 | Baseline Slither | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường |
-| I-03 | Demo CLI và 5 tệp mẫu | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường |
+| I-03 | Demo CLI và 5 tệp mẫu | B – Trường | B – Trường | ✅ Xong | sửa lỗi: B – Trường; bổ sung: B – Trường |
 | D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C – Danh | B – Trường (làm thay C – Danh) | ✅ Xong | — |
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | sửa lỗi: B – Trường (làm thay A – Nhi) |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | A – Nhi | B – Trường (làm thay A – Nhi) | ✅ Xong | — |
@@ -1259,34 +1410,4 @@ Bảng nguồn chép từ sổ căn cứ (`implement/docs/evidence-log.md`, mụ
 
 # Phụ lục C. Phần còn chờ
 
-- `00-mo-dau.md:3: > **NHÁP (R-05, chuẩn bị trước).** Khung báo cáo tổng đã ghép đủ bốn phần. Còn chờ: kết quả của lần `
-- `00-mo-dau.md:25: Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/7`
-- `03-bieu-dien-ma-demo.md:3: > **NHÁP (R-02, chuẩn bị trước).** Các mục 3.1–3.9 đã viết xong, trừ hai phần cần số liệu của lần ch`
-- `03-bieu-dien-ma-demo.md:188: *(Chờ `run_full`: kết quả B1 trên test lấy từ bảng chính ở phần 4, do `run_full` sinh từ registry.)*`
-- `03-bieu-dien-ma-demo.md:218: *(Chờ `run_full`: điểm của từng câu lệnh với checkpoint final lấy từ `results/demo/`.)*`
-- `03-bieu-dien-ma-demo.md:220: ## 3.10. Phân tích lỗi — chờ E-05`
-- `03-bieu-dien-ma-demo.md:233: *(Kết quả: chờ E-05, ở `docs/reports/error-analysis.md`.)*`
-- `04-mo-hinh-thuc-nghiem.md:3: > **NHÁP (R-03, chuẩn bị trước).** Các mục 4.1–4.3, 4.5, 4.7 và 4.9 đã viết xong. Mục 4.4 và 4.6 mới`
-- `04-mo-hinh-thuc-nghiem.md:181: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:187: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:193: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:199: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:205: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:211: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:217: (chưa chạy)`
-- `04-mo-hinh-thuc-nghiem.md:224: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:230: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:236: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:242: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:248: **Nhận xét:** (viết sau khi chạy)`
-- `04-mo-hinh-thuc-nghiem.md:274: | U1 | Chỉ ra được câu lệnh nghi có lỗ hổng, không chỉ hợp đồng | F1 mức câu lệnh, Bảng 4.2; đầu ra `
-- `04-mo-hinh-thuc-nghiem.md:275: | U2 | Học được cấu trúc cú pháp mà không phụ thuộc tên biến | Q1, mục 4.4.1 | (sau khi chạy) |`
-- `04-mo-hinh-thuc-nghiem.md:276: | U3 | Dùng được ngữ cảnh luồng điều khiển quanh câu lệnh | Q2, mục 4.4.2; so với B0b, luật dùng cùn`
-- `04-mo-hinh-thuc-nghiem.md:277: | U4 | Không cần luật viết tay; học thẳng từ nhãn SBP | Q3, mục 4.4.3 | (sau khi chạy) |`
-- `04-mo-hinh-thuc-nghiem.md:283: | N1 | Tree-LSTM làm huấn luyện chậm hơn hẳn mô hình không có cây | So thời gian mỗi epoch của SS-GN`
-- `04-mo-hinh-thuc-nghiem.md:284: | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội b`
-- `04-mo-hinh-thuc-nghiem.md:285: | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | (sau khi c`
-- `04-mo-hinh-thuc-nghiem.md:286: | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2`
-- `04-mo-hinh-thuc-nghiem.md:287: | N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | (sau khi chạy) |`
-- `05-ket-luan.md:3: > **NHÁP (R-05).** Mục 5.1 và 5.3 đã viết. Mục 5.2 viết sau khi có kết quả của `run_full` và E-05, t`
-- `05-ket-luan.md:17: (viết sau khi chạy: một câu cho mỗi câu hỏi Q1–Q5 ở phần 4, mục 4.4, kèm số và `run_id`)`
+Không còn phần nào chờ.

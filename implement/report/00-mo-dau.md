@@ -1,7 +1,5 @@
 # Báo cáo đồ án: Phát hiện lỗ hổng hợp đồng thông minh ở mức câu lệnh
 
-> **NHÁP (R-05, chuẩn bị trước).** Khung báo cáo tổng đã ghép đủ bốn phần. Còn chờ: kết quả của lần chạy chính thức `run_full` (phần 3, 4, 5 và câu cuối của tóm tắt), phân tích lỗi E-05, và xác nhận nội dung của B và C cho phần của mình.
-
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
 **Nhóm:**
@@ -22,7 +20,17 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 - bộ dựng đồ thị chạy trên solc 0.4 tới 0.8, được kiểm chứng bằng đáp án viết tay và đối chiếu với CFG của Slither;
 - mô hình SS-GNN theo công thức của toàn văn (Tree-LSTM, GCN với attention theo loại câu lệnh, MLP), cùng hai biến thể bỏ từng thành phần (B2, B3), hai luật (B0a, B0b) và Slither (B1). Chỗ còn khác bài báo, như thiếu cạnh def-use, được ghi kèm tác động (phần 4, mục 4.1).
 
-Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa. Kết quả trên tập test: (chờ `run_full`).
+Đợt kiểm tra nhãn (người chấm là tác tử AI) cho thấy nhãn 1 chủ yếu là khóa đặt để phòng xa: chỉ 2/75 câu lệnh nhãn 1 được chấm là khai thác được. Vì vậy chỉ số của mô hình nên đọc là khả năng tìm lại chỗ lập trình viên đặt khóa.
+
+**Kết quả trên tập test** (lần chạy chính thức, lưới full, GPU; phần 4, mục 4.4):
+
+- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp so sánh (Bảng 4.2).
+- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ so với B2, mô hình bỏ Tree-LSTM. Hiệu F1 là 0,0122, khoảng bootstrap 95% [−0,0581; 0,0827].
+- **Q2, ngữ cảnh đồ thị:** có giúp. SS-GNN hơn B3 0,0863 F1, khoảng [0,0079; 0,1620], dù cận dưới sát 0.
+- **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
+- **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
+- **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
+- Chạy lại một run chính trên GPU lệch 0,0236 F1 validation, vượt dung sai đã ghi. Vì vậy tiêu chí tái lập của nhóm chưa đạt (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo
 
