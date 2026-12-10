@@ -94,4 +94,5 @@ Nếu máy trình bày không chạy được demo:
   4. Chạy demo **không** kèm `--checkpoint`. Đầu ra JSON phải có `"run_id": "tune-ssgnn-16-75f279ea"` và `"mock": false`.
 - **Chỉ có tệp `checkpoint.pt` là đủ.** Demo đọc cấu hình, τ và bộ từ vựng từ chính checkpoint, không cần các tệp khác trong thư mục run.
 - **Đầu ra mong đợi** với checkpoint final nằm ở `results/demo/`. Chạy lại phải ra cùng câu lệnh và cùng điểm.
+- **Mẫu 4 với checkpoint final** không có câu lệnh nào vượt τ. Câu lệnh trải dòng 20–23 của `pay` có điểm 0,861, nên muốn minh họa tô sáng nhiều dòng thì chạy kèm `--threshold 0.85` và nói rõ là đã hạ ngưỡng.
 - **Không lấy được checkpoint** (hoặc sha256 không khớp): dùng `results/demo/` làm phương án dự phòng (mục 6), đừng thay bằng checkpoint mock khi trình bày kết quả.

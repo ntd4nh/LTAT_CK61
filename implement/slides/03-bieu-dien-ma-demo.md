@@ -6,9 +6,9 @@ footer: "Phần 3 · Biểu diễn mã, demo, Slither · B – Trường"
 ---
 
 <!--
-Slide phần 3 (R-02, nháp). Cú pháp Marp; R-06 ghép và xuất PDF.
+Slide phần 3 (R-02). Cú pháp Marp; R-06 ghép và xuất PDF.
 Lời nói của người trình bày nằm trong ghi chú HTML. Số liệu lấy từ implement/report/03-bieu-dien-ma-demo.md.
-Hai chỗ còn chờ số liệu của run_full: kết quả B1 (slide 8) và phân tích lỗi (slide 10).
+Số liệu của lần chạy chính thức (lưới full, GPU), demo với checkpoint final tune-ssgnn-16-75f279ea, phân tích lỗi E-05.
 -->
 
 # Phần 3. Biểu diễn mã thành đồ thị
@@ -121,7 +121,7 @@ Hạn chế 1 là chủ ý: nhãn đặt ở hàm đã gỡ khóa, nên nếu m�
 - Chạy được **2.321/2.327 tệp test (99,74%)**; ánh xạ đúng ở 10/10 cảnh báo kiểm tra (tác tử AI)
 - Slither đo điều khác nhãn SBP: trên hàm neutral của train, cảnh báo 18,2%
 
-**Kết quả B1 trên test:** bảng chính ở phần 4 (chờ `run_full`)
+**Kết quả B1 trên test** (`slither-test`): P 0,0722 · R 0,2391 · F1 0,1109 (SS-GNN 0,5166). Theo nhãn chấm tay, B1 lại đứng đầu (F1 0,2609)
 
 <!--
 Slither phân tích xuyên hàm và không nhận ra khóa tự viết. F1 của B1 trên nhãn SBP thấp không có nghĩa Slither sai: hai bên đo hai thứ khác nhau.
@@ -135,8 +135,10 @@ Slither phân tích xuyên hàm và không nhận ra khóa tự viết. F1 của
 python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol
 python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol
 python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol
-python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html
+python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol --format html --out d4.html --threshold 0.85
 ```
+
+Checkpoint final (τ = 0,9741): d1 **0,9906** · d2 **0,9920**, bản đã sửa vẫn bị báo · d3 **0,9906** · d4 không vượt τ (câu lệnh nhiều dòng 0,861)
 
 - Tự chọn solc theo `pragma` → đồ thị → dự đoán với τ chọn trên validation
 - In hợp đồng, hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng
@@ -147,19 +149,31 @@ Kịch bản khoảng 3 phút (báo cáo mục 3.9):
 1. d1: withdraw gửi tiền rồi mới trừ số dư, câu lệnh gửi tiền phải có điểm cao.
 2. d2: cùng hợp đồng, sửa theo checks-effects-interactions; so điểm với d1.
 3. d3: hàm có nonReentrant vẫn có thể bị báo, vì mô hình không thấy modifier.
-4. d4: mở HTML, câu lệnh nhiều dòng và chú thích tiếng Việt được tô đúng dòng.
+4. d4: mở HTML, câu lệnh nhiều dòng và chú thích tiếng Việt được tô đúng dòng. Ở τ thật, d4 không bị báo; lệnh hạ ngưỡng xuống 0,85, phải nói rõ.
+Nói thẳng ở bước 2: d2 đã sửa nhưng vẫn bị báo, điểm còn cao hơn d1. Mô hình nhận dạng lời gọi gửi tiền, không phân biệt thứ tự trừ số dư.
 Nếu máy không chạy được: mở results/demo/. Chưa có thì dùng bản mock và nói rõ.
 -->
 
 ---
 
-## Phân tích lỗi (chờ E-05)
+## Phân tích lỗi (E-05)
 
-- 30 cảnh báo nhầm + 30 bỏ sót của SS-GNN và của luật B0b trên test
-- Mỗi mẫu một nguyên nhân, xét theo thứ tự:
-  1. lỗi ánh xạ → 2. nhiễu nhãn → 3. cấu trúc không hỗ trợ → 4. thiếu ngữ cảnh ngoài hàm → 5. lỗi mô hình
-- Tiêu chí viết **trước** khi có kết quả; nhiễu nhãn dùng cùng tiêu chí với kiểm tra nhãn D-07
+| Nguyên nhân | SS-GNN FP | SS-GNN FN | B0b FP | B0b FN |
+| --- | ---: | ---: | ---: | ---: |
+| Nhiễu nhãn | 2 | 5 | 2 | 8 |
+| **Thiếu ngữ cảnh ngoài hàm** | **25** | **24** | 11 | 22 |
+| Lỗi mô hình / luật | 3 | 1 | **17** | 0 |
+
+30 mẫu mỗi nhóm; lỗi ánh xạ và cấu trúc: 0. Người phân loại: tác tử AI, theo tiêu chí viết trước
+
+**Ca minh họa** (SmartBugs-wild, SS-GNN báo nhầm, điểm 0,978): `GuessBaseBiz.depositAgent`, dòng 452
+
+```solidity
+MOS.transferFrom(msg.sender, address(this), totalBean);
+```
 
 <!--
-Slide này sẽ thay bằng bảng tổng hợp của docs/reports/error-analysis.md và một ca minh họa sau khi E-05 xong.
+Mô hình chỉ thấy "gọi ra ngoài rồi ghi trạng thái". Nhãn 0 hợp lý vì MOS là địa chỉ ghi cứng và hàm chỉ operator gọi được: cả hai nằm ngoài thân hàm.
+B0b sai chủ yếu ở transfer/send 2300 gas, ngay trong thân hàm. 14/120 mục không chắc; đây là đánh giá của mô hình ngôn ngữ, không phải chuyên gia.
+Nguồn: docs/reports/error-analysis.md mục 2 và 6.
 -->
