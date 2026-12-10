@@ -1,16 +1,10 @@
 # Trạng thái công việc
 
-File này do AI agent cập nhật theo quy trình trong [AGENTS.md](../AGENTS.md). Có thể sửa tay, nhưng mỗi người chỉ sửa dòng của việc mình làm. Nhóm không review chéo: người làm tự kiểm tra bằng AI agent rồi chuyển thẳng sang ✅.
+File này do AI agent cập nhật theo quy trình trong [AGENTS.md](../AGENTS.md). Có thể sửa tay. Không có review chéo: AI agent tự kiểm tra theo tiêu chí hoàn thành rồi chuyển thẳng sang ✅.
 
-## Thành viên
+## Người làm
 
-Điền tên khi đã chọn vai. AI agent dùng bảng này để ghi tên trong thông báo.
-
-| Vai | Họ tên | Liên hệ (nhóm chat, GitHub) |
-| --- | --- | --- |
-| A — Dữ liệu SBP | Nhi | |
-| B — Đồ thị, demo, đánh giá | Trường | |
-| C — Mô hình, thực nghiệm | Danh | |
+Nhóm không chia vai. Từ dòng nhật ký #93, mọi việc làm trên máy của Danh, với AI agent hỗ trợ: dòng nhật ký mới ghi `Danh` ở cột "Người thực hiện". Các dòng #1–#92 giữ nguyên như lúc ghi, theo phân công cũ; phân công đó chỉ còn là lịch sử, ở [phan-cong-ban-dau.md](phan-cong-ban-dau.md), dùng để sinh phụ lục đóng góp của báo cáo.
 
 ## Ý nghĩa trạng thái
 
@@ -18,7 +12,7 @@ File này do AI agent cập nhật theo quy trình trong [AGENTS.md](../AGENTS.m
 | --- | --- |
 | ⬜ Chưa sẵn sàng | Còn việc ở cột "Cần xong trước" chưa ✅ |
 | 🟩 Sẵn sàng | Mọi việc ở cột "Cần xong trước" (trừ mã có dấu `*`) đã ✅; có thể bắt đầu |
-| 🟦 Đang làm | Người chính đang làm |
+| 🟦 Đang làm | Đang làm |
 | ✅ Xong | AI agent đã tự kiểm tra đạt mọi tiêu chí hoàn thành, có báo cáo, đã gộp vào `main` |
 
 Dấu `*` là **phụ thuộc mềm**: được bắt đầu trước khi việc đó xong. P-02 và P-03 chỉ cần P-05 để biên dịch tệp mẫu; I-03 chỉ cần E-04 khi thay checkpoint thật cho bản cuối.
@@ -27,64 +21,64 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 
 ## Việc cốt lõi
 
-| Mã | Việc | Người chính | Cần xong trước | Đợt | Trạng thái | Báo cáo |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | A | — | 1 | ✅ Xong | [P-01](bao-cao-viec/P-01.md) |
-| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | A | P-05* | 1 | ✅ Xong | [P-02](bao-cao-viec/P-02.md) |
-| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | B | P-05* | 1 | ✅ Xong | [P-03](bao-cao-viec/P-03.md) |
-| P-04 | Đặc tả mô hình và cách làm thí nghiệm | C | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
-| P-05 | Khung repo và môi trường (làm đầu tiên) | C | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
-| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | A | P-05, P-02 | 2 | ✅ Xong | [D-01](bao-cao-viec/D-01.md) |
-| R-04 | Báo cáo và slide phần bối cảnh bài toán | A | P-01 | 2 | ✅ Xong | [R-04](bao-cao-viec/R-04.md) |
-| S-01 | Schema `sample-v1` và bộ kiểm tra | A | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
-| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | B | P-03, P-05 | 2 | ✅ Xong | [G-01](bao-cao-viec/G-01.md) |
-| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | B | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
-| M-01 | Child-sum Tree-LSTM xử lý theo tầng | C | P-04 | 2 | ✅ Xong | [M-01](bao-cao-viec/M-01.md) |
-| S-03 | Schema `prediction-v1` và `metrics-v1` | C | P-04, P-05 | 2 | ✅ Xong | [S-03](bao-cao-viec/S-03.md) |
-| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | A | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
-| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | B | S-03, P-04 | 3 | ✅ Xong | [E-01](bao-cao-viec/E-01.md) |
-| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | B | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
-| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | C | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
-| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | A | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
-| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | B | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
-| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | C | M-01, G-05 | 4 | ✅ Xong | [M-02](bao-cao-viec/M-02.md) |
-| M-03 | Huấn luyện, lưu và nạp checkpoint | C | M-02, S-03 | 4 | ✅ Xong | [M-03](bao-cao-viec/M-03.md) |
-| M-04 | Xuất dự đoán | C | M-03, S-03 | 4 | ✅ Xong | [M-04](bao-cao-viec/M-04.md) |
-| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | A | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
-| D-05 | Gán nhãn câu lệnh, xuất `samples` | A | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
-| I-01 | Chạy thông cả chuỗi trên dữ liệu giả | C | S-02, G-05, M-03, M-04, E-01 | 5 | ✅ Xong | [I-01](bao-cao-viec/I-01.md) |
-| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | A | D-01, D-05 | 6 | ✅ Xong | [D-10](bao-cao-viec/D-10.md) |
-| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | A | D-05, G-04, G-05, M-04, E-01 | 6 | ✅ Xong | [I-02](bao-cao-viec/I-02.md) |
-| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | B | G-03, D-05, S-01, S-02 | 6 | ✅ Xong | [G-04](bao-cao-viec/G-04.md) |
-| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | C | G-04, D-05, D-01 | 6 | ✅ Xong | [D-06](bao-cao-viec/D-06.md) |
-| E-02 | Baseline B0 bằng luật (không học máy) | A | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
-| E-03 | Baseline Slither | B | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
-| I-03 | Demo CLI và 5 tệp mẫu | B | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
-| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | C | D-06, D-05 | 7 | ✅ Xong | [D-07](bao-cao-viec/D-07.md) |
-| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | A | D-06, D-07, D-09, E-03 | 8 | ✅ Xong | [D-08](bao-cao-viec/D-08.md) |
-| R-01 | Báo cáo và slide phần dữ liệu SBP | A | D-08, D-10, E-02 | 8 | ✅ Xong | [R-01](bao-cao-viec/R-01.md) |
-| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | B | D-07 | 8 | ✅ Xong | [D-09](bao-cao-viec/D-09.md) |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | C | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟦 Đang làm | [E-04](bao-cao-viec/E-04.md) (chưa đạt tiêu chí 3) |
-| E-05 | Phân tích cảnh báo nhầm và bỏ sót | B | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | [E-05](bao-cao-viec/E-05.md) (đã làm, chờ E-04) |
-| R-03 | Báo cáo và slide phần mô hình và kết quả | C | E-04 | 9 | ⬜ Chưa sẵn sàng | [R-03](bao-cao-viec/R-03.md) (đã viết, chờ E-04) |
-| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | A | R-01, R-02, R-03, R-04, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-05](bao-cao-viec/R-05.md) (ghép xong, chờ bản PDF) |
-| R-02 | Báo cáo và slide phần đồ thị và demo | B | G-04, I-03, E-03, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-02](bao-cao-viec/R-02.md) (đã viết, chờ E-05) |
-| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | B | R-01, R-02, R-03, R-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [R-06](bao-cao-viec/R-06.md) (điền số liệu, chờ diễn tập) |
-| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | C | E-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [I-04](bao-cao-viec/I-04.md) (chưa đạt tái lập) |
+| Mã | Việc | Cần xong trước | Đợt | Trạng thái | Báo cáo |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Sổ căn cứ, căn cứ chọn nhánh rubric | — | 1 | ✅ Xong | [P-01](bao-cao-viec/P-01.md) |
+| P-02 | Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu | P-05* | 1 | ✅ Xong | [P-02](bao-cao-viec/P-02.md) |
+| P-03 | Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu | P-05* | 1 | ✅ Xong | [P-03](bao-cao-viec/P-03.md) |
+| P-04 | Đặc tả mô hình và cách làm thí nghiệm | — | 1 | ✅ Xong | [P-04](bao-cao-viec/P-04.md) |
+| P-05 | Khung repo và môi trường (làm đầu tiên) | — | 1 | ✅ Xong | [P-05](bao-cao-viec/P-05.md) |
+| D-01 | Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa | P-05, P-02 | 2 | ✅ Xong | [D-01](bao-cao-viec/D-01.md) |
+| R-04 | Báo cáo và slide phần bối cảnh bài toán | P-01 | 2 | ✅ Xong | [R-04](bao-cao-viec/R-04.md) |
+| S-01 | Schema `sample-v1` và bộ kiểm tra | P-02, P-05 | 2 | ✅ Xong | [S-01](bao-cao-viec/S-01.md) |
+| G-01 | Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột | P-03, P-05 | 2 | ✅ Xong | [G-01](bao-cao-viec/G-01.md) |
+| S-02 | Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C | P-03, P-05 | 2 | ✅ Xong | [S-02](bao-cao-viec/S-02.md) |
+| M-01 | Child-sum Tree-LSTM xử lý theo tầng | P-04 | 2 | ✅ Xong | [M-01](bao-cao-viec/M-01.md) |
+| S-03 | Schema `prediction-v1` và `metrics-v1` | P-04, P-05 | 2 | ✅ Xong | [S-03](bao-cao-viec/S-03.md) |
+| D-02 | Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung | D-01, P-05 | 3 | ✅ Xong | [D-02](bao-cao-viec/D-02.md) |
+| E-01 | Bộ tính Precision, Recall, F1, PR-AUC | S-03, P-04 | 3 | ✅ Xong | [E-01](bao-cao-viec/E-01.md) |
+| G-02 | Tách nút câu lệnh và cây AST con; hàm `enclosing_statement` | G-01, S-02 | 3 | ✅ Xong | [G-02](bao-cao-viec/G-02.md) |
+| G-05 | Từ vựng và chuyển đồ thị sang tensor PyG | S-02 | 3 | ✅ Xong | [G-05](bao-cao-viec/G-05.md) |
+| D-03 | Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm | G-01, D-02, P-02 | 4 | ✅ Xong | [D-03](bao-cao-viec/D-03.md) |
+| G-03 | Dựng CFG cấp câu lệnh — việc khó nhất của nhóm | G-02 | 4 | ✅ Xong | [G-03](bao-cao-viec/G-03.md) |
+| M-02 | SS-GNN và hai biến thể so sánh B2, B3 | M-01, G-05 | 4 | ✅ Xong | [M-02](bao-cao-viec/M-02.md) |
+| M-03 | Huấn luyện, lưu và nạp checkpoint | M-02, S-03 | 4 | ✅ Xong | [M-03](bao-cao-viec/M-03.md) |
+| M-04 | Xuất dự đoán | M-03, S-03 | 4 | ✅ Xong | [M-04](bao-cao-viec/M-04.md) |
+| D-04 | Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau | D-03, D-02 | 5 | ✅ Xong | [D-04](bao-cao-viec/D-04.md) |
+| D-05 | Gán nhãn câu lệnh, xuất `samples` | D-04, G-02, S-01 | 5 | ✅ Xong | [D-05](bao-cao-viec/D-05.md) |
+| I-01 | Chạy thông cả chuỗi trên dữ liệu giả | S-02, G-05, M-03, M-04, E-01 | 5 | ✅ Xong | [I-01](bao-cao-viec/I-01.md) |
+| D-10 | Kiểm kê và đối chiếu bộ dữ liệu của tác giả | D-01, D-05 | 6 | ✅ Xong | [D-10](bao-cao-viec/D-10.md) |
+| I-02 | Chạy thông cả chuỗi trên một ít dữ liệu thật | D-05, G-04, G-05, M-04, E-01 | 6 | ✅ Xong | [I-02](bao-cao-viec/I-02.md) |
+| G-04 | Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn | G-03, D-05, S-01, S-02 | 6 | ✅ Xong | [G-04](bao-cao-viec/G-04.md) |
+| D-06 | Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1` | G-04, D-05, D-01 | 6 | ✅ Xong | [D-06](bao-cao-viec/D-06.md) |
+| E-02 | Baseline B0 bằng luật (không học máy) | G-04, D-05, S-03 | 7 | ✅ Xong | [E-02](bao-cao-viec/E-02.md) |
+| E-03 | Baseline Slither | D-06, G-04, S-03 | 7 | ✅ Xong | [E-03](bao-cao-viec/E-03.md) |
+| I-03 | Demo CLI và 5 tệp mẫu | M-04, G-04, D-02, I-01, E-04* | 7 | ✅ Xong | [I-03](bao-cao-viec/I-03.md) |
+| D-07 | Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2 | D-06, D-05 | 7 | ✅ Xong | [D-07](bao-cao-viec/D-07.md) |
+| D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | D-06, D-07, D-09, E-03 | 8 | ✅ Xong | [D-08](bao-cao-viec/D-08.md) |
+| R-01 | Báo cáo và slide phần dữ liệu SBP | D-08, D-10, E-02 | 8 | ✅ Xong | [R-01](bao-cao-viec/R-01.md) |
+| D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | D-07 | 8 | ✅ Xong | [D-09](bao-cao-viec/D-09.md) |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟦 Đang làm | [E-04](bao-cao-viec/E-04.md) (chưa đạt tiêu chí 3) |
+| E-05 | Phân tích cảnh báo nhầm và bỏ sót | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | [E-05](bao-cao-viec/E-05.md) (đã làm, chờ E-04) |
+| R-03 | Báo cáo và slide phần mô hình và kết quả | E-04 | 9 | ⬜ Chưa sẵn sàng | [R-03](bao-cao-viec/R-03.md) (đã viết, chờ E-04) |
+| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | R-01, R-02, R-03, R-04, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-05](bao-cao-viec/R-05.md) (ghép xong, chờ bản PDF) |
+| R-02 | Báo cáo và slide phần đồ thị và demo | G-04, I-03, E-03, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-02](bao-cao-viec/R-02.md) (đã viết, chờ E-05) |
+| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | R-01, R-02, R-03, R-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [R-06](bao-cao-viec/R-06.md) (điền số liệu, chờ diễn tập) |
+| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | E-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [I-04](bao-cao-viec/I-04.md) (chưa đạt tái lập) |
 
 ## Việc mở rộng
 
-Chỉ chuyển sang 🟩 khi E-04 đã ✅ **và** người chính đã ✅ mọi việc cốt lõi của mình.
+Chuyển sang 🟩 khi mọi mã ở cột "Cần xong trước" đã ✅ (luôn gồm E-04), như mục 6.9 của kế hoạch. Việc mở rộng không được làm chậm việc cốt lõi: còn việc cốt lõi 🟩 thì làm việc đó trước.
 
-| Mã | Việc | Người chính | Cần xong trước | Đợt | Trạng thái | Báo cáo |
-| --- | --- | --- | --- | --- | --- | --- |
-| X-02 | Tập kiểm thử có nhãn do người gán (SmartBugs-curated) | A | E-04, I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-04 | Thêm lỗi tràn số (SafeMath) | A | E-04, D-05 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-06 | Giao diện web cho demo | A | I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-03 | Thêm SBP checks-effects-interactions | B | E-04, G-03, D-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | B | E-04, G-03, D-10 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-01 | So sánh 4 loại GNN | C | E-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-05 | Thêm cạnh phụ thuộc dữ liệu | C | E-04, G-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| Mã | Việc | Cần xong trước | Đợt | Trạng thái | Báo cáo |
+| --- | --- | --- | --- | --- | --- |
+| X-02 | Tập kiểm thử có nhãn do người gán (SmartBugs-curated) | E-04, I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-04 | Thêm lỗi tràn số (SafeMath) | E-04, D-05 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-06 | Giao diện web cho demo | I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-03 | Thêm SBP checks-effects-interactions | E-04, G-03, D-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | E-04, G-03, D-10 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-01 | So sánh 4 loại GNN | E-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-05 | Thêm cạnh phụ thuộc dữ liệu | E-04, G-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
 
 ## Nhật ký bàn giao
 
@@ -184,12 +178,13 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 90 | E-04 | 🟦 (bổ sung: prompt sau huấn luyện) | B – Trường (làm thay C – Danh) | nhánh `task/E-04-post-train-prompt` | Thêm `prompt/prompt-sau-train.md`: phiên agent mới không cần ngữ cảnh, đối chiếu DONE.json và registry (`--verify`, so bảng với registry), tái lập một run chính trên bản clone sạch (I-04), đóng E-04, I-04, E-05 (tác tử AI phân loại), R-03, R-02, bổ sung I-03 với checkpoint final, điền số cho R-06 và R-05, liệt kê X-xx đủ điều kiện mà không chạy. Test mới giữ prompt khớp repo (tệp, mô-đun, cờ, đoạn so bảng chạy trên lần chạy giả). `results/vocab.json` không lên Git. Viết lại `plan/ban-giao-tam-dung.md` theo hiện trạng. pytest 1565 passed, 1 skipped |
 | 91 | E-04 | 🟦 (bổ sung: chạy trên CPU) | B – Trường (làm thay C – Danh) | nhánh `task/E-04-cpu` | Đo trên CPU với `data-v1` thật (`results/check/cpu-batch-timing.json`, không đọc test): SS-GNN 53,4/40,8/30,6/31,4/37,3 ms mỗi lô ở 1/2/4/8/16 luồng, tức với 4 luồng ngang GPU; ước tính trên CPU lưới full 37,5 giờ, reduced 14,0 giờ (30 epoch mỗi run). `preflight` ghi `torch_threads` và loại CPU; `--reproduce` tự dùng lại số luồng của lần chạy chính thức (trên CPU chỉ trùng khớp khi cùng số luồng, cùng loại CPU). `reproduce.md` mục 1, 3, 4, 7; prompt sau train mục 3 (dùng kết quả tái lập sẵn trên máy huấn luyện; khác loại CPU thì chấp nhận `trong_dung_sai`); bàn giao mục 2.5 |
 | 92 | E-04 | 🟦 (bổ sung: thuê máy GPU) | B – Trường (làm thay C – Danh) | nhánh `task/E-04-gpu-thue` | Bàn giao mục 2.6: thuê GPU không nhanh hơn bao nhiêu (trên GPU laptop SS-GNN 33,8–39,1 ms mỗi lô, gần như không đổi theo d_h, K; GPU đỉnh 78,6 MB; `results/check/technical-check.json`), nên chọn GPU thường, CPU xung nhịp cao; driver phải hỗ trợ CUDA 13.2; chạy `--check --device cuda` trước khi quyết; tái lập I-04 bằng `--device cuda`. Chỉ sửa tài liệu |
-| 93 | E-04 | 🟦 (bổ sung: mô hình theo toàn văn, X-01) | C – Danh (AI agent hỗ trợ) | nhánh `task/E-04-ssgnn-theo-bai-bao` | Đọc toàn văn bài báo (S15, không lên Git): sổ căn cứ mục 13 (TLT-01 … TLT-25) và 14 (K1–K11 khác biệt, tác động); đóng 7 CXM, trả lời một phần 4. Viết lại SS-GNN theo pt. 1–6 (`arch: paper`): 36 loại câu lệnh, `v_fun`/`v_loop`, GCN attention K đầu theo loại câu lệnh, MLP trên [h_syn \| h_sem], Adamax có warmup, lô 1024; tensor-v2, packed-v2; kiến trúc cũ ở `configs/model/legacy/`. Cột `architecture` trong registry, `--verify` kiểm với `config.yaml`. X-01 chốt (`rq3-*` = B2 đổi lớp GNN, `run_full --x01`), chạy thông trên dữ liệu giả. Sửa demo thiếu `call_kind` (module I-03 của B – Trường, cần B xác nhận; không có issue vì máy không có `gh`). Số đo thời gian cũ không còn đúng: phải chạy lại `-Check`. Báo cáo nháp `plan/bao-cao-viec/E-04.md`, tóm tắt `docs/tom-tat-viec/E-04.md`. pytest 1631 passed, 3 skipped |
-| 94 | E-04 | 🟦 (có số liệu, chưa đạt tiêu chí 3) | B – Trường (làm thay C – Danh) | nhánh `task/E-04-ket-qua` | Lần chạy chính thức lưới full trên GPU RTX 5060 Laptop, ngắt 3 lần rồi chạy tiếp, 7 giờ 54 phút máy: 76 dòng registry, 12 dòng test, `missing` rỗng; `--verify` đạt; 5 bảng sinh lại từ registry trùng tệp; bảng tune khớp cấu hình final. Kết quả lên Git (không có `vocab.json`, `runs/`, `data/`); nhận xét mục 2–6 của `experiments.md` (Q1 chưa thấy khác biệt rõ, Q2–Q4 có). Tiêu chí 3 chưa đạt: tái lập `main-ssgnn-s1-5bb645af` trên bản clone sạch ra `khac`, \|ΔF1 val\| 0,0236 > dung sai đo được 0,0181 (GPU không tất định, lệch từ epoch 1). Gộp vào `main` để các việc sau dùng số liệu; E-04 vẫn 🟦, chưa mở khóa việc nào. Kèm commit gộp kế hoạch thành `plan/ke-hoach-du-an.md` (thay đổi có sẵn chưa commit). pytest 1631 passed, 3 skipped |
-| 95 | I-03 | ✅ (bổ sung) | B – Trường | nhánh `fix/I-03-final-checkpoint` | Checkpoint final `tune-ssgnn-16-75f279ea`; không có issue (máy không có gh). sha256 trùng `final-checkpoint.json` và registry. 5 mẫu chạy không kèm `--checkpoint` ra cùng câu lệnh, cùng điểm với `results/demo/` (d2 bản đã sửa vẫn bị báo; d5 không có mã). Bản clone sạch chép checkpoint theo mục 8 mới của `demo-guide.md`, kiểm sha256, chạy d1–d4 ra cùng kết quả. Trạng thái vẫn ✅ |
-| 96 | I-04 | ⬜ (chuẩn bị trước: đã tái lập, chưa đạt) | B – Trường (làm thay C – Danh) | nhánh `task/I-04-tai-lap` | Bản clone sạch `task/E-04-ket-qua` (3e044f9), cài đúng `docs/reproduce.md` mục 2, chép `data/splits/` (verify-lock khớp), `run_full --reproduce main-ssgnn-s1-5bb645af --device cuda`: `khac`, \|ΔF1 val\| 0,0236 > 0,005 (lệnh) và > 0,0181 (`tolerance.json`); không bước nào phải sửa tay. Kết quả `results/reproduce/main-ssgnn-s1-5bb645af.json`. Không chạy lại lần hai. Báo cáo `plan/bao-cao-viec/I-04.md` (ba cách đóng việc chờ nhóm chọn). Vẫn ⬜ vì cần E-04 |
-| 97 | E-05 | ⬜ (chuẩn bị trước: đã phân loại, chờ E-04) | B – Trường | nhánh `task/E-05-phan-tich-loi` | 120 mẫu lỗi (SS-GNN `tune-ssgnn-16-75f279ea` và B0b, mỗi loại 30 FP, 30 FN) do tác tử AI phân loại (Claude Opus 5.5, mức suy luận cao nhất, bốn lô song song); `error_analysis check` 0 lỗi; `error-analysis.md`: `thieu_ngu_canh` 82/120 (SS-GNN 25/30 FP, 24/30 FN), `loi_mo_hinh` 21 (B0b FP 17/30), `nhieu_nhan` 17, không chắc 14/120; F1 SS-GNN trên tập con chấm tay 0,080 ± 0,010 (nhãn tay) so với 0,624 ± 0,078 (nhãn tự động). Sửa cắt đoạn mã đếm dòng theo LF (tệp CR CR LF làm E001, E038 lệch dòng; 1 test), giao lại E001. Phiếu không có mã; 4 ca minh họa đều SmartBugs-wild. experiments.md mục 9. Vẫn ⬜ vì cần E-04; nếu E-04 huấn luyện lại thì làm lại |
-| 98 | R-03 | ⬜ (chuẩn bị trước: đã điền số liệu, chờ E-04) | B – Trường (làm thay C – Danh) | nhánh `task/R-03-ket-qua` | Báo cáo phần 4: 7 bảng AUTO điền từ `results/tables/` bằng `replace_block`; nhận xét Q1–Q5 theo luật đã chốt (Q1 chưa thấy khác biệt rõ: SS-GNN − B2 0,0122 [−0,0581; 0,0827]; Q2 có, sát ngưỡng; Q3, Q4 có; Q5 F1 nhãn tay 0,0803 so với 0,6239); thời gian thật ở mục 4.3; cột Kết quả mục 4.6 (U2 không ủng hộ); mục 4.7 thêm GPU không tất định; bỏ banner. Slide phần 4: bảng rút gọn và `f1-statement.svg`, `bootstrap.svg`, cột kết quả. 178 số đối chiếu với bảng và registry; `test_build_report` 4 passed. Vẫn ⬜ vì cần E-04 |
-| 99 | R-02 | ⬜ (chuẩn bị trước: đã điền số liệu, chờ E-05) | B – Trường | nhánh `task/R-02-ket-qua` | Báo cáo phần 3: mục 3.8 B1 trên test (`slither-test` P 0,0722, R 0,2391, F1 0,1109; SS-GNN − B1 0,4028 [0,3163; 0,4900]); mục 3.9 điểm demo với checkpoint final `tune-ssgnn-16-75f279ea` (d1 0,9906; d2 bản đã sửa vẫn bị báo 0,9920; d3 0,9906; d4 cần `--threshold 0.85`); mục 3.10 tóm tắt E-05; bỏ banner. Slide phần 3: số B1, điểm demo, bảng nguyên nhân và ca minh họa E030 (SmartBugs-wild). `demo-guide.md` mục 8 thêm ngưỡng cho mẫu 4. `test_report_diagrams` + `test_demo` 12 passed; bốn lệnh demo mã thoát 0. Vẫn ⬜ vì cần E-05 |
-| 100 | R-06 | ⬜ (điền số liệu, chờ diễn tập) | B – Trường | nhánh `task/R-06-so-lieu` | `qa-bank.md`: 6 ý ⏳ thay bằng số thật kèm `run_id` hoặc bảng (Q05 nhãn tay, Q09 nhiễu nhãn E-05, Q14 điểm demo, Q15 phân bố nguyên nhân, Q22 Bảng 4.2–4.3, Q24 tái lập I-04 chưa đạt); bỏ banner. `slides/README.md`: banner chỉ còn xuất PDF và diễn tập; cột Còn chờ phần 3, 4 thành Không; danh sách diễn tập thêm chép checkpoint và `--threshold 0.85`. 24 câu đều có người trả lời chính và nguồn; bốn tệp slide không còn chỗ chờ. Chờ R-02, R-03 và buổi diễn tập đủ ba người (cần người thật) |
-| 101 | R-05 | ⬜ (ghép xong, chờ bản PDF) | B – Trường (làm thay A – Nhi) | nhánh `task/R-05-bao-cao-tong` | `00-mo-dau.md`: tóm tắt có kết quả thật Q1–Q5 và tái lập chưa đạt, bỏ banner; `05-ket-luan.md` mục 5.2 một ý mỗi câu hỏi kèm số và `run_id`, mục 5.3 thêm GPU không tất định; `90-doi-chieu-rubric.md` cột Còn thiếu chỉ giữ diễn tập, PDF, tái lập GPU, X-01. `build_report --check` 0 chỗ chờ (1.413 dòng); rà 8 chỗ CXM, không chỗ nào trình bày như TL; agent kiểm thay B, C: mọi số ở phần 3 (36) và 4 (191) có nguồn, số tham số tính lại khớp. Chờ R-02, R-03, E-05 ✅ và bản PDF |
+| 93 | E-04 | 🟦 (bổ sung: mô hình theo toàn văn, X-01) | Danh | nhánh `task/E-04-ssgnn-theo-bai-bao` | Đọc toàn văn bài báo (S15, không lên Git): sổ căn cứ mục 13 (TLT-01 … TLT-25) và 14 (K1–K11 khác biệt, tác động); đóng 7 CXM, trả lời một phần 4. Viết lại SS-GNN theo pt. 1–6 (`arch: paper`): 36 loại câu lệnh, `v_fun`/`v_loop`, GCN attention K đầu theo loại câu lệnh, MLP trên [h_syn \| h_sem], Adamax có warmup, lô 1024; tensor-v2, packed-v2; kiến trúc cũ ở `configs/model/legacy/`. Cột `architecture` trong registry, `--verify` kiểm với `config.yaml`. X-01 chốt (`rq3-*` = B2 đổi lớp GNN, `run_full --x01`), chạy thông trên dữ liệu giả. Sửa demo thiếu `call_kind` (module I-03, do Trường viết; không có issue vì máy không có `gh`). Số đo thời gian cũ không còn đúng: phải chạy lại `-Check`. Báo cáo nháp `plan/bao-cao-viec/E-04.md`, tóm tắt `docs/tom-tat-viec/E-04.md`. pytest 1631 passed, 3 skipped |
+| 94 | E-04 | 🟦 (có số liệu, chưa đạt tiêu chí 3) | Danh | nhánh `task/E-04-ket-qua` | Lần chạy chính thức lưới full trên GPU RTX 5060 Laptop, ngắt 3 lần rồi chạy tiếp, 7 giờ 54 phút máy: 76 dòng registry, 12 dòng test, `missing` rỗng; `--verify` đạt; 5 bảng sinh lại từ registry trùng tệp; bảng tune khớp cấu hình final. Kết quả lên Git (không có `vocab.json`, `runs/`, `data/`); nhận xét mục 2–6 của `experiments.md` (Q1 chưa thấy khác biệt rõ, Q2–Q4 có). Tiêu chí 3 chưa đạt: tái lập `main-ssgnn-s1-5bb645af` trên bản clone sạch ra `khac`, \|ΔF1 val\| 0,0236 > dung sai đo được 0,0181 (GPU không tất định, lệch từ epoch 1). Gộp vào `main` để các việc sau dùng số liệu; E-04 vẫn 🟦, chưa mở khóa việc nào. Kèm commit gộp kế hoạch thành `plan/ke-hoach-du-an.md` (thay đổi có sẵn chưa commit). pytest 1631 passed, 3 skipped |
+| 95 | I-03 | ✅ (bổ sung) | Danh | nhánh `fix/I-03-final-checkpoint` | Checkpoint final `tune-ssgnn-16-75f279ea`; không có issue (máy không có gh). sha256 trùng `final-checkpoint.json` và registry. 5 mẫu chạy không kèm `--checkpoint` ra cùng câu lệnh, cùng điểm với `results/demo/` (d2 bản đã sửa vẫn bị báo; d5 không có mã). Bản clone sạch chép checkpoint theo mục 8 mới của `demo-guide.md`, kiểm sha256, chạy d1–d4 ra cùng kết quả. Trạng thái vẫn ✅ |
+| 96 | I-04 | ⬜ (chuẩn bị trước: đã tái lập, chưa đạt) | Danh | nhánh `task/I-04-tai-lap` | Bản clone sạch `task/E-04-ket-qua` (3e044f9), cài đúng `docs/reproduce.md` mục 2, chép `data/splits/` (verify-lock khớp), `run_full --reproduce main-ssgnn-s1-5bb645af --device cuda`: `khac`, \|ΔF1 val\| 0,0236 > 0,005 (lệnh) và > 0,0181 (`tolerance.json`); không bước nào phải sửa tay. Kết quả `results/reproduce/main-ssgnn-s1-5bb645af.json`. Không chạy lại lần hai. Báo cáo `plan/bao-cao-viec/I-04.md` (ba cách đóng việc chờ nhóm chọn). Vẫn ⬜ vì cần E-04 |
+| 97 | E-05 | ⬜ (chuẩn bị trước: đã phân loại, chờ E-04) | Danh | nhánh `task/E-05-phan-tich-loi` | 120 mẫu lỗi (SS-GNN `tune-ssgnn-16-75f279ea` và B0b, mỗi loại 30 FP, 30 FN) do tác tử AI phân loại (Claude Opus 5.5, mức suy luận cao nhất, bốn lô song song); `error_analysis check` 0 lỗi; `error-analysis.md`: `thieu_ngu_canh` 82/120 (SS-GNN 25/30 FP, 24/30 FN), `loi_mo_hinh` 21 (B0b FP 17/30), `nhieu_nhan` 17, không chắc 14/120; F1 SS-GNN trên tập con chấm tay 0,080 ± 0,010 (nhãn tay) so với 0,624 ± 0,078 (nhãn tự động). Sửa cắt đoạn mã đếm dòng theo LF (tệp CR CR LF làm E001, E038 lệch dòng; 1 test), giao lại E001. Phiếu không có mã; 4 ca minh họa đều SmartBugs-wild. experiments.md mục 9. Vẫn ⬜ vì cần E-04; nếu E-04 huấn luyện lại thì làm lại |
+| 98 | R-03 | ⬜ (chuẩn bị trước: đã điền số liệu, chờ E-04) | Danh | nhánh `task/R-03-ket-qua` | Báo cáo phần 4: 7 bảng AUTO điền từ `results/tables/` bằng `replace_block`; nhận xét Q1–Q5 theo luật đã chốt (Q1 chưa thấy khác biệt rõ: SS-GNN − B2 0,0122 [−0,0581; 0,0827]; Q2 có, sát ngưỡng; Q3, Q4 có; Q5 F1 nhãn tay 0,0803 so với 0,6239); thời gian thật ở mục 4.3; cột Kết quả mục 4.6 (U2 không ủng hộ); mục 4.7 thêm GPU không tất định; bỏ banner. Slide phần 4: bảng rút gọn và `f1-statement.svg`, `bootstrap.svg`, cột kết quả. 178 số đối chiếu với bảng và registry; `test_build_report` 4 passed. Vẫn ⬜ vì cần E-04 |
+| 99 | R-02 | ⬜ (chuẩn bị trước: đã điền số liệu, chờ E-05) | Danh | nhánh `task/R-02-ket-qua` | Báo cáo phần 3: mục 3.8 B1 trên test (`slither-test` P 0,0722, R 0,2391, F1 0,1109; SS-GNN − B1 0,4028 [0,3163; 0,4900]); mục 3.9 điểm demo với checkpoint final `tune-ssgnn-16-75f279ea` (d1 0,9906; d2 bản đã sửa vẫn bị báo 0,9920; d3 0,9906; d4 cần `--threshold 0.85`); mục 3.10 tóm tắt E-05; bỏ banner. Slide phần 3: số B1, điểm demo, bảng nguyên nhân và ca minh họa E030 (SmartBugs-wild). `demo-guide.md` mục 8 thêm ngưỡng cho mẫu 4. `test_report_diagrams` + `test_demo` 12 passed; bốn lệnh demo mã thoát 0. Vẫn ⬜ vì cần E-05 |
+| 100 | R-06 | ⬜ (điền số liệu, chờ diễn tập) | Danh | nhánh `task/R-06-so-lieu` | `qa-bank.md`: 6 ý ⏳ thay bằng số thật kèm `run_id` hoặc bảng (Q05 nhãn tay, Q09 nhiễu nhãn E-05, Q14 điểm demo, Q15 phân bố nguyên nhân, Q22 Bảng 4.2–4.3, Q24 tái lập I-04 chưa đạt); bỏ banner. `slides/README.md`: banner chỉ còn xuất PDF và diễn tập; cột Còn chờ phần 3, 4 thành Không; danh sách diễn tập thêm chép checkpoint và `--threshold 0.85`. 24 câu đều có người trả lời chính và nguồn; bốn tệp slide không còn chỗ chờ. Chờ R-02, R-03 và buổi diễn tập đủ ba người (cần người thật) |
+| 101 | R-05 | ⬜ (ghép xong, chờ bản PDF) | Danh | nhánh `task/R-05-bao-cao-tong` | `00-mo-dau.md`: tóm tắt có kết quả thật Q1–Q5 và tái lập chưa đạt, bỏ banner; `05-ket-luan.md` mục 5.2 một ý mỗi câu hỏi kèm số và `run_id`, mục 5.3 thêm GPU không tất định; `90-doi-chieu-rubric.md` cột Còn thiếu chỉ giữ diễn tập, PDF, tái lập GPU, X-01. `build_report --check` 0 chỗ chờ (1.413 dòng); rà 8 chỗ CXM, không chỗ nào trình bày như TL; agent kiểm thay B, C: mọi số ở phần 3 (36) và 4 (191) có nguồn, số tham số tính lại khớp. Chờ R-02, R-03, E-05 ✅ và bản PDF |
+| 102 | — | bỏ chia vai | Danh | nhánh `task/bo-chia-vai` | Nhóm không chia vai nữa; từ dòng #93 mọi việc làm trên máy của Danh. Sửa cột "Người thực hiện" của #93–#101 thành Danh (trước ghi "B – Trường …" theo `prompt/prompt-sau-train.md`). Bỏ bảng Thành viên và cột "Người chính"; phân công cũ chuyển sang `plan/phan-cong-ban-dau.md` (chỉ để sinh phụ lục đóng góp). `AGENTS.md`, bàn giao, prompt, slide, ngân hàng câu hỏi không còn chia vai hay người trình bày. Báo cáo việc làm từ #93 (E-04, I-04, E-05, R-02, R-03, R-05, R-06, I-03 mục 9) ghi người làm là Danh, kèm phần Trường chuẩn bị trước; báo cáo và đặc tả trước #93 giữ nguyên. Việc mở rộng 🟩 khi mọi mã "Cần xong trước" đã ✅ |

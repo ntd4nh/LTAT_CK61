@@ -1,6 +1,6 @@
 # Sau huấn luyện: đóng các việc còn lại của đồ án LTAT_CK61
 
-Bạn làm việc trực tiếp trong repo `LTAT_CK61`, cho B – Trường. Nhóm giao Trường hoàn thiện toàn bộ đồ án, kể cả việc của A – Nhi và C – Danh. Lệnh huấn luyện chính thức (`run-full.ps1` hoặc `run-full.sh`, tức `python -m sbpvd.scripts.run_full`) đã chạy xong và ghi `implement/results/DONE.json`. Phiên này **không có ngữ cảnh** của các phiên trước: mọi điều cần biết nằm trong tệp này, `AGENTS.md`, kế hoạch và các tệp được dẫn tới.
+Bạn làm việc trực tiếp trong repo `LTAT_CK61`, trên máy của Danh. Nhóm không chia vai: mọi việc còn lại làm trên máy này, với AI agent hỗ trợ. Lệnh huấn luyện chính thức (`run-full.ps1` hoặc `run-full.sh`, tức `python -m sbpvd.scripts.run_full`) đã chạy xong và ghi `implement/results/DONE.json`. Phiên này **không có ngữ cảnh** của các phiên trước: mọi điều cần biết nằm trong tệp này, `AGENTS.md`, kế hoạch và các tệp được dẫn tới.
 
 Việc của phiên: đối chiếu kết quả, rồi đóng lần lượt E-04, I-03 (bổ sung), I-04, E-05, R-03, R-02. Sau đó điền số liệu cho R-06 và R-05, hai việc còn cần người thật làm nốt. Cuối cùng, liệt kê các việc mở rộng X-xx đủ điều kiện, nhưng **không chạy** chúng. **Không hỏi ai**: gặp lựa chọn mới thì chọn theo kế hoạch và P-04, rồi ghi [ĐX] vào mục 5 của báo cáo việc đó.
 
@@ -13,15 +13,7 @@ Việc của phiên: đối chiếu kết quả, rồi đóng lần lượt E-04
   - `implement/docs/specs/model-eval-protocol.md` (P-04), mục 5–7;
   - `implement/docs/specs/error-analysis-protocol.md`;
   - `implement/docs/reproduce.md`.
-- **Người làm.** Ghi người làm theo việc:
-
-  | Việc | Ghi là |
-  | --- | --- |
-  | E-04, I-04, R-03 | "B – Trường (làm thay C – Danh)" |
-  | R-05 | "B – Trường (làm thay A – Nhi)" |
-  | E-05, R-02, R-06, I-03 | "B – Trường" |
-
-  Mục 8 của mỗi báo cáo ghi rõ phần nào do AI agent làm.
+- **Người làm.** Cột "Người thực hiện" của nhật ký và cột "Người làm" của mục lục tóm tắt ghi `Danh` (AGENTS.md mục 2 và 5b). Mục 8 của mỗi báo cáo ghi rõ phần nào do AI agent làm.
 - **Mỗi việc đi đủ mục 2 của AGENTS.md:**
   - một nhánh riêng, tự kiểm tra theo **từng** tiêu chí;
   - báo cáo `plan/bao-cao-viec/<MÃ>.md`, tóm tắt `docs/tom-tat-viec/<MÃ>.md` cùng dòng mục lục;
@@ -110,7 +102,7 @@ Không đạt bước nào ở trên thì:
 
 - ghi "CHƯA ĐÓNG ĐƯỢC", lỗi cụ thể và việc đã thử vào `plan/ban-giao-tam-dung.md`;
 - commit trên nhánh `task/E-04-ket-qua`, push nhánh;
-- in lỗi cho Trường, rồi dừng.
+- in lỗi cho người dùng, rồi dừng.
 
 ## 2. Đưa kết quả lên Git (nhánh `task/E-04-ket-qua`)
 
@@ -223,8 +215,8 @@ I-03 đã ✅. Phần này là bổ sung, nên dùng nhánh `fix/`.
    - checkpoint final là run nào;
    - cách lấy checkpoint khi máy không có `runs/`: chép `runs/<run_id>/checkpoint.pt` từ máy đã huấn luyện vào đúng đường dẫn, rồi kiểm sha256 theo `final-checkpoint.json`;
    - khi không có checkpoint thì dùng `results/demo/` làm phương án dự phòng.
-4. Thêm mục 9 "Bổ sung sau khi có checkpoint final" vào `plan/bao-cao-viec/I-03.md`, kèm kết quả chạy lại theo `demo-guide.md`. Tiêu chí "A chạy lại theo hướng dẫn" do agent làm thay, theo mục 2 của AGENTS.md.
-5. Nhật ký: `I-03 | ✅ (bổ sung) | B – Trường | … | Checkpoint final <run_id>; không có issue (máy không có gh)`. Gộp vào `main`, push.
+4. Thêm mục 9 "Bổ sung sau khi có checkpoint final" vào `plan/bao-cao-viec/I-03.md`, kèm kết quả chạy lại theo `demo-guide.md`. Tiêu chí "người khác chạy lại theo hướng dẫn" do agent làm thay, theo mục 2 của AGENTS.md.
+5. Nhật ký: `I-03 | ✅ (bổ sung) | Danh | … | Checkpoint final <run_id>; không có issue (máy không có gh)`. Gộp vào `main`, push.
 
 ## 6. Đóng I-04 (nhánh `task/I-04-tai-lap`)
 
@@ -354,28 +346,13 @@ Khi R-01…R-04 và E-05 đã ✅, R-05 sang 🟩 rồi 🟦.
 
 ## 12. Việc mở rộng X-xx: chỉ liệt kê, không chạy
 
-Theo mục 4c của AGENTS.md, một việc X-xx sang 🟩 khi:
+Theo mục 4c của AGENTS.md, một việc X-xx sang 🟩 khi mọi mã không có `*` ở cột "Cần xong trước" đã ✅ (luôn gồm E-04).
 
-- E-04 đã ✅;
-- người chính của nó đã ✅ **mọi** việc cốt lõi của mình, đếm trên bảng "Việc cốt lõi";
-- mọi mã không có `*` ở cột "Cần xong trước" đã ✅.
-
-Người chính:
-
-| Vai | Việc |
-| --- | --- |
-| A | X-02, X-04, X-06 |
-| B | X-03, X-07 |
-| C | X-01, X-05 |
-
-Dự kiến sau phiên:
-
-- C đủ điều kiện (E-04, R-03, I-04 xong), nên X-01 và X-05 sang 🟩;
-- A còn R-05 🟦 và B còn R-06 🟦, nên việc X của hai vai này giữ ⬜.
+Dự kiến sau phiên: khi E-04 ✅, X-01 (chỉ cần E-04) sang 🟩; X-xx khác sang 🟩 nếu các mã khác trong cột "Cần xong trước" của nó cũng đã ✅.
 
 Tự đếm lại; đừng dựa vào dự kiến này. Đổi trạng thái các việc đủ điều kiện (cùng nhánh với việc cuối cùng đã đóng, kèm dòng nhật ký) và **không làm** chúng: chúng cần huấn luyện thêm.
 
-X-01 đã có sẵn mã và cấu hình (`implement/configs/model/rq3-gcn.yaml` và ba tệp `rq3-*` khác; P-04 mục 3.3). Ghi vào bàn giao đúng lệnh để người có máy chạy: `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`), kèm ước tính `estimate_seconds.x01-reduced` trong `results/technical-check.json` nếu có (do `-Check` ghi).
+X-01 đã có sẵn mã và cấu hình (`implement/configs/model/rq3-gcn.yaml` và ba tệp `rq3-*` khác; P-04 mục 3.3). Ghi vào bàn giao đúng lệnh để chạy: `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`), kèm ước tính `estimate_seconds.x01-reduced` trong `results/technical-check.json` nếu có (do `-Check` ghi).
 
 ## 13. Kết thúc phiên
 
@@ -387,8 +364,8 @@ X-01 đã có sẵn mã và cấu hình (`implement/configs/model/rq3-gcn.yaml` 
    - nơi để checkpoint final và cách lấy.
 
    Commit và push lên `main`.
-3. In cho Trường:
+3. In cho người dùng:
    - bảng các việc, ba nhóm: ✅ trong phiên này, 🟦 chờ người, chưa đạt (kèm lý do);
    - kết quả chính (bảng `results/tables/main.md`) và câu trả lời Q1–Q5, mỗi câu một dòng;
    - thông báo cho nhóm chat theo mục 6 của AGENTS.md, **mỗi việc đã đóng một khối**: E-04, I-04, E-05, R-03, R-02, cùng phần bổ sung của I-03;
-   - danh sách X-xx đã 🟩 và người làm.
+   - danh sách X-xx đã 🟩.

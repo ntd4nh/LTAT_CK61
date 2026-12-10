@@ -1,6 +1,6 @@
 # Hoàn thiện đồ án LTAT_CK61, huấn luyện mô hình là bước cuối
 
-Bạn làm việc trực tiếp trong repo `LTAT_CK61`, cho B – Trường. Nhóm giao Trường hoàn thiện toàn bộ đồ án, kể cả việc của A – Nhi và C – Danh. Báo cáo của những việc làm thay ghi người làm là "B – Trường (làm thay A – Nhi)" hoặc "B – Trường (làm thay C – Danh)".
+Bạn làm việc trực tiếp trong repo `LTAT_CK61`. Prompt này đã dùng cho đợt hoàn thiện trên máy của Trường (nhật ký đến dòng #92) và được giữ làm lịch sử. Nhóm nay không chia vai, mọi việc làm trên máy của Danh; người làm ghi theo `AGENTS.md`.
 
 Huấn luyện mô hình là bước cuối cùng, chỉ chạy sau khi mọi việc khác đã xong. Hãy làm cho đến khi đạt **trạng thái đích** dưới đây. Gặp lỗi thì tự sửa rồi chạy lại.
 
@@ -22,7 +22,7 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
   - `plan/ban-giao-tam-dung.md` trên nhánh `task/D-06-dedup-split`. Tệp này do Danh viết; mục 2 của nó mô tả máy của Danh, không phải máy này;
   - `implement/README.md`;
   - `implement/docs/specs/model-eval-protocol.md` (P-04).
-- **Chỉ hỏi Trường một lần, ở đầu phiên.** Gom mọi điểm thật sự cần Trường quyết mà prompt này chưa trả lời vào một lượt hỏi. Sau đó làm liên tục, không dừng lại hỏi nữa. Gặp lựa chọn mới thì chọn theo kế hoạch và P-04, rồi ghi [ĐX] vào mục 5 của báo cáo việc đó.
+- **Chỉ hỏi người dùng một lần, ở đầu phiên.** Gom mọi điểm thật sự cần người dùng quyết mà prompt này chưa trả lời vào một lượt hỏi. Sau đó làm liên tục, không dừng lại hỏi nữa. Gặp lựa chọn mới thì chọn theo kế hoạch và P-04, rồi ghi [ĐX] vào mục 5 của báo cáo việc đó.
 - **Mỗi việc đi đủ quy trình của AGENTS.md:** làm trên nhánh riêng; tự kiểm tra theo **từng** tiêu chí; viết báo cáo, tóm tắt, cập nhật trạng thái. Việc nào đạt thì gộp vào `main` và push ngay, để phiên có bị ngắt cũng không mất phần đã xong.
 - **Dùng lại phần đã có.** Nếu có nhánh `task/...` hay `fix/...` đã push của việc đang làm, dùng tiếp nhánh đó, không làm lại từ đầu.
 - **Lỗi ở việc đã ✅:** sửa trên nhánh `fix/<MÃ>-...` theo mục 3 của AGENTS.md.
@@ -42,7 +42,7 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
   Fetch rồi lấy hiện trạng mới nhất làm căn cứ. Gộp `main` mới vào nhánh D-06 trước khi dùng.
 - **Máy.** Chạy `python -m sbpvd.env_check --inventory`, rồi điền dòng của B vào `implement/docs/compute-inventory.md`. Từ đó quyết định dùng GPU hay CPU, và ước lượng RAM, đĩa cho từng bước. Khi làm G-04, máy này từng thiếu RAM (báo cáo G-04 mục 6), nên bước nào nặng phải đo RAM trước.
 - **Dữ liệu** (không có trong Git):
-  - máy này đã có `data/raw`, `data/variants`, `data/samples`, `data/compiled` chép từ máy Nhi, và `data/graphs` do G-04 xuất ra. Kiểm tra `data/graphs` bằng sha256 trong mục 4 của báo cáo G-04. Nếu chạy trên máy chưa có dữ liệu, lấy `data.rar` từ A – Nhi hoặc C – Danh, rồi làm theo mục 3 của tệp bàn giao và mục 4 của báo cáo G-04;
+  - máy này đã có `data/raw`, `data/variants`, `data/samples`, `data/compiled` chép từ máy Nhi, và `data/graphs` do G-04 xuất ra. Kiểm tra `data/graphs` bằng sha256 trong mục 4 của báo cáo G-04. Nếu chạy trên máy chưa có dữ liệu, lấy `data.rar` từ Nhi hoặc Danh, rồi làm theo mục 3 của tệp bàn giao và mục 4 của báo cáo G-04;
   - dựng lại các tệp còn thiếu theo mục 3 của tệp bàn giao:
     - `data/manifest.csv` mà D-06 cần: dựng từ `raw/` (111.047 tệp), so sha256 với báo cáo D-01, rồi chạy `collect --verify`. Khớp sha256 nghĩa là mã nguồn giống hệt D-01;
     - `sbp_hits.jsonl` mà D-08 cần.
@@ -123,7 +123,7 @@ Nếu máy có Claude Code CLI, thêm vào lệnh ở mục 4 một tùy chọn,
 
 ## 6. Kết thúc phiên
 
-Chỉ kết luận **SẴN SÀNG TRAIN** khi mục 1–3 của trạng thái đích đều đạt và mọi phép thử ở mục 4 đều qua. Khi đó, gửi cho Trường:
+Chỉ kết luận **SẴN SÀNG TRAIN** khi mục 1–3 của trạng thái đích đều đạt và mọi phép thử ở mục 4 đều qua. Khi đó, gửi cho người dùng:
 
 - lệnh PowerShell chạy từ gốc repo, sao chép được nguyên văn, cho từng lưới, kèm thời gian ước tính trên máy này;
 - bảng các việc, chia ba nhóm: đã ✅, chờ huấn luyện, chưa đạt (kèm lý do);

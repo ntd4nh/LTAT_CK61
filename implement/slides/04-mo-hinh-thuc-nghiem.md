@@ -2,7 +2,7 @@
 marp: true
 paginate: true
 size: 16:9
-footer: "Phần 4 · Mô hình SS-GNN và thực nghiệm · C – Danh"
+footer: "Phần 4 · Mô hình SS-GNN và thực nghiệm"
 ---
 
 <!--
@@ -14,8 +14,6 @@ Số liệu của lần chạy chính thức (lưới full, GPU) lấy từ resu
 # Phần 4. Mô hình SS-GNN và thực nghiệm
 
 SS-GNN theo toàn văn bài báo · phương pháp so sánh · thiết lập · kết quả · X-01
-
-Người trình bày: C – Danh
 
 <!--
 Phần 3 cho mỗi hàm một đồ thị: nút là câu lệnh mang cây AST con, cạnh là CFG. Phần này là mô hình học trên đồ thị đó.
