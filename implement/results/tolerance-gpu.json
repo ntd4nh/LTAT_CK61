@@ -1,0 +1,103 @@
+{
+ "rule": "Chạy lặp K lần đúng cấu hình của run gốc trên cùng GPU, chỉ dùng validation. Với mỗi chỉ số P, R, F1 mức câu lệnh: s là độ lệch chuẩn mẫu của K giá trị; dung sai = 3·√2·s, làm tròn lên tới 0,001. Phán quyết là một lần tái lập trên bản clone sạch: mọi hiệu so với registry phải nằm trong dung sai của chỉ số tương ứng.",
+ "run_id": "main-ssgnn-s1-5bb645af",
+ "method": "ssgnn",
+ "seed": "1",
+ "config_hash": "5bb645af7f1c7c0a",
+ "config_source": "configs/experiments/ssgnn.yaml (final, seed 1)",
+ "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "device_official": "cuda",
+ "gpu_official": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "commit": "61e0349351a0956e36c846680a0fa2895e743002+dirty",
+ "split": "val",
+ "k": 5,
+ "registry": {
+  "statement_precision": 0.5222584147665581,
+  "statement_recall": 0.6717877094972067,
+  "statement_f1": 0.5876603543066585
+ },
+ "repeats": [
+  {
+   "run": "runs/reproduce-lap/main-ssgnn-s1-5bb645af-r1",
+   "statement_precision": 0.524364406779661,
+   "statement_recall": 0.6913407821229051,
+   "statement_f1": 0.5963855421686747,
+   "threshold": 0.9581900238990784,
+   "best_epoch": 41,
+   "epochs_run": 51
+  },
+  {
+   "run": "runs/reproduce-lap/main-ssgnn-s1-5bb645af-r2",
+   "statement_precision": 0.532293986636971,
+   "statement_recall": 0.6675977653631285,
+   "statement_f1": 0.5923172242874845,
+   "threshold": 0.9578009843826294,
+   "best_epoch": 55,
+   "epochs_run": 65
+  },
+  {
+   "run": "runs/reproduce-lap/main-ssgnn-s1-5bb645af-r3",
+   "statement_precision": 0.5419501133786848,
+   "statement_recall": 0.6675977653631285,
+   "statement_f1": 0.5982478097622027,
+   "threshold": 0.945634126663208,
+   "best_epoch": 50,
+   "epochs_run": 60
+  },
+  {
+   "run": "runs/reproduce-lap/main-ssgnn-s1-5bb645af-r4",
+   "statement_precision": 0.5821831869510665,
+   "statement_recall": 0.6480446927374302,
+   "statement_f1": 0.6133509583608724,
+   "threshold": 0.9642454981803894,
+   "best_epoch": 54,
+   "epochs_run": 64
+  },
+  {
+   "run": "runs/reproduce-lap/main-ssgnn-s1-5bb645af-r5",
+   "statement_precision": 0.5171306209850107,
+   "statement_recall": 0.6745810055865922,
+   "statement_f1": 0.5854545454545454,
+   "threshold": 0.9580914378166199,
+   "best_epoch": 36,
+   "epochs_run": 46
+  }
+ ],
+ "mean": {
+  "statement_precision": 0.5395844629462788,
+  "statement_recall": 0.6698324022346369,
+  "statement_f1": 0.597151216006756
+ },
+ "sd": {
+  "statement_precision": 0.025540280745117123,
+  "statement_recall": 0.01557121646052374,
+  "statement_f1": 0.010300485481028245
+ },
+ "tolerance": {
+  "statement_precision": 0.109,
+  "statement_recall": 0.067,
+  "statement_f1": 0.044
+ },
+ "side": {
+  "statement_precision": {
+   "above_registry": 4,
+   "below_registry": 1
+  },
+  "statement_recall": {
+   "above_registry": 2,
+   "below_registry": 3
+  },
+  "statement_f1": {
+   "above_registry": 4,
+   "below_registry": 1
+  }
+ },
+ "torch_threads": 4,
+ "torch_threads_official": 4,
+ "data": {
+  "tag": "data-v1",
+  "lock": "configs/data-v1.lock.json",
+  "manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7"
+ }
+}

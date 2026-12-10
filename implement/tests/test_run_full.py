@@ -381,6 +381,91 @@ def test_reproduce_retrains_a_registry_run_without_test_or_registry_writes(strai
     assert RF.main(base + ["--reproduce", main_s1, "--check"]) == 2
 
 
+def test_gpu_tolerance_rule_and_verdict():
+    """Quy tắc dung sai GPU (docs/reproduce.md mục 7): dung sai = 3·√2·s làm tròn lên tới 0,001, s là độ lệch chuẩn mẫu
+    của K lần chạy lặp; run GPU đạt khi TỪNG hiệu nằm trong dung sai của chỉ số đó; thiếu dung sai đo được thì giữ
+    0,005; run CPU không dùng dung sai GPU."""
+    import math
+    import statistics
+
+    values = [0.5877, 0.6112, 0.6031, 0.5950, 0.6080]
+    s, tol = RF.repeat_tolerance_value(values)
+    assert s == pytest.approx(statistics.stdev(values))
+    assert tol == math.ceil(3 * math.sqrt(2) * s * 1000) / 1000 and tol >= 3 * math.sqrt(2) * s
+    assert RF.repeat_tolerance_value([0.5, 0.5, 0.5]) == (0.0, 0.0)
+    assert RF.repeat_tolerance_value([0.5, 0.5 + 0.001 / (3 * math.sqrt(2))])[1] == pytest.approx(0.001)  # không 0,002
+
+    doc = {"run_id": "main-x", "k": 5, "tolerance": {"statement_precision": 0.02, "statement_recall": 0.05,
+                                                     "statement_f1": 0.03}}
+    keys = RF.STATEMENT_KEYS
+    within = dict(zip(keys, (0.01, 0.049, 0.029)))
+    verdict, tol_used = RF.reproduce_verdict(within, gpu_run=True, tol_doc=doc)
+    assert verdict == "trong_dung_sai" and tol_used["per_metric"] == doc["tolerance"]
+    assert tol_used["source"] == "results/tolerance-gpu.json" and tol_used["measured_on"] == "main-x"
+    assert RF.reproduce_verdict(dict(zip(keys, (0.01, 0.051, 0.0))), gpu_run=True, tol_doc=doc)[0] == "khac"
+    assert RF.reproduce_verdict(dict(zip(keys, (0.0, 0.0, 0.0))), gpu_run=True, tol_doc=doc)[0] == "trung_khop"
+    assert RF.reproduce_verdict(dict(zip(keys, (0.004, 0.004, 0.004))), gpu_run=True, tol_doc=None) == (
+        "trong_dung_sai", {"exact": RF.REPRODUCE_EXACT, "fixed": 0.005})
+    assert RF.reproduce_verdict(dict(zip(keys, (0.01, 0.01, 0.01))), gpu_run=False, tol_doc=doc)[0] == "khac"
+    assert RF.reproduce_verdict({**within, "statement_f1": None}, gpu_run=True, tol_doc=doc)[0] == "khac"
+
+
+def test_repeats_measure_tolerance_and_reproduce_uses_it(straight, tmp_path):
+    """``--reproduce RUN_ID --repeats K`` trên bản "clone sạch": K run trong runs/reproduce-lap/, ghi
+    results/tolerance-gpu.json, không đọc test, không ghi registry; chạy lại đúng lệnh thì bỏ qua lần đã xong. Sau đó
+    ``--reproduce`` của một run GPU dùng dung sai đo được thay cho 0,005."""
+    import shutil
+
+    out, _ = straight
+    clone = tmp_path / "clone"
+    shutil.copytree(out, clone, ignore=shutil.ignore_patterns("runs", "cache"))
+    reg_path = clone / "results" / "registry.csv"
+    registry = reg_path.read_bytes()
+    main_s1 = next(r["run_id"] for r in R.read(reg_path) if r["run_id"].startswith("main-ssgnn-s1-") and r["split"] == "val")
+    base = ["--mock", "--grid", "smoke", "--mock-dir", str(clone), "--device", "cpu", "--quiet"]
+
+    assert RF.main(base + ["--reproduce", main_s1, "--repeats", "2"]) == 0
+    tol_path = clone / "results" / "tolerance-gpu.json"
+    tol = json.loads(tol_path.read_text(encoding="utf-8"))
+    assert tol["k"] == 2 and len(tol["repeats"]) == 2 and tol["method"] == "ssgnn" and tol["split"] == "val"
+    assert tol["run_id"] == main_s1 and tol["rule"] == RF.TOLERANCE_RULE
+    for key in RF.STATEMENT_KEYS:  # CPU: mọi lần chạy giống hệt registry, nên s = 0 và dung sai 0
+        assert all(r[key] == tol["registry"][key] for r in tol["repeats"])
+        assert tol["sd"][key] == 0 and tol["tolerance"][key] == 0
+        assert tol["side"][key] == {"above_registry": 0, "below_registry": 0}
+    for i in (1, 2):
+        assert (clone / "runs" / "reproduce-lap" / f"{main_s1}-r{i}" / "checkpoint.pt").exists()
+    assert not (clone / "runs" / "reproduce").exists()
+    assert reg_path.read_bytes() == registry
+    # chạy lại đúng lệnh: không huấn luyện lại lần nào
+    assert RF.main(base + ["--reproduce", main_s1, "--repeats", "2"]) == 0
+    log = (clone / "results" / "logs" / "run_full.log").read_text(encoding="utf-8")
+    assert f"[I-04 chạy lặp 2/2] {main_s1}-r2: đã xong, bỏ qua" in log
+    assert RF.main(base + ["--repeats", "2"]) == 2
+    assert RF.main(base + ["--reproduce", main_s1, "--repeats", "1"]) == 2
+
+    # Run gốc "huấn luyện trên GPU" có dung sai đo được: registry của bản clone lệch 0,02 F1, dung sai F1 0,03 → đạt;
+    # dung sai F1 0,01 → khac
+    marker = clone / "results" / "steps" / "preflight.json"
+    marker.write_text(json.dumps({**json.loads(marker.read_text(encoding="utf-8")), "device": "cuda"}), encoding="utf-8")
+    rows = R.read(reg_path)
+    with reg_path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        for r in rows:
+            if r["run_id"] == main_s1 and r["split"] == "val":
+                r = {**r, "statement_f1": str(float(r["statement_f1"]) + 0.02)}
+            w.writerow(r)
+    for f1_tol, want, code in ((0.03, "trong_dung_sai", 0), (0.01, "khac", 1)):
+        tol["tolerance"] = {"statement_precision": 0.0, "statement_recall": 0.0, "statement_f1": f1_tol}
+        tol_path.write_text(json.dumps(tol), encoding="utf-8")
+        assert RF.main(base + ["--reproduce", main_s1]) == code
+        rep = json.loads((clone / "results" / "reproduce" / f"{main_s1}.json").read_text(encoding="utf-8"))
+        assert rep["verdict"] == want and rep["device_official"] == "cuda"
+        assert rep["tolerance"]["per_metric"]["statement_f1"] == f1_tol
+        assert rep["compare"]["statement_f1"]["abs_diff"] == pytest.approx(0.02)
+
+
 def test_post_train_agent_gets_only_the_tools_it_needs(tmp_path, monkeypatch):
     """``--post-train-agent``: quyền tối thiểu (đọc/sửa tệp, git, python của repo và của bản clone I-04, tác tử con);
     không Bash tự do, không công cụ mạng. Prompt mở đầu bằng đường dẫn tuyệt đối của bản clone."""

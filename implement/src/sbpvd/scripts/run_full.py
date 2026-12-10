@@ -43,7 +43,13 @@ khóa test; ghi ``results/verify.json``.
 
 ``--reproduce RUN_ID`` (I-04, sau lần chạy chính thức, thường trên một bản clone mới): huấn luyện lại một run học của
 registry trong ``runs/reproduce/``, dự đoán validation trên CPU và so P/R/F1 với registry; không đọc test, không ghi
-registry. Kết quả: ``results/reproduce/<RUN_ID>.json``.
+registry. Kết quả: ``results/reproduce/<RUN_ID>.json``. Run gốc huấn luyện trên GPU thì so với dung sai đo được ở
+``results/tolerance-gpu.json``.
+
+``--reproduce RUN_ID --repeats K`` (I-04, đo dung sai GPU): chạy lặp K lần đúng cấu hình của run đó trong
+``runs/reproduce-lap/``, dự đoán validation trên CPU; với mỗi chỉ số P, R, F1 mức câu lệnh, dung sai = 3·√2·s (s là độ
+lệch chuẩn mẫu của K lần), làm tròn lên tới 0,001. Không đọc test, không ghi registry. Kết quả:
+``results/tolerance-gpu.json``.
 
 ``--x01`` (việc mở rộng X-01, sau E-04): so lớp GNN như RQ3 của bài báo. Bốn phương pháp ``rq3-gcn``, ``rq3-ggnn``,
 ``rq3-gat``, ``rq3-gatv2`` là B2 (biểu diễn nút bằng túi token, đúng "token sequence" của RQ3 [TL tr. 12]) với lớp GNN
@@ -62,9 +68,11 @@ import ctypes
 import hashlib
 import itertools
 import json
+import math
 import os
 import platform
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -1027,20 +1035,65 @@ def config_for_row(ctx: Ctx, method: str, row: dict[str, str]) -> tuple[dict[str
                        f"{_rel(ctx.exp_dir)} hay điểm nào của lưới P-04")
 
 
-def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
-    """I-04: huấn luyện lại một run học (SS-GNN, B2, B3, rq3-*) của registry trong ``runs/reproduce/``, dự đoán val trên CPU
-    và so P/R/F1 mức câu lệnh với dòng val của registry.
+STATEMENT_KEYS = ("statement_precision", "statement_recall", "statement_f1")
+GPU_TOLERANCE_FILE = "tolerance-gpu.json"  # dung sai GPU đo bằng --reproduce RUN_ID --repeats K
+REPEAT_SIGMAS = 3.0  # [ĐX] dung sai = 3·√2·s: √2·s là độ lệch chuẩn của hiệu giữa hai lần chạy (docs/reproduce.md mục 7)
+TOLERANCE_RULE = ("Chạy lặp K lần đúng cấu hình của run gốc trên cùng GPU, chỉ dùng validation. Với mỗi chỉ số P, R, F1 "
+                  "mức câu lệnh: s là độ lệch chuẩn mẫu của K giá trị; dung sai = 3·√2·s, làm tròn lên tới 0,001. "
+                  "Phán quyết là một lần tái lập trên bản clone sạch: mọi hiệu so với registry phải nằm trong dung sai "
+                  "của chỉ số tương ứng.")
 
-    - Không đọc tập test, không ghi registry, không đụng cấu hình final; chỉ ghi ``results/reproduce/<run_id>.json``.
-    - Kết luận ``trung_khop`` khi mọi hiệu ≤ 1e-9 (CPU, P-04 mục 4.4); ``trong_dung_sai`` khi ≤ 0,005 (run gốc huấn
-      luyện trên GPU, dung sai của E-04); ngược lại ``khac``.
-    - Bị ngắt thì chạy lại đúng lệnh: run tiếp tục từ ``state.pt`` như mọi run khác."""
+
+def repeat_tolerance_value(values: list[float]) -> tuple[float, float]:
+    """(s, dung sai) từ K ≥ 2 giá trị của một chỉ số: s là độ lệch chuẩn mẫu, dung sai = 3·√2·s làm tròn lên tới 0,001."""
+    s = statistics.stdev(values)
+    return s, math.ceil(round(REPEAT_SIGMAS * math.sqrt(2) * s * 1000, 9)) / 1000
+
+
+def reproduce_verdict(diffs: dict[str, float | None], *, gpu_run: bool,
+                      tol_doc: dict[str, Any] | None) -> tuple[str, dict[str, Any]]:
+    """Phán quyết của một lần tái lập và dung sai đã dùng.
+
+    - ``trung_khop``: mọi hiệu ≤ 1e-9 (CPU, P-04 mục 4.4).
+    - Run gốc huấn luyện trên GPU và có dung sai đo được (``tol_doc``, cùng phương pháp): ``trong_dung_sai`` khi
+      **từng** hiệu ≤ dung sai của chỉ số đó.
+    - Không có dung sai đo được: ``trong_dung_sai`` khi mọi hiệu ≤ 0,005 (như trước).
+    - Còn lại ``khac``."""
+    tolerance: dict[str, Any] = {"exact": REPRODUCE_EXACT}
+    if gpu_run and tol_doc:
+        tolerance.update({"per_metric": {k: tol_doc["tolerance"][k] for k in STATEMENT_KEYS},
+                          "source": f"results/{GPU_TOLERANCE_FILE}", "measured_on": tol_doc.get("run_id"),
+                          "k": tol_doc.get("k"), "rule": tol_doc.get("rule")})
+    else:
+        tolerance["fixed"] = RELOAD_F1_TOL_GPU
+    if any(diffs.get(k) is None for k in STATEMENT_KEYS):
+        return "khac", tolerance
+    worst = max(diffs[k] for k in STATEMENT_KEYS)
+    if worst <= REPRODUCE_EXACT:
+        return "trung_khop", tolerance
+    if "per_metric" in tolerance:
+        ok = all(diffs[k] <= tolerance["per_metric"][k] for k in STATEMENT_KEYS)
+    else:
+        ok = worst <= RELOAD_F1_TOL_GPU
+    return ("trong_dung_sai" if ok else "khac"), tolerance
+
+
+def load_gpu_tolerance(ctx: Ctx, method: str) -> dict[str, Any] | None:
+    """Dung sai đo được (``results/tolerance-gpu.json``) nếu có và đo trên cùng phương pháp."""
+    path = ctx.results / GPU_TOLERANCE_FILE
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return doc if doc.get("method") == method and doc.get("tolerance") else None
+
+
+def _reproduce_setup(ctx: Ctx, run_id: str) -> tuple[dict[str, str], str, dict[str, Any], str, dict[str, Any],
+                                                      dict[str, Any]]:
+    """Phần chung của ``--reproduce`` và ``--repeats``: dòng val của registry, cấu hình dựng lại, preflight, dữ liệu.
+    Trả về (dòng registry, phương pháp, cấu hình, nguồn cấu hình, preflight chính thức, preflight lần này)."""
     import torch
 
-    from sbpvd.eval import metrics as E
     from sbpvd.eval import registry as R
-    from sbpvd.train import predict as P
-    from sbpvd.train import train as TR
 
     rows = R.find(R.read(ctx.registry), run_id=run_id, split="val")
     if not rows:
@@ -1056,9 +1109,10 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
     ctx.grid = official.get("grid", ctx.grid)
     official_threads = official.get("torch_threads")
     info = preflight(ctx)
-    if ctx.device == "cpu" and official_threads and int(official_threads) != torch.get_num_threads():
-        # Trên CPU, kết quả chỉ trùng khớp khi cùng số luồng (và cùng loại CPU): tự dùng lại số luồng của lần chạy
-        # chính thức, để người tái lập không phải đặt tay OMP_NUM_THREADS
+    if official_threads and int(official_threads) != torch.get_num_threads():
+        # Trên CPU, kết quả chỉ trùng khớp khi cùng số luồng (và cùng loại CPU). Bước dự đoán val luôn chạy trên CPU,
+        # nên kể cả khi huấn luyện trên GPU cũng dùng lại số luồng của lần chạy chính thức; người tái lập không phải
+        # đặt tay OMP_NUM_THREADS
         ctx.log(f"[I-04] đặt số luồng CPU = {official_threads} như lần chạy chính thức (máy này mặc định "
                 f"{torch.get_num_threads()})")
         torch.set_num_threads(int(official_threads))
@@ -1066,40 +1120,110 @@ def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
     for key, have in (("manifest_hash", ctx.manifest_hash), ("vocab_hash", ctx.vocabs.hash)):
         if row.get(key) and row[key] != have:
             raise RunFullError(f"{key} của {run_id} là {row[key]}, dữ liệu hiện tại cho {have}: không cùng data-v1")
-    sub = ctx.runs / "reproduce"
-    summary = train_one(replace(ctx, runs=sub), cfg, run_id, "[I-04 tái lập]", method=method)
-    run_dir = sub / run_id
+    return row, method, cfg, source, official, info
+
+
+def _retrain_and_score(ctx: Ctx, sub: Path, cfg: dict[str, Any], name: str, method: str,
+                       label: str) -> tuple[dict[str, Any], dict[str, float]]:
+    """Huấn luyện (hoặc chạy tiếp, hoặc bỏ qua nếu đã xong) run ``sub/name``, dự đoán val trên CPU; trả về (summary,
+    P/R/F1 mức câu lệnh)."""
+    from sbpvd.eval import metrics as E
+    from sbpvd.train import predict as P
+    from sbpvd.train import train as TR
+
+    summary = train_one(replace(ctx, runs=sub), cfg, name, label, method=method)
+    run_dir = sub / name
     pred, _ = P.predict_file(run_dir / "checkpoint.pt", ctx.splits / "val.jsonl", run_dir / "predictions" / "val.jsonl",
                              device="cpu")
     metrics, _ = E.evaluate(E.read_jsonl(pred), TR.read_graphs(ctx.splits / "val.jsonl"), split="val",
                             threshold_contract=summary["threshold_contract"])
     st = metrics["statement"]
+    return summary, {"statement_precision": st["precision"], "statement_recall": st["recall"], "statement_f1": st["f1"]}
+
+
+def reproduce(ctx: Ctx, run_id: str) -> dict[str, Any]:
+    """I-04: huấn luyện lại một run học (SS-GNN, B2, B3, rq3-*) của registry trong ``runs/reproduce/``, dự đoán val trên CPU
+    và so P/R/F1 mức câu lệnh với dòng val của registry.
+
+    - Không đọc tập test, không ghi registry, không đụng cấu hình final; chỉ ghi ``results/reproduce/<run_id>.json``.
+    - Phán quyết theo ``reproduce_verdict``: ``trung_khop`` khi mọi hiệu ≤ 1e-9 (CPU); run gốc huấn luyện trên GPU thì
+      ``trong_dung_sai`` khi từng hiệu nằm trong dung sai đo được ở ``results/tolerance-gpu.json`` (``--repeats``),
+      thiếu tệp đó thì khi mọi hiệu ≤ 0,005; ngược lại ``khac``.
+    - Bị ngắt thì chạy lại đúng lệnh: run tiếp tục từ ``state.pt`` như mọi run khác."""
+    import torch
+
+    from sbpvd.train import train as TR
+
+    row, method, cfg, source, official, info = _reproduce_setup(ctx, run_id)
+    sub = ctx.runs / "reproduce"
+    summary, new = _retrain_and_score(ctx, sub, cfg, run_id, method, "[I-04 tái lập]")
     compare = {}
-    for key, new in (("statement_precision", st["precision"]), ("statement_recall", st["recall"]),
-                     ("statement_f1", st["f1"])):
+    for key in STATEMENT_KEYS:
         old = float(row[key]) if row.get(key) not in (None, "") else None
-        compare[key] = {"registry": old, "reproduced": new,
-                        "abs_diff": abs(old - new) if old is not None and new is not None else None}
-    diffs = [c["abs_diff"] for c in compare.values()]
-    if any(d is None for d in diffs):
-        verdict = "khac"
-    else:
-        worst = max(diffs)
-        verdict = "trung_khop" if worst <= REPRODUCE_EXACT else "trong_dung_sai" if worst <= RELOAD_F1_TOL_GPU else "khac"
+        compare[key] = {"registry": old, "reproduced": new[key],
+                        "abs_diff": abs(old - new[key]) if old is not None and new[key] is not None else None}
+    gpu_run = str(official.get("device", "")).startswith("cuda")
+    verdict, tolerance = reproduce_verdict({k: c["abs_diff"] for k, c in compare.items()}, gpu_run=gpu_run,
+                                           tol_doc=load_gpu_tolerance(ctx, method) if gpu_run else None)
     out = {"run_id": run_id, "method": method, "seed": row.get("seed"), "config_hash": row["config_hash"],
-           "config_source": source, "device": ctx.device, "commit": TR.git_commit(), "split": "val",
+           "config_source": source, "device": ctx.device, "device_official": official.get("device"),
+           "commit": TR.git_commit(), "split": "val",
            "threshold": {"registry": row.get("threshold"), "reproduced": summary["threshold"]},
-           "best_epoch": summary["best_epoch"], "compare": compare, "verdict": verdict,
-           "tolerance": {"exact": REPRODUCE_EXACT, "gpu": RELOAD_F1_TOL_GPU},
-           "torch_threads": torch.get_num_threads(), "cpu": info["cpu"], "torch_threads_official": official_threads,
+           "best_epoch": summary["best_epoch"], "compare": compare, "verdict": verdict, "tolerance": tolerance,
+           "torch_threads": torch.get_num_threads(), "cpu": info["cpu"], "torch_threads_official": official.get("torch_threads"),
            "cpu_official": official.get("cpu"),
-           "data": info["data"], "reproduce_dir": _rel(run_dir)}
+           "data": info["data"], "reproduce_dir": _rel(sub / run_id)}
     path = ctx.results / "reproduce" / f"{run_id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     f1 = compare["statement_f1"]
     ctx.log(f"[I-04] {run_id}: F1 val registry {f1['registry']}, chạy lại {f1['reproduced']}, "
             f"|Δ| = {f1['abs_diff']} → {verdict} ({_rel(path)})")
+    return out
+
+
+def repeat_runs(ctx: Ctx, run_id: str, k: int) -> dict[str, Any]:
+    """I-04, đo dung sai GPU: chạy lặp ``k`` lần đúng cấu hình của một run học trong ``runs/reproduce-lap/<run_id>-r<i>/``,
+    dự đoán val trên CPU, rồi ghi ``results/tolerance-gpu.json`` theo ``TOLERANCE_RULE``.
+
+    Không đọc test, không ghi registry. Bị ngắt thì chạy lại đúng lệnh: lần nào xong thì bỏ qua, lần đang dở chạy tiếp
+    từ ``state.pt``."""
+    import torch
+
+    from sbpvd.train import train as TR
+
+    if k < 2:
+        raise RunFullError("--repeats cần K ≥ 2 để tính độ lệch chuẩn")
+    row, method, cfg, source, official, info = _reproduce_setup(ctx, run_id)
+    sub = ctx.runs / "reproduce-lap"
+    reps = []
+    for i in range(1, k + 1):
+        name = f"{run_id}-r{i}"
+        summary, m = _retrain_and_score(ctx, sub, cfg, name, method, f"[I-04 chạy lặp {i}/{k}]")
+        reps.append({"run": _rel(sub / name), **m, "threshold": summary["threshold"],
+                     "best_epoch": summary["best_epoch"], "epochs_run": summary["epochs_run"]})
+        ctx.log(f"[I-04 chạy lặp {i}/{k}] {name}: P {m['statement_precision']:.4f}, R {m['statement_recall']:.4f}, "
+                f"F1 {m['statement_f1']:.4f} (val)")
+    registry = {key: float(row[key]) for key in STATEMENT_KEYS}
+    mean, sd, tol, side = {}, {}, {}, {}
+    for key in STATEMENT_KEYS:
+        values = [r[key] for r in reps]
+        sd[key], tol[key] = repeat_tolerance_value(values)
+        mean[key] = statistics.fmean(values)
+        side[key] = {"above_registry": sum(v > registry[key] for v in values),
+                     "below_registry": sum(v < registry[key] for v in values)}
+    cuda = ctx.device.startswith("cuda") and torch.cuda.is_available()
+    out = {"rule": TOLERANCE_RULE, "run_id": run_id, "method": method, "seed": row.get("seed"),
+           "config_hash": row["config_hash"], "config_source": source, "device": ctx.device,
+           "gpu": torch.cuda.get_device_name(0) if cuda else None, "device_official": official.get("device"),
+           "gpu_official": (official.get("gpu") or {}).get("name"), "commit": TR.git_commit(), "split": "val", "k": k,
+           "registry": registry, "repeats": reps, "mean": mean, "sd": sd, "tolerance": tol, "side": side,
+           "torch_threads": torch.get_num_threads(), "torch_threads_official": official.get("torch_threads"),
+           "data": info["data"]}
+    path = ctx.results / GPU_TOLERANCE_FILE
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log("[I-04] dung sai đo được (" + ", ".join(f"{key.split('_')[1]} s {sd[key]:.4f} → {tol[key]:.3f}"
+                                                    for key in STATEMENT_KEYS) + f"): {_rel(path)}")
     return out
 
 
@@ -1602,6 +1726,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--reproduce", metavar="RUN_ID",
                    help="I-04: huấn luyện lại một run học của registry trong runs/reproduce/, so P/R/F1 trên val "
                         "(không đọc test, không ghi registry); kết quả ở results/reproduce/<RUN_ID>.json")
+    p.add_argument("--repeats", type=int, metavar="K",
+                   help="với --reproduce: chạy lặp K lần (K ≥ 2) đúng cấu hình của run đó trong runs/reproduce-lap/ để "
+                        "đo dung sai GPU; kết quả ở results/tolerance-gpu.json (không đọc test, không ghi registry)")
     p.add_argument("--x01", action="store_true",
                    help="X-01 sau E-04: so lớp GNN như RQ3 của bài báo (rq3-gcn, rq3-ggnn, rq3-gat, rq3-gatv2); "
                         "nên dùng với --grid reduced; kết quả ở results/x01/")
@@ -1622,6 +1749,9 @@ def main(argv: list[str] | None = None) -> int:
     if sum(map(bool, (args.reproduce, args.verify, args.check, args.post_train_agent, args.x01))) > 1:
         print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01: mỗi lần chỉ dùng một", file=sys.stderr)
         return 2
+    if args.repeats is not None and (not args.reproduce or args.repeats < 2):
+        print("[LỖI] --repeats K chỉ dùng với --reproduce RUN_ID, và K ≥ 2", file=sys.stderr)
+        return 2
     if args.max_epochs is not None and not args.mock:
         print("[LỖI] --max-epochs chỉ dùng với --mock (thí nghiệm thật giữ max_epochs = 100 của P-04)", file=sys.stderr)
         return 2
@@ -1632,6 +1762,11 @@ def main(argv: list[str] | None = None) -> int:
             ctx.log.close()
             print(json.dumps(out, ensure_ascii=False, indent=1))
             return 0 if out["ok"] else 1
+        if args.reproduce and args.repeats is not None:
+            out = repeat_runs(ctx, args.reproduce, args.repeats)
+            ctx.log.close()
+            print(json.dumps(out, ensure_ascii=False, indent=1))
+            return 0
         if args.reproduce:
             out = reproduce(ctx, args.reproduce)
             ctx.log.close()
