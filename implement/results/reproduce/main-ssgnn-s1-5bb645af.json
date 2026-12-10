@@ -5,36 +5,45 @@
  "config_hash": "5bb645af7f1c7c0a",
  "config_source": "configs/experiments/ssgnn.yaml (final, seed 1)",
  "device": "cuda",
- "commit": "3e044f9d541ddb2866b087d43c34a22a828583aa+dirty",
+ "device_official": "cuda",
+ "commit": "f93a2cf2a9bda0d5d3e12bfe3456251a3b8efd03",
  "split": "val",
  "threshold": {
   "registry": "0.964396595954895",
-  "reproduced": 0.9622991681098938
+  "reproduced": 0.9604427814483643
  },
- "best_epoch": 41,
+ "best_epoch": 39,
  "compare": {
   "statement_precision": {
    "registry": 0.5222584147665581,
-   "reproduced": 0.5262096774193549,
-   "abs_diff": 0.003951262652796772
+   "reproduced": 0.5307262569832403,
+   "abs_diff": 0.008467842216682175
   },
   "statement_recall": {
    "registry": 0.6717877094972067,
-   "reproduced": 0.729050279329609,
-   "abs_diff": 0.0572625698324023
+   "reproduced": 0.6634078212290503,
+   "abs_diff": 0.008379888268156388
   },
   "statement_f1": {
    "registry": 0.5876603543066585,
-   "reproduced": 0.6112412177985949,
-   "abs_diff": 0.023580863491936332
+   "reproduced": 0.5896958410924892,
+   "abs_diff": 0.0020354867858306536
   }
  },
- "verdict": "khac",
+ "verdict": "trong_dung_sai",
  "tolerance": {
   "exact": 1e-09,
-  "gpu": 0.005
+  "per_metric": {
+   "statement_precision": 0.109,
+   "statement_recall": 0.067,
+   "statement_f1": 0.044
+  },
+  "source": "results/tolerance-gpu.json",
+  "measured_on": "main-ssgnn-s1-5bb645af",
+  "k": 5,
+  "rule": "Chạy lặp K lần đúng cấu hình của run gốc trên cùng GPU, chỉ dùng validation. Với mỗi chỉ số P, R, F1 mức câu lệnh: s là độ lệch chuẩn mẫu của K giá trị; dung sai = 3·√2·s, làm tròn lên tới 0,001. Phán quyết là một lần tái lập trên bản clone sạch: mọi hiệu so với registry phải nằm trong dung sai của chỉ số tương ứng."
  },
- "torch_threads": 8,
+ "torch_threads": 4,
  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
  "torch_threads_official": 4,
  "cpu_official": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",

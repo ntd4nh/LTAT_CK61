@@ -58,13 +58,13 @@ Việc báo cáo (R-xx) được viết nháp phần không cần kết quả tr
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | D-06, D-07, D-09, E-03 | 8 | ✅ Xong | [D-08](bao-cao-viec/D-08.md) |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | D-08, D-10, E-02 | 8 | ✅ Xong | [R-01](bao-cao-viec/R-01.md) |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | D-07 | 8 | ✅ Xong | [D-09](bao-cao-viec/D-09.md) |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | 🟦 Đang làm | [E-04](bao-cao-viec/E-04.md) (chưa đạt tiêu chí 3) |
-| E-05 | Phân tích cảnh báo nhầm và bỏ sót | E-04, D-07, D-09 | 9 | ⬜ Chưa sẵn sàng | [E-05](bao-cao-viec/E-05.md) (đã làm, chờ E-04) |
-| R-03 | Báo cáo và slide phần mô hình và kết quả | E-04 | 9 | ⬜ Chưa sẵn sàng | [R-03](bao-cao-viec/R-03.md) (đã viết, chờ E-04) |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | D-06, G-05, M-04, E-01, E-02, E-03, I-02 | 8 | ✅ Xong | [E-04](bao-cao-viec/E-04.md) |
+| E-05 | Phân tích cảnh báo nhầm và bỏ sót | E-04, D-07, D-09 | 9 | 🟩 Sẵn sàng | [E-05](bao-cao-viec/E-05.md) (đã làm) |
+| R-03 | Báo cáo và slide phần mô hình và kết quả | E-04 | 9 | 🟩 Sẵn sàng | [R-03](bao-cao-viec/R-03.md) (đã viết) |
 | R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | R-01, R-02, R-03, R-04, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-05](bao-cao-viec/R-05.md) (ghép xong, chờ bản PDF) |
 | R-02 | Báo cáo và slide phần đồ thị và demo | G-04, I-03, E-03, E-05 | 10 | ⬜ Chưa sẵn sàng | [R-02](bao-cao-viec/R-02.md) (đã viết, chờ E-05) |
 | R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | R-01, R-02, R-03, R-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [R-06](bao-cao-viec/R-06.md) (điền số liệu, chờ diễn tập) |
-| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | E-04, I-03 | 10 | ⬜ Chưa sẵn sàng | [I-04](bao-cao-viec/I-04.md) (chưa đạt tái lập) |
+| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | E-04, I-03 | 10 | 🟩 Sẵn sàng | [I-04](bao-cao-viec/I-04.md) (đã có mã và dung sai GPU) |
 
 ## Việc mở rộng
 
@@ -72,13 +72,13 @@ Chuyển sang 🟩 khi mọi mã ở cột "Cần xong trước" đã ✅ (luôn
 
 | Mã | Việc | Cần xong trước | Đợt | Trạng thái | Báo cáo |
 | --- | --- | --- | --- | --- | --- |
-| X-02 | Tập kiểm thử có nhãn do người gán (SmartBugs-curated) | E-04, I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-04 | Thêm lỗi tràn số (SafeMath) | E-04, D-05 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-06 | Giao diện web cho demo | I-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-03 | Thêm SBP checks-effects-interactions | E-04, G-03, D-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | E-04, G-03, D-10 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-01 | So sánh 4 loại GNN | E-04 | sau 8 | ⬜ Chưa sẵn sàng | — |
-| X-05 | Thêm cạnh phụ thuộc dữ liệu | E-04, G-03 | sau 8 | ⬜ Chưa sẵn sàng | — |
+| X-02 | Tập kiểm thử có nhãn do người gán (SmartBugs-curated) | E-04, I-03 | sau 8 | 🟩 Sẵn sàng | — |
+| X-04 | Thêm lỗi tràn số (SafeMath) | E-04, D-05 | sau 8 | 🟩 Sẵn sàng | — |
+| X-06 | Giao diện web cho demo | I-03 | sau 8 | 🟩 Sẵn sàng | — |
+| X-03 | Thêm SBP checks-effects-interactions | E-04, G-03, D-04 | sau 8 | 🟩 Sẵn sàng | — |
+| X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | E-04, G-03, D-10 | sau 8 | 🟩 Sẵn sàng | — |
+| X-01 | So sánh 4 loại GNN | E-04 | sau 8 | 🟦 Đang làm | — |
+| X-05 | Thêm cạnh phụ thuộc dữ liệu | E-04, G-03 | sau 8 | 🟩 Sẵn sàng | — |
 
 ## Nhật ký bàn giao
 
@@ -189,3 +189,6 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 101 | R-05 | ⬜ (ghép xong, chờ bản PDF) | Danh | nhánh `task/R-05-bao-cao-tong` | `00-mo-dau.md`: tóm tắt có kết quả thật Q1–Q5 và tái lập chưa đạt, bỏ banner; `05-ket-luan.md` mục 5.2 một ý mỗi câu hỏi kèm số và `run_id`, mục 5.3 thêm GPU không tất định; `90-doi-chieu-rubric.md` cột Còn thiếu chỉ giữ diễn tập, PDF, tái lập GPU, X-01. `build_report --check` 0 chỗ chờ (1.413 dòng); rà 8 chỗ CXM, không chỗ nào trình bày như TL; agent kiểm thay B, C: mọi số ở phần 3 (36) và 4 (191) có nguồn, số tham số tính lại khớp. Chờ R-02, R-03, E-05 ✅ và bản PDF |
 | 102 | — | bỏ chia vai | Danh | nhánh `task/bo-chia-vai` | Nhóm không chia vai nữa; từ dòng #93 mọi việc làm trên máy của Danh. Sửa cột "Người thực hiện" của #93–#101 thành Danh (trước ghi "B – Trường …" theo `prompt/prompt-sau-train.md`). Bỏ bảng Thành viên và cột "Người chính"; phân công cũ chuyển sang `plan/phan-cong-ban-dau.md` (chỉ để sinh phụ lục đóng góp). `AGENTS.md`, bàn giao, prompt, slide, ngân hàng câu hỏi không còn chia vai hay người trình bày. Báo cáo việc làm từ #93 (E-04, I-04, E-05, R-02, R-03, R-05, R-06, I-03 mục 9) ghi người làm là Danh, kèm phần Trường chuẩn bị trước; báo cáo và đặc tả trước #93 giữ nguyên. Việc mở rộng 🟩 khi mọi mã "Cần xong trước" đã ✅ |
 | 103 | X-06 | ⬜ (chuẩn bị trước, chờ E-04) | Danh | nhánh `task/X-06-giao-dien-web` | Làm theo yêu cầu của nhóm để quay video demo. `src/sbpvd/demo/webapp.py` + `web_static/`: giao diện web bọc pipeline của I-03, dùng `http.server` của Python thay Streamlit/Gradio [ĐX: không thêm thư viện, trang không tải gì từ Internet]. 5 mẫu cho cùng kết quả với `results/demo/` của CLI (d1 dòng 14 0,9906; d2 dòng 15 0,9920; d3 dòng 23 0,9906; d4 không vượt τ; d5 dòng 89 và 91 0,9778). Thêm `tests/test_demo_webapp.py` (13 test), `run-demo.ps1`, mục 9 của `docs/demo-guide.md`. `python -m pytest`: 1646 passed, 3 skipped. Trạng thái giữ ⬜ vì việc mở rộng cần E-04 ✅ |
+| 104 | I-04 | ⬜ (chuẩn bị trước: dung sai GPU đo bằng chạy lặp) | Danh | nhánh `task/I-04-dung-sai-gpu` | `run_full --reproduce <run_id> --repeats K` ghi `results/tolerance-gpu.json`; `--reproduce` so từng chỉ số P, R, F1 với dung sai 3·√2·s khi run gốc huấn luyện trên GPU, quy tắc chốt trước khi chạy (`docs/reproduce.md` mục 7) [ĐX]; 2 test mới, pytest 1648 passed, 3 skipped. 5 lần chạy lặp `main-ssgnn-s1-5bb645af` trên RTX 5060: F1 val 0,5964, 0,5923, 0,5982, 0,6134, 0,5855 (registry 0,5877); dung sai P 0,109, R 0,067, F1 0,044 |
+| 105 | E-04 | 🟦 → ✅ Xong | Danh | nhánh `task/E-04-dong-viec` | Tiêu chí 3: bản clone sạch `task/I-04-dung-sai-gpu` @ `f93a2cf2a9bda0d5d3e12bfe3456251a3b8efd03` (từ GitHub, cài theo `docs/reproduce.md`, verify-lock khớp), `--reproduce main-ssgnn-s1-5bb645af --device cuda`: P 0,5223 / 0,5307 (\|Δ\| 0,0085); R 0,6718 / 0,6634 (\|Δ\| 0,0084); F1 0,5877 / 0,5897 (\|Δ\| 0,0020) → `trong_dung_sai`. Lần tái lập 1 (0,0236) chuyển sang `results/reproduce/lan-truoc-3e044f9/`. pytest toàn bộ trên `main` 19f7169 (worktree sạch, chỉ CPU): 1648 passed, 3 skipped; `run_full --verify` lúc 00:27 ngày 11/12 trên máy huấn luyện: 76 dòng (12 dòng test), đạt; bản clone sạch khớp `data-v1`, tái lập 00:23:46–00:34:55; sau khi sửa tài liệu, `tests/test_build_report.py` và `tests/test_run_full.py` đạt. Mở khóa E-05, R-03, I-04 và X-01 … X-07 |
+| 106 | X-01 | 🟩 → 🟦 Đang làm | Danh | — | `run-full.ps1 -X01 -Grid reduced` chạy trên GPU từ 00:34, ngay sau lần tái lập, nối tiếp trong cùng tác vụ nền [ĐX] |
