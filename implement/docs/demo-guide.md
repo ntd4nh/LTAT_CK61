@@ -96,3 +96,45 @@ Nếu máy trình bày không chạy được demo:
 - **Đầu ra mong đợi** với checkpoint final nằm ở `results/demo/`. Chạy lại phải ra cùng câu lệnh và cùng điểm.
 - **Mẫu 4 với checkpoint final** không có câu lệnh nào vượt τ. Câu lệnh trải dòng 20–23 của `pay` có điểm 0,861, nên muốn minh họa tô sáng nhiều dòng thì chạy kèm `--threshold 0.85` và nói rõ là đã hạ ngưỡng.
 - **Không lấy được checkpoint** (hoặc sha256 không khớp): dùng `results/demo/` làm phương án dự phòng (mục 6), đừng thay bằng checkpoint mock khi trình bày kết quả.
+
+## 9. Giao diện web (X-06)
+
+Giao diện web bọc đúng pipeline của CLI (mục 2), nên cùng một tệp và cùng ngưỡng sẽ cho cùng câu lệnh bị báo và cùng điểm. Không cần cài thêm thư viện: máy chủ dùng `http.server` của Python, trang web không tải gì từ Internet.
+
+**Mở giao diện.** Từ thư mục gốc của repo:
+
+```powershell
+.\run-demo.ps1
+```
+
+hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự mở `http://127.0.0.1:8765`. Nếu cổng 8765 bận, chương trình tự thử 8766 đến 8775 và in địa chỉ thật. Dừng bằng Ctrl+C trong cửa sổ đã chạy lệnh.
+
+| Tùy chọn | Ý nghĩa |
+| --- | --- |
+| `--checkpoint <tệp>` | checkpoint khác; mặc định là checkpoint final (mục 8). Dùng checkpoint mock thì trang hiện dải cảnh báo màu đỏ ở đầu trang |
+| `--device cpu\|cuda` | mặc định `cpu`, đủ nhanh cho năm mẫu |
+| `--port <số>` | cổng, mặc định 8765 |
+| `--no-browser` | không tự mở trình duyệt |
+
+**Trên màn hình.**
+
+- Cột trái: năm mẫu demo, nút mở tệp `.sol` hoặc dán mã mới, kết quả F1 trên tập test (biểu đồ, bấm "Xem bảng" để xem số), chênh lệch bootstrap và hai khối "Mô hình trả lời câu hỏi gì?", "Hạn chế".
+- Giữa: mã nguồn. Câu lệnh có điểm từ ngưỡng trở lên được tô vàng, kèm nhãn điểm ở cuối dòng. Thanh ngưỡng chạy từ 0,5 đến 1; vạch τ đánh dấu ngưỡng đã chọn trên validation. Kéo thanh ngưỡng chỉ đổi phần tô sáng, không chạy lại mô hình.
+- Cột phải: danh sách câu lệnh bị báo (bấm để nhảy tới dòng), bảng theo hàm, các hàm bị bỏ qua và lý do.
+
+**Phím tắt** (bấm `?` trên trang để xem): `1`–`5` chọn mẫu, `E` sửa mã, `Ctrl+Enter` phân tích, `Esc` hủy sửa, `F` chế độ trình chiếu (ẩn cột trái, chữ to), `[` `]` câu lệnh bị báo trước/sau, `T` về τ.
+
+**Mở thẳng một mẫu:** thêm `#d1` … `#d5` vào địa chỉ, ví dụ `http://127.0.0.1:8765/#d4`.
+
+**Gợi ý khi trình bày hoặc quay video.**
+
+- Mẫu 1: mô hình báo dòng 14 (gửi tiền), điểm 0,991.
+- Mẫu 4: ở τ không có câu lệnh nào vượt ngưỡng. Kéo ngưỡng xuống 0,86 thì câu lệnh trải dòng 20–23 được tô cả bốn dòng. Nói rõ là đã hạ ngưỡng (như mục 8).
+- Sửa mã ở mẫu 1: thay **cả hai dòng 14 và 15** bằng `payable(msg.sender).transfer(amount);` rồi bấm Phân tích. Chỉ thay dòng 14 thì dòng 15 còn dùng biến `ok` đã mất, solc báo lỗi biên dịch. Sau khi sửa, câu lệnh mới vẫn bị báo (điểm 0,986), vì tiền vẫn được gửi trước khi trừ số dư.
+- Mẫu 5 là mã của tác giả (`sbp_dataset`, không có giấy phép). Chỉ chạy được khi máy có thư mục `data/` của nhóm. Video đưa lên chỗ công khai thì bỏ mẫu 5, hoặc không quay phần mã của nó.
+
+**Giới hạn của giao diện.**
+
+- Chỉ nhận một tệp `.sol`, tối đa 1 MB. Tệp có `import` tệp khác sẽ báo lỗi biên dịch: chạy bằng CLI trong thư mục có đủ tệp.
+- Mặc định máy chủ chỉ nghe ở `127.0.0.1`, máy khác trong mạng không vào được.
+- Không chạy được giao diện thì dùng phương án dự phòng ở mục 6.

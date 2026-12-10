@@ -25,6 +25,9 @@ eval = ["scikit-learn>=1.4", "datasketch>=1.6", "slither-analyzer>=0.10", "numpy
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"sbpvd.demo" = ["web_static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
