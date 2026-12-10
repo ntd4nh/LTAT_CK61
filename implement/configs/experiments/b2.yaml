@@ -1,0 +1,36 @@
+# Cấu hình final của b2, do run_full (I-04) sinh sau E4-tune trên validation.
+# Chỉ cấu hình có final: true mới được chạy trên test (P-04 mục 5.2). Không sửa tay.
+final: true
+method: b2
+grid: full
+selected_from: tune-b2-22-c0d5c451
+selected_by: F1 mức câu lệnh trên validation cao nhất; hòa thì ít tham số hơn (P-04
+  mục 6)
+val_statement_f1: 0.5549738219895288
+params: 440677
+config_hash: c0d5c451ebd2fb5d
+candidates: 24
+config:
+  model:
+    arch: paper
+    variant: b2
+    d_x: 100
+    d_h: 128
+    tree_readout: root
+    gnn_type: typeattn
+    num_layers: 3
+    heads: 4
+    edge_direction: both
+    virtual_nodes: true
+    self_loops: true
+    dropout: 0.3
+  train:
+    lr: 0.002
+    batch_size: 1024
+    max_epochs: 100
+    patience: 10
+    pos_weight_cap: 50
+    grad_clip: 1.0
+    seed: 0
+    optimizer: adamax
+    warmup_epochs: 1

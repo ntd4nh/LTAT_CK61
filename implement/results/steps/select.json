@@ -1,0 +1,17 @@
+{
+ "ssgnn": {
+  "selected_from": "tune-ssgnn-16-75f279ea",
+  "val_statement_f1": 0.5953307392996109,
+  "config_hash": "75f279ea55598b5a"
+ },
+ "b2": {
+  "selected_from": "tune-b2-22-c0d5c451",
+  "val_statement_f1": 0.5549738219895288,
+  "config_hash": "c0d5c451ebd2fb5d"
+ },
+ "b3": {
+  "selected_from": "tune-b3-04-26a0cd62",
+  "val_statement_f1": 0.45704845814977973,
+  "config_hash": "26a0cd6276ebe148"
+ }
+}

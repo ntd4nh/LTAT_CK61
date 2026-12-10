@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câu lệnh nghi ngờ reentrancy — d1_classic_reentrancy.sol</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;color:#1b1b1b} h1{font-size:20px}
+table{border-collapse:collapse} .summary td,.summary th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+.src{font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-top:16px} .src td{padding:0 8px;white-space:pre}
+.n{color:#888;text-align:right;user-select:none} tr.hit{background:#ffe3a3} .note{color:#555;font-size:13px}
+</style></head><body>
+<h1>Câu lệnh nghi ngờ reentrancy — d1_classic_reentrancy.sol</h1>
+<p>solc 0.8.34 · ngưỡng 0.9740985035896301 · 2 hàm · 1 câu lệnh nghi ngờ</p>
+<table class="summary"><tr><th>Dòng:cột</th><th>Điểm</th><th>Hợp đồng.hàm</th><th>Đoạn mã</th></tr><tr><td>14:9</td><td>0.991</td><td>ClassicBank.withdraw</td><td><code>(bool ok, ) = msg.sender.call{value: amount}(&quot;&quot;)</code></td></tr></table>
+<p class="note">Mô hình chỉ thấy thân hàm: modifier (ví dụ nonReentrant) không có trong đồ thị, nên câu lệnh trong hàm đã được khóa vẫn có thể bị báo (đặc tả P-03 mục 1).</p>
+<table class="src"><tr><td class="n">1</td><td><code>// SPDX-License-Identifier: MIT</code></td></tr><tr><td class="n">2</td><td><code>pragma solidity ^0.8.0;</code></td></tr><tr><td class="n">3</td><td><code>&nbsp;</code></td></tr><tr><td class="n">4</td><td><code>// Demo 1 (nhóm tự viết): reentrancy kinh điển — gửi tiền trước, trừ số dư sau.</code></td></tr><tr><td class="n">5</td><td><code>contract ClassicBank {</code></td></tr><tr><td class="n">6</td><td><code>    mapping(address =&gt; uint256) public balances;</code></td></tr><tr><td class="n">7</td><td><code>&nbsp;</code></td></tr><tr><td class="n">8</td><td><code>    function deposit() external payable {</code></td></tr><tr><td class="n">9</td><td><code>        balances[msg.sender] += msg.value;</code></td></tr><tr><td class="n">10</td><td><code>    }</code></td></tr><tr><td class="n">11</td><td><code>&nbsp;</code></td></tr><tr><td class="n">12</td><td><code>    function withdraw(uint256 amount) external {</code></td></tr><tr><td class="n">13</td><td><code>        require(balances[msg.sender] &gt;= amount, &quot;insufficient&quot;);</code></td></tr><tr class="hit" title="ClassicBank.withdraw: điểm 0.991"><td class="n">14</td><td><code>        (bool ok, ) = msg.sender.call{value: amount}(&quot;&quot;);</code></td></tr><tr><td class="n">15</td><td><code>        require(ok, &quot;send failed&quot;);</code></td></tr><tr><td class="n">16</td><td><code>        balances[msg.sender] -= amount;</code></td></tr><tr><td class="n">17</td><td><code>    }</code></td></tr><tr><td class="n">18</td><td><code>}</code></td></tr><tr><td class="n">19</td><td><code>&nbsp;</code></td></tr></table>
+</body></html>

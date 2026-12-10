@@ -1,0 +1,10 @@
+{
+ "b0a": "b0a-data-v1",
+ "b0b": "b0b-data-v1",
+ "b1": {
+  "status": "ok",
+  "run_id": "slither-test",
+  "failed_files": 6,
+  "files": 2327
+ }
+}

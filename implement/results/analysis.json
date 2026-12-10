@@ -1,0 +1,1735 @@
+{
+ "break": {
+  "ssgnn:0": {
+   "run_id": "tune-ssgnn-16-75f279ea",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.3333333333333333,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 165,
+     "fp": 216,
+     "fn": 216,
+     "tn": 3463,
+     "precision": 0.4330708661417323,
+     "recall": 0.4330708661417323,
+     "f1": 0.4330708661417323,
+     "fpr": 0.05871160641478663,
+     "pr_auc": 0.4079612295148458,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 38,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.05,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 30,
+     "fp": 39,
+     "fn": 8,
+     "tn": 120,
+     "precision": 0.43478260869565216,
+     "recall": 0.7894736842105263,
+     "f1": 0.5607476635514018,
+     "fpr": 0.24528301886792453,
+     "pr_auc": 0.5169615216134236,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 6,
+     "fn": 0,
+     "tn": 260,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.022556390977443608,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 8,
+     "fp": 20,
+     "fn": 39,
+     "tn": 1305,
+     "precision": 0.2857142857142857,
+     "recall": 0.1702127659574468,
+     "f1": 0.21333333333333335,
+     "fpr": 0.01509433962264151,
+     "pr_auc": 0.13791083844399918,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 154,
+     "fp": 80,
+     "fn": 96,
+     "tn": 306,
+     "precision": 0.6581196581196581,
+     "recall": 0.616,
+     "f1": 0.6363636363636364,
+     "fpr": 0.20725388601036268,
+     "pr_auc": 0.6799880607010353,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 281,
+     "negatives": 82784,
+     "fpr": 0.0033943757247777346
+    },
+    "stripped": {
+     "fp": 5,
+     "negatives": 3735,
+     "fpr": 0.0013386880856760374
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 100,
+     "negatives": 8796,
+     "fpr": 0.011368804001819008
+    }
+   }
+  },
+  "ssgnn:1": {
+   "run_id": "main-ssgnn-s1-5bb645af",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 1,
+     "fp": 3,
+     "fn": 0,
+     "tn": 13,
+     "precision": 0.25,
+     "recall": 1.0,
+     "f1": 0.4,
+     "fpr": 0.1875,
+     "pr_auc": 1.0,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 215,
+     "fp": 236,
+     "fn": 166,
+     "tn": 3443,
+     "precision": 0.47671840354767187,
+     "recall": 0.5643044619422573,
+     "f1": 0.5168269230769231,
+     "fpr": 0.06414786626800761,
+     "pr_auc": 0.4509240526862422,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 4,
+     "fn": 0,
+     "tn": 36,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.1,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 33,
+     "fp": 25,
+     "fn": 5,
+     "tn": 134,
+     "precision": 0.5689655172413793,
+     "recall": 0.868421052631579,
+     "f1": 0.6875,
+     "fpr": 0.15723270440251572,
+     "pr_auc": 0.7473497779851378,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 7,
+     "fn": 0,
+     "tn": 259,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.02631578947368421,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 9,
+     "fp": 24,
+     "fn": 38,
+     "tn": 1301,
+     "precision": 0.2727272727272727,
+     "recall": 0.19148936170212766,
+     "f1": 0.225,
+     "fpr": 0.018113207547169812,
+     "pr_auc": 0.1911829122909463,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 182,
+     "fp": 110,
+     "fn": 68,
+     "tn": 276,
+     "precision": 0.6232876712328768,
+     "recall": 0.728,
+     "f1": 0.6715867158671587,
+     "fpr": 0.2849740932642487,
+     "pr_auc": 0.688481635279245,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 279,
+     "negatives": 82784,
+     "fpr": 0.0033702164669501353
+    },
+    "stripped": {
+     "fp": 4,
+     "negatives": 3735,
+     "fpr": 0.00107095046854083
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 145,
+     "negatives": 8796,
+     "fpr": 0.016484765802637562
+    }
+   }
+  },
+  "ssgnn:2": {
+   "run_id": "main-ssgnn-s2-dcf884cd",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.25,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 196,
+     "fp": 245,
+     "fn": 185,
+     "tn": 3434,
+     "precision": 0.4444444444444444,
+     "recall": 0.5144356955380578,
+     "f1": 0.4768856447688564,
+     "fpr": 0.06659418320195705,
+     "pr_auc": 0.3923931166038853,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 38,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.05,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 33,
+     "fp": 35,
+     "fn": 5,
+     "tn": 124,
+     "precision": 0.4852941176470588,
+     "recall": 0.868421052631579,
+     "f1": 0.6226415094339622,
+     "fpr": 0.22012578616352202,
+     "pr_auc": 0.6134811345023841,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 6,
+     "fn": 0,
+     "tn": 260,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.022556390977443608,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 9,
+     "fp": 36,
+     "fn": 38,
+     "tn": 1289,
+     "precision": 0.2,
+     "recall": 0.19148936170212766,
+     "f1": 0.1956521739130435,
+     "fpr": 0.027169811320754716,
+     "pr_auc": 0.13112885529038612,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 174,
+     "fp": 145,
+     "fn": 76,
+     "tn": 241,
+     "precision": 0.5454545454545454,
+     "recall": 0.696,
+     "f1": 0.6115992970123023,
+     "fpr": 0.3756476683937824,
+     "pr_auc": 0.6230133301612495,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 352,
+     "negatives": 82784,
+     "fpr": 0.004252029377657518
+    },
+    "stripped": {
+     "fp": 8,
+     "negatives": 3735,
+     "fpr": 0.00214190093708166
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 141,
+     "negatives": 8796,
+     "fpr": 0.016030013642564803
+    }
+   }
+  },
+  "b2:0": {
+   "run_id": "tune-b2-22-c0d5c451",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 1,
+     "tn": 13,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.1875,
+     "pr_auc": 0.14285714285714285,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 191,
+     "fp": 265,
+     "fn": 190,
+     "tn": 3414,
+     "precision": 0.41885964912280704,
+     "recall": 0.5013123359580053,
+     "f1": 0.45639187574671447,
+     "fpr": 0.07203044305517804,
+     "pr_auc": 0.39162714813132793,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 0,
+     "tn": 37,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.075,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 29,
+     "fp": 23,
+     "fn": 9,
+     "tn": 136,
+     "precision": 0.5576923076923077,
+     "recall": 0.7631578947368421,
+     "f1": 0.6444444444444445,
+     "fpr": 0.14465408805031446,
+     "pr_auc": 0.7826729301035725,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "tn": 265,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.0037593984962406013,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 9,
+     "fp": 18,
+     "fn": 38,
+     "tn": 1307,
+     "precision": 0.3333333333333333,
+     "recall": 0.19148936170212766,
+     "f1": 0.24324324324324326,
+     "fpr": 0.013584905660377358,
+     "pr_auc": 0.14352661209086487,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 181,
+     "fp": 154,
+     "fn": 69,
+     "tn": 232,
+     "precision": 0.5402985074626866,
+     "recall": 0.724,
+     "f1": 0.6188034188034188,
+     "fpr": 0.39896373056994816,
+     "pr_auc": 0.6425534679840981,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 301,
+     "negatives": 82784,
+     "fpr": 0.0036359683030537304
+    },
+    "stripped": {
+     "fp": 0,
+     "negatives": 3735,
+     "fpr": 0.0
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 175,
+     "negatives": 8796,
+     "fpr": 0.019895407003183267
+    }
+   }
+  },
+  "b2:1": {
+   "run_id": "main-b2-s1-5c195957",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "tn": 16,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "pr_auc": 0.2,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 194,
+     "fp": 330,
+     "fn": 187,
+     "tn": 3349,
+     "precision": 0.3702290076335878,
+     "recall": 0.5091863517060368,
+     "f1": 0.4287292817679558,
+     "fpr": 0.08969828757814624,
+     "pr_auc": 0.3582646714585747,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 5,
+     "fn": 0,
+     "tn": 35,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.125,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 33,
+     "fp": 68,
+     "fn": 5,
+     "tn": 91,
+     "precision": 0.32673267326732675,
+     "recall": 0.868421052631579,
+     "f1": 0.4748201438848921,
+     "fpr": 0.4276729559748428,
+     "pr_auc": 0.5421802531991541,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 264,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.007518796992481203,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 9,
+     "fp": 32,
+     "fn": 38,
+     "tn": 1293,
+     "precision": 0.21951219512195122,
+     "recall": 0.19148936170212766,
+     "f1": 0.20454545454545456,
+     "fpr": 0.024150943396226414,
+     "pr_auc": 0.14987000621354574,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 222,
+     "fp": 202,
+     "fn": 28,
+     "tn": 184,
+     "precision": 0.5235849056603774,
+     "recall": 0.888,
+     "f1": 0.658753709198813,
+     "fpr": 0.5233160621761658,
+     "pr_auc": 0.6284593315784308,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 465,
+     "negatives": 82784,
+     "fpr": 0.0056170274449168925
+    },
+    "stripped": {
+     "fp": 4,
+     "negatives": 3735,
+     "fpr": 0.00107095046854083
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 190,
+     "negatives": 8796,
+     "fpr": 0.021600727603456115
+    }
+   }
+  },
+  "b2:2": {
+   "run_id": "main-b2-s2-69b354c2",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.1,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 144,
+     "fp": 179,
+     "fn": 237,
+     "tn": 3500,
+     "precision": 0.4458204334365325,
+     "recall": 0.3779527559055118,
+     "f1": 0.4090909090909091,
+     "fpr": 0.048654525686327804,
+     "pr_auc": 0.37748724461672956,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 0,
+     "tn": 37,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.075,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 30,
+     "fp": 58,
+     "fn": 8,
+     "tn": 101,
+     "precision": 0.3409090909090909,
+     "recall": 0.7894736842105263,
+     "f1": 0.47619047619047616,
+     "fpr": 0.36477987421383645,
+     "pr_auc": 0.47148515680967357,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 0,
+     "tn": 265,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.0037593984962406013,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 9,
+     "fp": 19,
+     "fn": 38,
+     "tn": 1306,
+     "precision": 0.32142857142857145,
+     "recall": 0.19148936170212766,
+     "f1": 0.24,
+     "fpr": 0.014339622641509434,
+     "pr_auc": 0.14600478686934948,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 196,
+     "fp": 150,
+     "fn": 54,
+     "tn": 236,
+     "precision": 0.5664739884393064,
+     "recall": 0.784,
+     "f1": 0.6577181208053692,
+     "fpr": 0.38860103626943004,
+     "pr_auc": 0.6594930997275592,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 300,
+     "negatives": 82784,
+     "fpr": 0.0036238886741399305
+    },
+    "stripped": {
+     "fp": 1,
+     "negatives": 3735,
+     "fpr": 0.0002677376171352075
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 116,
+     "negatives": 8796,
+     "fpr": 0.01318781264211005
+    }
+   }
+  },
+  "b3:0": {
+   "run_id": "tune-b3-04-26a0cd62",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.3333333333333333,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 151,
+     "fp": 317,
+     "fn": 230,
+     "tn": 3362,
+     "precision": 0.32264957264957267,
+     "recall": 0.3963254593175853,
+     "f1": 0.35571260306242636,
+     "fpr": 0.08616471867355259,
+     "pr_auc": 0.28825977098997696,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 38,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.05,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 35,
+     "fp": 47,
+     "fn": 3,
+     "tn": 112,
+     "precision": 0.4268292682926829,
+     "recall": 0.9210526315789473,
+     "f1": 0.5833333333333334,
+     "fpr": 0.29559748427672955,
+     "pr_auc": 0.5103593516688343,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "tn": 266,
+     "precision": null,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.0,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 6,
+     "fp": 11,
+     "fn": 41,
+     "tn": 1314,
+     "precision": 0.35294117647058826,
+     "recall": 0.1276595744680851,
+     "f1": 0.1875,
+     "fpr": 0.00830188679245283,
+     "pr_auc": 0.10309380734509425,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 200,
+     "fp": 190,
+     "fn": 50,
+     "tn": 196,
+     "precision": 0.5128205128205128,
+     "recall": 0.8,
+     "f1": 0.625,
+     "fpr": 0.49222797927461137,
+     "pr_auc": 0.5565695563835183,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 443,
+     "negatives": 82784,
+     "fpr": 0.0053512756088132975
+    },
+    "stripped": {
+     "fp": 16,
+     "negatives": 3735,
+     "fpr": 0.00428380187416332
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 200,
+     "negatives": 8796,
+     "fpr": 0.022737608003638016
+    }
+   }
+  },
+  "b3:1": {
+   "run_id": "main-b3-s1-87b61acb",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.2,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 114,
+     "fp": 200,
+     "fn": 267,
+     "tn": 3479,
+     "precision": 0.3630573248407643,
+     "recall": 0.2992125984251969,
+     "f1": 0.32805755395683456,
+     "fpr": 0.05436259853220984,
+     "pr_auc": 0.287556628821574,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 0,
+     "tn": 37,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.075,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 32,
+     "fp": 57,
+     "fn": 6,
+     "tn": 102,
+     "precision": 0.3595505617977528,
+     "recall": 0.8421052631578947,
+     "f1": 0.5039370078740157,
+     "fpr": 0.3584905660377358,
+     "pr_auc": 0.5801338658788993,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "tn": 266,
+     "precision": null,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.0,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 3,
+     "fp": 7,
+     "fn": 44,
+     "tn": 1318,
+     "precision": 0.3,
+     "recall": 0.06382978723404255,
+     "f1": 0.10526315789473684,
+     "fpr": 0.005283018867924529,
+     "pr_auc": 0.09944678750997486,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 180,
+     "fp": 153,
+     "fn": 70,
+     "tn": 233,
+     "precision": 0.5405405405405406,
+     "recall": 0.72,
+     "f1": 0.6174957118353345,
+     "fpr": 0.3963730569948187,
+     "pr_auc": 0.5946146417699637,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 331,
+     "negatives": 82784,
+     "fpr": 0.003998357170467723
+    },
+    "stripped": {
+     "fp": 7,
+     "negatives": 3735,
+     "fpr": 0.0018741633199464524
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 147,
+     "negatives": 8796,
+     "fpr": 0.016712141882673944
+    }
+   }
+  },
+  "b3:2": {
+   "run_id": "main-b3-s2-6600f745",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 1,
+     "tn": 14,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.125,
+     "pr_auc": 0.2,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 119,
+     "fp": 229,
+     "fn": 262,
+     "tn": 3450,
+     "precision": 0.34195402298850575,
+     "recall": 0.3123359580052493,
+     "f1": 0.32647462277091904,
+     "fpr": 0.062245175319380265,
+     "pr_auc": 0.2819453059728948,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 38,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.05,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 30,
+     "fp": 45,
+     "fn": 8,
+     "tn": 114,
+     "precision": 0.4,
+     "recall": 0.7894736842105263,
+     "f1": 0.5309734513274337,
+     "fpr": 0.2830188679245283,
+     "pr_auc": 0.6250322534542812,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 5,
+     "fn": 0,
+     "tn": 261,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.018796992481203006,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 4,
+     "fp": 12,
+     "fn": 43,
+     "tn": 1313,
+     "precision": 0.25,
+     "recall": 0.0851063829787234,
+     "f1": 0.12698412698412698,
+     "fpr": 0.009056603773584906,
+     "pr_auc": 0.08621937913701307,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 173,
+     "fp": 169,
+     "fn": 77,
+     "tn": 217,
+     "precision": 0.5058479532163743,
+     "recall": 0.692,
+     "f1": 0.5844594594594594,
+     "fpr": 0.4378238341968912,
+     "pr_auc": 0.558725164155593,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 357,
+     "negatives": 82784,
+     "fpr": 0.004312427522226517
+    },
+    "stripped": {
+     "fp": 4,
+     "negatives": 3735,
+     "fpr": 0.00107095046854083
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 165,
+     "negatives": 8796,
+     "fpr": 0.018758526603001365
+    }
+   }
+  },
+  "b0a:-": {
+   "run_id": "b0a-data-v1",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 1,
+     "fp": 16,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.058823529411764705,
+     "recall": 1.0,
+     "f1": 0.1111111111111111,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 381,
+     "fp": 3679,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.0938423645320197,
+     "recall": 1.0,
+     "f1": 0.17158297680702544,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 40,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 38,
+     "fp": 159,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.19289340101522842,
+     "recall": 1.0,
+     "f1": 0.32340425531914896,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 266,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 47,
+     "fp": 1325,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.034256559766763846,
+     "recall": 1.0,
+     "f1": 0.06624383368569416,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 250,
+     "fp": 386,
+     "fn": 0,
+     "tn": 0,
+     "precision": 0.39308176100628933,
+     "recall": 1.0,
+     "f1": 0.5643340857787811,
+     "fpr": 1.0,
+     "pr_auc": null,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 5282,
+     "negatives": 82784,
+     "fpr": 0.06380459992269037
+    },
+    "stripped": {
+     "fp": 0,
+     "negatives": 3735,
+     "fpr": 0.0
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 589,
+     "negatives": 8796,
+     "fpr": 0.06696225557071396
+    }
+   }
+  },
+  "b0b:-": {
+   "run_id": "b0b-data-v1",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 4,
+     "fn": 1,
+     "tn": 12,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.25,
+     "pr_auc": null,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 96,
+     "fp": 864,
+     "fn": 285,
+     "tn": 2815,
+     "precision": 0.1,
+     "recall": 0.25196850393700787,
+     "f1": 0.14317673378076062,
+     "fpr": 0.2348464256591465,
+     "pr_auc": null,
+     "support_pos": 381,
+     "support_neg": 3679
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 0,
+     "tn": 38,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.05,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 15,
+     "fp": 15,
+     "fn": 23,
+     "tn": 144,
+     "precision": 0.5,
+     "recall": 0.39473684210526316,
+     "f1": 0.4411764705882353,
+     "fpr": 0.09433962264150944,
+     "pr_auc": null,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 122,
+     "fn": 0,
+     "tn": 144,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.45864661654135336,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 16,
+     "fp": 336,
+     "fn": 31,
+     "tn": 989,
+     "precision": 0.045454545454545456,
+     "recall": 0.3404255319148936,
+     "f1": 0.08020050125313283,
+     "fpr": 0.25358490566037734,
+     "pr_auc": null,
+     "support_pos": 47,
+     "support_neg": 1325
+    },
+    "wrapper": {
+     "tp": 78,
+     "fp": 73,
+     "fn": 172,
+     "tn": 313,
+     "precision": 0.5165562913907285,
+     "recall": 0.312,
+     "f1": 0.38902743142144636,
+     "fpr": 0.18911917098445596,
+     "pr_auc": null,
+     "support_pos": 250,
+     "support_neg": 386
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 1296,
+     "negatives": 82784,
+     "fpr": 0.0156551990722845
+    },
+    "stripped": {
+     "fp": 0,
+     "negatives": 3735,
+     "fpr": 0.0
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 120,
+     "negatives": 8796,
+     "fpr": 0.013642564802182811
+    }
+   }
+  },
+  "b1:-": {
+   "run_id": "slither-test",
+   "by_call_kind": {
+    "delegatecall": {
+     "tp": 0,
+     "fp": 4,
+     "fn": 1,
+     "tn": 12,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.25,
+     "pr_auc": null,
+     "support_pos": 1,
+     "support_neg": 16
+    },
+    "external-call": {
+     "tp": 77,
+     "fp": 848,
+     "fn": 299,
+     "tn": 2826,
+     "precision": 0.08324324324324324,
+     "recall": 0.2047872340425532,
+     "f1": 0.11837048424289008,
+     "fpr": 0.23081110506260208,
+     "pr_auc": null,
+     "support_pos": 376,
+     "support_neg": 3674
+    },
+    "low-level-call": {
+     "tp": 0,
+     "fp": 5,
+     "fn": 0,
+     "tn": 35,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.125,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 40
+    },
+    "low-level-call-value": {
+     "tp": 6,
+     "fp": 27,
+     "fn": 32,
+     "tn": 132,
+     "precision": 0.18181818181818182,
+     "recall": 0.15789473684210525,
+     "f1": 0.16901408450704225,
+     "fpr": 0.16981132075471697,
+     "pr_auc": null,
+     "support_pos": 38,
+     "support_neg": 159
+    },
+    "send": {
+     "tp": 0,
+     "fp": 20,
+     "fn": 0,
+     "tn": 246,
+     "precision": 0.0,
+     "recall": null,
+     "f1": null,
+     "fpr": 0.07518796992481203,
+     "pr_auc": null,
+     "support_pos": 0,
+     "support_neg": 266
+    },
+    "transfer": {
+     "tp": 15,
+     "fp": 114,
+     "fn": 31,
+     "tn": 1207,
+     "precision": 0.11627906976744186,
+     "recall": 0.32608695652173914,
+     "f1": 0.17142857142857143,
+     "fpr": 0.08629825889477669,
+     "pr_auc": null,
+     "support_pos": 46,
+     "support_neg": 1321
+    },
+    "wrapper": {
+     "tp": 72,
+     "fp": 59,
+     "fn": 178,
+     "tn": 324,
+     "precision": 0.549618320610687,
+     "recall": 0.288,
+     "f1": 0.3779527559055118,
+     "fpr": 0.15404699738903394,
+     "pr_auc": null,
+     "support_pos": 250,
+     "support_neg": 383
+    }
+   },
+   "neutral_fpr": {
+    "contract_without_sbp": {
+     "fp": 1934,
+     "negatives": 82474,
+     "fpr": 0.02344981448698984
+    },
+    "stripped": {
+     "fp": 54,
+     "negatives": 3709,
+     "fpr": 0.014559180372067942
+    },
+    "unguarded_in_sbp_contract": {
+     "fp": 196,
+     "negatives": 8796,
+     "fpr": 0.022282855843565257
+    }
+   }
+  }
+ },
+ "audit": {
+  "ssgnn:0": {
+   "run_id": "tune-ssgnn-16-75f279ea",
+   "nodes": 150,
+   "auto": {
+    "tp": 32,
+    "fp": 8,
+    "fn": 43,
+    "tn": 67,
+    "precision": 0.8,
+    "recall": 0.4266666666666667,
+    "f1": 0.5565217391304348,
+    "fpr": 0.10666666666666667,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 38,
+    "fn": 2,
+    "tn": 108,
+    "precision": 0.05,
+    "recall": 0.5,
+    "f1": 0.09090909090909091,
+    "fpr": 0.2602739726027397,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.46561264822134385
+  },
+  "ssgnn:1": {
+   "run_id": "main-ssgnn-s1-5bb645af",
+   "nodes": 150,
+   "auto": {
+    "tp": 45,
+    "fp": 7,
+    "fn": 30,
+    "tn": 68,
+    "precision": 0.8653846153846154,
+    "recall": 0.6,
+    "f1": 0.7086614173228346,
+    "fpr": 0.09333333333333334,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 50,
+    "fn": 2,
+    "tn": 96,
+    "precision": 0.038461538461538464,
+    "recall": 0.5,
+    "f1": 0.07142857142857142,
+    "fpr": 0.3424657534246575,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.6372328458942632
+  },
+  "ssgnn:2": {
+   "run_id": "main-ssgnn-s2-dcf884cd",
+   "nodes": 150,
+   "auto": {
+    "tp": 37,
+    "fp": 10,
+    "fn": 38,
+    "tn": 65,
+    "precision": 0.7872340425531915,
+    "recall": 0.49333333333333335,
+    "f1": 0.6065573770491803,
+    "fpr": 0.13333333333333333,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 45,
+    "fn": 2,
+    "tn": 101,
+    "precision": 0.0425531914893617,
+    "recall": 0.5,
+    "f1": 0.0784313725490196,
+    "fpr": 0.3082191780821918,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.5281260045001608
+  },
+  "b2:0": {
+   "run_id": "tune-b2-22-c0d5c451",
+   "nodes": 150,
+   "auto": {
+    "tp": 47,
+    "fp": 4,
+    "fn": 28,
+    "tn": 71,
+    "precision": 0.9215686274509803,
+    "recall": 0.6266666666666667,
+    "f1": 0.746031746031746,
+    "fpr": 0.05333333333333334,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 49,
+    "fn": 2,
+    "tn": 97,
+    "precision": 0.0392156862745098,
+    "recall": 0.5,
+    "f1": 0.07272727272727272,
+    "fpr": 0.3356164383561644,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.6733044733044733
+  },
+  "b2:1": {
+   "run_id": "main-b2-s1-5c195957",
+   "nodes": 150,
+   "auto": {
+    "tp": 45,
+    "fp": 9,
+    "fn": 30,
+    "tn": 66,
+    "precision": 0.8333333333333334,
+    "recall": 0.6,
+    "f1": 0.6976744186046512,
+    "fpr": 0.12,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 52,
+    "fn": 2,
+    "tn": 94,
+    "precision": 0.037037037037037035,
+    "recall": 0.5,
+    "f1": 0.06896551724137931,
+    "fpr": 0.3561643835616438,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.6287089013632718
+  },
+  "b2:2": {
+   "run_id": "main-b2-s2-69b354c2",
+   "nodes": 150,
+   "auto": {
+    "tp": 37,
+    "fp": 5,
+    "fn": 38,
+    "tn": 70,
+    "precision": 0.8809523809523809,
+    "recall": 0.49333333333333335,
+    "f1": 0.6324786324786325,
+    "fpr": 0.06666666666666667,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 40,
+    "fn": 2,
+    "tn": 106,
+    "precision": 0.047619047619047616,
+    "recall": 0.5,
+    "f1": 0.08695652173913043,
+    "fpr": 0.273972602739726,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.5455221107395021
+  },
+  "b3:0": {
+   "run_id": "tune-b3-04-26a0cd62",
+   "nodes": 150,
+   "auto": {
+    "tp": 39,
+    "fp": 5,
+    "fn": 36,
+    "tn": 70,
+    "precision": 0.8863636363636364,
+    "recall": 0.52,
+    "f1": 0.6554621848739496,
+    "fpr": 0.06666666666666667,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 42,
+    "fn": 2,
+    "tn": 104,
+    "precision": 0.045454545454545456,
+    "recall": 0.5,
+    "f1": 0.08333333333333333,
+    "fpr": 0.2876712328767123,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.5721288515406162
+  },
+  "b3:1": {
+   "run_id": "main-b3-s1-87b61acb",
+   "nodes": 150,
+   "auto": {
+    "tp": 34,
+    "fp": 5,
+    "fn": 41,
+    "tn": 70,
+    "precision": 0.8717948717948718,
+    "recall": 0.4533333333333333,
+    "f1": 0.5964912280701754,
+    "fpr": 0.06666666666666667,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 37,
+    "fn": 2,
+    "tn": 109,
+    "precision": 0.05128205128205128,
+    "recall": 0.5,
+    "f1": 0.09302325581395349,
+    "fpr": 0.2534246575342466,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.5034679722562219
+  },
+  "b3:2": {
+   "run_id": "main-b3-s2-6600f745",
+   "nodes": 150,
+   "auto": {
+    "tp": 35,
+    "fp": 5,
+    "fn": 40,
+    "tn": 70,
+    "precision": 0.875,
+    "recall": 0.4666666666666667,
+    "f1": 0.6086956521739131,
+    "fpr": 0.06666666666666667,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 2,
+    "fp": 38,
+    "fn": 2,
+    "tn": 108,
+    "precision": 0.05,
+    "recall": 0.5,
+    "f1": 0.09090909090909091,
+    "fpr": 0.2602739726027397,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.5177865612648221
+  },
+  "b0a:-": {
+   "run_id": "b0a-data-v1",
+   "nodes": 150,
+   "auto": {
+    "tp": 75,
+    "fp": 75,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666,
+    "fpr": 1.0,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 4,
+    "fp": 146,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.02666666666666667,
+    "recall": 1.0,
+    "f1": 0.05194805194805195,
+    "fpr": 1.0,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.6147186147186147
+  },
+  "b0b:-": {
+   "run_id": "b0b-data-v1",
+   "nodes": 150,
+   "auto": {
+    "tp": 12,
+    "fp": 12,
+    "fn": 63,
+    "tn": 63,
+    "precision": 0.5,
+    "recall": 0.16,
+    "f1": 0.24242424242424243,
+    "fpr": 0.16,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 3,
+    "fp": 21,
+    "fn": 1,
+    "tn": 125,
+    "precision": 0.125,
+    "recall": 0.75,
+    "f1": 0.21428571428571427,
+    "fpr": 0.14383561643835616,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": -0.028138528138528157
+  },
+  "b1:-": {
+   "run_id": "slither-test",
+   "nodes": 150,
+   "auto": {
+    "tp": 9,
+    "fp": 10,
+    "fn": 66,
+    "tn": 65,
+    "precision": 0.47368421052631576,
+    "recall": 0.12,
+    "f1": 0.19148936170212766,
+    "fpr": 0.13333333333333333,
+    "pr_auc": null,
+    "support_pos": 75,
+    "support_neg": 75
+   },
+   "manual": {
+    "tp": 3,
+    "fp": 16,
+    "fn": 1,
+    "tn": 130,
+    "precision": 0.15789473684210525,
+    "recall": 0.75,
+    "f1": 0.2608695652173913,
+    "fpr": 0.1095890410958904,
+    "pr_auc": null,
+    "support_pos": 4,
+    "support_neg": 146
+   },
+   "f1_diff_manual_minus_auto": 0.06938020351526364
+  }
+ },
+ "audit_file": "results/audit/label-audit.csv"
+}

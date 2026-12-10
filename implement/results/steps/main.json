@@ -1,0 +1,17 @@
+{
+ "ssgnn": [
+  "tune-ssgnn-16-75f279ea",
+  "main-ssgnn-s1-5bb645af",
+  "main-ssgnn-s2-dcf884cd"
+ ],
+ "b2": [
+  "tune-b2-22-c0d5c451",
+  "main-b2-s1-5c195957",
+  "main-b2-s2-69b354c2"
+ ],
+ "b3": [
+  "tune-b3-04-26a0cd62",
+  "main-b3-s1-87b61acb",
+  "main-b3-s2-6600f745"
+ ]
+}

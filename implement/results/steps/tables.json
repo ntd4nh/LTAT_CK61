@@ -1,0 +1,7 @@
+{
+ "result": {
+  "tables": "results/tables",
+  "figures": "results/figures",
+  "report_filled": true
+ }
+}

@@ -1,0 +1,7 @@
+Tệp: d1_classic_reentrancy.sol · solc 0.8.34 · ngưỡng 0.9740985035896301
+Hàm đã phân tích: 2 · câu lệnh nghi ngờ: 1
+
+Dòng:cột       Điểm  Hợp đồng.hàm                 Đoạn mã
+14:9          0.991  ClassicBank.withdraw         (bool ok, ) = msg.sender.call{value: amount}("")
+
+Mô hình chỉ thấy thân hàm: modifier (ví dụ nonReentrant) không có trong đồ thị, nên câu lệnh trong hàm đã được khóa vẫn có thể bị báo (đặc tả P-03 mục 1).

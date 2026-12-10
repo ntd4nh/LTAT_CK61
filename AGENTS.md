@@ -8,8 +8,7 @@ Nhóm **không review chéo**. Bước tự kiểm tra bằng AI agent (mục 2)
 
 | Tệp | Dùng để |
 | --- | --- |
-| [plan/ke-hoach-trien-khai-nhom-3-nguoi.md](plan/ke-hoach-trien-khai-nhom-3-nguoi.md) | Kế hoạch đầy đủ. Phạm vi, sản phẩm và **tiêu chí hoàn thành** của từng việc nằm ở mục C |
-| [plan/tom-tat-ke-hoach.md](plan/tom-tat-ke-hoach.md) | Bản tóm tắt; thứ tự làm việc theo đợt ở mục 5 |
+| [plan/ke-hoach-du-an.md](plan/ke-hoach-du-an.md) | Kế hoạch dự án. Phạm vi, sản phẩm và **tiêu chí hoàn thành** của từng việc nằm ở mục 6; thứ tự làm việc theo đợt ở mục 5.4 |
 | [plan/trang-thai-cong-viec.md](plan/trang-thai-cong-viec.md) | Trạng thái từng việc, tên thành viên, nhật ký bàn giao |
 | `plan/bao-cao-viec/<MÃ>.md` | Báo cáo kỹ thuật của từng việc, kèm kết quả tự kiểm tra; theo mẫu ở mục 5 |
 | `docs/tom-tat-viec/<MÃ>.md` | Bản tóm tắt ngắn, dễ hiểu của từng việc, cho cả nhóm; theo mẫu ở mục 5b |
@@ -20,7 +19,7 @@ Nhóm **không review chéo**. Bước tự kiểm tra bằng AI agent (mục 2)
 
 1. Xác định người dùng là vai nào (A, B hay C) và đang làm việc mã nào. Suy từ tên nhánh `task/<MÃ>-...` nếu có, không thì hỏi.
 2. Cập nhật nhánh `main` mới nhất (`git fetch`, `git pull`), rồi tạo nhánh `task/<MÃ>-<mô-tả-ngắn>` từ `main`.
-3. Đọc dòng của việc đó trong bảng mục C của kế hoạch đầy đủ: phạm vi, sản phẩm bàn giao, tiêu chí hoàn thành.
+3. Đọc dòng của việc đó trong bảng mục 6 của kế hoạch (`plan/ke-hoach-du-an.md`): phạm vi, sản phẩm bàn giao, tiêu chí hoàn thành.
 4. Kiểm tra trạng thái của việc trong `plan/trang-thai-cong-viec.md`:
    - **🟩 Sẵn sàng:** đổi sang 🟦 Đang làm và thêm một dòng nhật ký.
    - **⬜ Chưa sẵn sàng:** báo người dùng việc nào còn chặn và ai đang làm việc đó. Chỉ làm tiếp trên fixture hoặc mock nếu kế hoạch cho phép.
@@ -62,7 +61,7 @@ Luôn dùng bảng trong `plan/trang-thai-cong-viec.md`.
 
 Người làm việc X là người ở cột "Người chính" của X; lấy tên từ bảng Thành viên.
 
-**b. Việc tiếp theo của chính người dùng:** việc 🟩 Sẵn sàng của vai đó có số "Đợt" nhỏ nhất. Nếu không còn việc nào sẵn sàng, làm việc chuẩn bị trước theo phần "Ghi chú về thứ tự" ở mục 5 của bản tóm tắt (viết nháp báo cáo, làm trên mock, viết sẵn mã trên dữ liệu mẫu).
+**b. Việc tiếp theo của chính người dùng:** việc 🟩 Sẵn sàng của vai đó có số "Đợt" nhỏ nhất. Nếu không còn việc nào sẵn sàng, làm việc chuẩn bị trước theo phần "Ghi chú về thứ tự" ở mục 5.4 của kế hoạch (viết nháp báo cáo, làm trên mock, viết sẵn mã trên dữ liệu mẫu).
 
 **c. Việc mở rộng (X-xx):** chỉ sẵn sàng khi E-04 đã ✅ **và** người đó đã ✅ mọi việc cốt lõi của mình.
 
@@ -173,5 +172,5 @@ Người làm: <vai> – <tên>
 - **Tập test bị khóa:** chọn ngưỡng và siêu tham số trên validation; chỉ chạy test với cấu hình đã chốt và ghi vào registry.
 - **Ghi nguồn:** dùng các nhãn TL (theo bài báo, kèm trang), NTC (nguồn thứ cấp hoặc mã/dữ liệu của tác giả), ĐX (nhóm đề xuất), CXM (cần xác minh). Không mô tả nội dung Fig. 11 hay Table 4 của bài báo, vì nhóm chưa xem được.
 - **Không dùng lại** hàm `calculate_metrics()` trong repo BSP_SC của tác giả: nó đếm nhầm FP và FN.
-- **Không tự sửa kế hoạch** (`ke-hoach-trien-khai-nhom-3-nguoi.md`, `tom-tat-ke-hoach.md`) trừ khi người dùng yêu cầu. Thay đổi phạm vi thì ghi vào mục 5 của báo cáo.
+- **Không tự sửa kế hoạch** (`plan/ke-hoach-du-an.md`) trừ khi người dùng yêu cầu. Thay đổi phạm vi thì ghi vào mục 5 của báo cáo.
 - **Không thêm lịch hay hạn chót** vào kế hoạch hoặc trạng thái. Nhóm chỉ theo thứ tự phụ thuộc và đợt.

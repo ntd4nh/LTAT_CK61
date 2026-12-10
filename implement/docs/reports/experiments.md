@@ -1,6 +1,6 @@
 # Báo cáo thí nghiệm (E-04, E-05, X-01)
 
-> **Trạng thái:** khung đã viết xong; **chưa có số liệu**. Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của từng mục được viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`, `results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 (X-01) chưa chạy; mục 9 do E-05 viết. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
@@ -25,7 +25,7 @@ Mọi con số trong báo cáo này truy được về một dòng của `result
 - **B1** chỉ được đánh giá trên các tệp Slither chạy được. Trên test có 2.321/2.327 tệp, tức 13.086/13.137 đồ thị (báo cáo E-03).
 
 <!-- AUTO:grid -->
-(chưa chạy)
+Lưới: **full**.
 <!-- /AUTO:grid -->
 
 ## 2. Chọn siêu tham số (E4-tune)
@@ -33,10 +33,14 @@ Mọi con số trong báo cáo này truy được về một dòng của `result
 Mỗi phương pháp học chạy trên lưới của P-04 mục 6.1 với seed 0. Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** cao nhất; hòa thì chọn mô hình ít tham số hơn. Cấu hình đã chọn được ghi vào `configs/experiments/<phương pháp>.yaml` với `final: true`.
 
 <!-- AUTO:tune -->
-(chưa chạy)
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| SS-GNN | 24 | 0,5953 | `tune-ssgnn-16-75f279ea` |
+| B2 (không Tree-LSTM) | 24 | 0,5550 | `tune-b2-22-c0d5c451` |
+| B3 (không học trên đồ thị) | 8 | 0,4570 | `tune-b3-04-26a0cd62` |
 <!-- /AUTO:tune -->
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** Cả ba phương pháp chọn d_h = 128 và lr = 0,002 (`configs/experiments/*.yaml`), tức vector ẩn lớn hơn mức 64 của bài báo. SS-GNN chọn L = 2, dropout 0,1 (`tune-ssgnn-16-75f279ea`); B2 chọn L = 3, dropout 0,3 (`tune-b2-22-c0d5c451`); B3 chọn dropout 0,1 (`tune-b3-04-26a0cd62`). Trên lưới, F1 val trải từ 0,4564 đến 0,5953 với SS-GNN, từ 0,4044 đến 0,5550 với B2 và từ 0,4095 đến 0,4570 với B3 (24, 24 và 8 dòng E4-tune của registry). Ba cấu hình SS-GNN tốt nhất chỉ cách nhau 0,011 (0,5953; 0,5844 ở `tune-ssgnn-22-ab2af289`; 0,5843 ở `tune-ssgnn-17-4af4b378`), ít hơn độ lệch 0,018 khi chạy lại đúng cấu hình final trên GPU (mục 7). Vì vậy thứ hạng giữa các cấu hình đứng đầu một phần do nhiễu của GPU.
 
 ## 3. Kết quả chính trên test (E4-main)
 
@@ -47,12 +51,19 @@ SS-GNN, B2 và B3 chạy 3 seed (0, 1, 2), báo trung bình ± độ lệch chu�
 - F1 mức hợp đồng.
 
 <!-- AUTO:main -->
-(chưa chạy)
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B2 (không Tree-LSTM) | 3 | 0,4496 ± 0,0349 | 0,5797 ± 0,0555 | 0,5040 ± 0,0066 | 0,4562 ± 0,0203 | 0,5073 ± 0,0062 | 0,5061 ± 0,0345 | `tune-b2-22-c0d5c451`, `main-b2-s1-5c195957`, `main-b2-s2-69b354c2` |
+| B3 (không học trên đồ thị) | 3 | 0,3866 ± 0,0160 | 0,4868 ± 0,0520 | 0,4296 ± 0,0139 | 0,3666 ± 0,0157 | 0,4494 ± 0,0173 | 0,4429 ± 0,0175 | `tune-b3-04-26a0cd62`, `main-b3-s1-87b61acb`, `main-b3-s2-6600f745` |
+| B0a (mọi lời gọi) | 1 | 0,1088 | 1,0000 | 0,1963 | — | 0,1963 | 0,1679 | `b0a-data-v1` |
+| B0b (gọi rồi ghi trạng thái) | 1 | 0,1265 | 0,2859 | 0,1754 | — | 0,1754 | 0,1578 | `b0b-data-v1` |
+| B1 (Slither) | 1 | 0,0722 | 0,2391 | 0,1109 | — | 0,1736 | 0,1614 | `slither-test` |
 <!-- /AUTO:main -->
 
 ![F1 mức câu lệnh trên test](../../results/figures/f1-statement.svg)
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** SS-GNN có F1 câu lệnh trung bình cao nhất (0,5166 ± 0,0344), trên B2 (0,5040 ± 0,0066) và B3 (0,4296 ± 0,0139). Thứ tự này giữ nguyên ở PR-AUC (0,4611; 0,4562; 0,3666), F1 tập ứng viên (0,5244; 0,5073; 0,4494) và F1 hợp đồng (0,5164; 0,5061; 0,4429). Khoảng cách SS-GNN − B2 nhỏ hơn độ dao động giữa các seed của SS-GNN: F1 test là 0,4890 ở `tune-ssgnn-16-75f279ea`, 0,5552 ở `main-ssgnn-s1-5bb645af` và 0,5055 ở `main-ssgnn-s2-dcf884cd`. Ba phương pháp học đều cao hơn nhiều so với luật và Slither: B0a 0,1963 (`b0a-data-v1`), B0b 0,1754 (`b0b-data-v1`), B1 0,1109 (`slither-test`); B0b chính xác hơn B0a (P 0,1265 so với 0,1088) nhưng chỉ tìm được 0,2859 số nhãn 1. B1 có F1 tập ứng viên 0,1736, cao hơn F1 câu lệnh 0,1109, tức một phần cảnh báo của Slither rơi vào câu lệnh không có lời gọi ra ngoài.
 
 ## 4. Khoảng bootstrap của hiệu F1 (P-04 mục 7.4)
 
@@ -66,12 +77,23 @@ Cách tính hiệu F1 mức câu lệnh giữa SS-GNN và mỗi phương pháp X
 Hiệu được gọi là "rõ" khi khoảng 95% không chứa 0. Đây là khoảng bootstrap, không phải kiểm định thống kê chính thức.
 
 <!-- AUTO:bootstrap -->
-(chưa chạy)
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN − B2 (không Tree-LSTM) | 0,0122 | [-0,0581; 0,0827] | không | 3000 |
+| SS-GNN − B3 (không học trên đồ thị) | 0,0863 | [0,0079; 0,1620] | có | 3000 |
+| SS-GNN − B0a (mọi lời gọi) | 0,3177 | [0,2434; 0,3940] | có | 3000 |
+| SS-GNN − B0b (gọi rồi ghi trạng thái) | 0,3389 | [0,2488; 0,4254] | có | 3000 |
+| SS-GNN − B1 (Slither) | 0,4028 | [0,3163; 0,4900] | có | 3000 |
 <!-- /AUTO:bootstrap -->
 
 ![Khoảng bootstrap của hiệu F1](../../results/figures/bootstrap.svg)
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** Kết luận theo luật đã chốt trước khi chạy (`report/04-mo-hinh-thuc-nghiem.md`, mục 4.4), đọc từ bảng trên:
+
+- **Q1, Tree-LSTM (SS-GNN − B2):** hiệu 0,0122, khoảng [-0,0581; 0,0827] chứa 0, nên **chưa thấy khác biệt rõ**. Kết quả này không ủng hộ nhận định rằng Tree-LSTM giúp ích.
+- **Q2, ngữ cảnh đồ thị (SS-GNN − B3):** hiệu 0,0863, khoảng [0,0079; 0,1620] nằm hẳn trên 0: **có**, dù cận dưới rất sát 0.
+- **Q3, luật:** hiệu với B0a là 0,3177 [0,2434; 0,3940], với B0b là 0,3389 [0,2488; 0,4254]: **có**.
+- **Q4, Slither (chỉ trên tệp Slither chạy được):** hiệu 0,4028 [0,3163; 0,4900]: **có**. Slither đo một điều khác nhãn SBP (báo cáo phần 3, mục 3.8), nên đây không phải phép so trên cùng một mục tiêu.
 
 ## 5. Phân tích theo nhóm (E4-break)
 
@@ -81,25 +103,50 @@ SS-GNN được đặt cạnh B0a, phương pháp báo mọi lời gọi ra ngo�
 - tỷ lệ cảnh báo nhầm trên nút nhãn 0, chia theo nguồn của mẫu neutral (`neutral_source`). Nhóm `stripped` là các hàm đã gỡ khóa, nhóm `unguarded_in_sbp_contract` là hàm không khóa trong hợp đồng có khóa, nhóm `contract_without_sbp` là hợp đồng không có khóa nào.
 
 <!-- AUTO:break -->
-(chưa chạy)
+**F1 mức câu lệnh theo `call_kind`** (số nút nhãn 1 / nhãn 0 trong ngoặc)
+
+| `call_kind` | SS-GNN | B0a (mọi lời gọi) |
+| --- | --- | --- |
+| `delegatecall` (1 / 16) | 0,1333 ± 0,2309 | 0,1111 |
+| `external-call` (381 / 3679) | 0,4756 ± 0,0419 | 0,1716 |
+| `low-level-call` (0 / 40) | — | — |
+| `low-level-call-value` (38 / 159) | 0,6236 ± 0,0634 | 0,3234 |
+| `send` (0 / 266) | — | — |
+| `transfer` (47 / 1325) | 0,2113 ± 0,0148 | 0,0662 |
+| `wrapper` (250 / 386) | 0,6398 ± 0,0301 | 0,5643 |
+
+**Tỷ lệ cảnh báo nhầm trên nút nhãn 0 theo `neutral_source`** (FP / số nút nhãn 0)
+
+| Nguồn | SS-GNN | B0a (mọi lời gọi) |
+| --- | --- | --- |
+| `contract_without_sbp` (82784 nút) | 0,0037 ± 0,0005 | 0,0638 |
+| `stripped` (3735 nút) | 0,0015 ± 0,0006 | 0,0000 |
+| `unguarded_in_sbp_contract` (8796 nút) | 0,0146 ± 0,0028 | 0,0670 |
 <!-- /AUTO:break -->
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** Theo `call_kind`, SS-GNN tốt nhất ở `wrapper` (0,6398 ± 0,0301, 250 nút nhãn 1) và `low-level-call-value` (0,6236 ± 0,0634), kém nhất ở `transfer` (0,2113 ± 0,0148, chỉ 47 nút nhãn 1 trên 1.372 nút). `delegatecall` chỉ có 1 nút nhãn 1 nên F1 0,1333 ± 0,2309 không đọc được; `send` và `low-level-call` không có nút nhãn 1 nào trên test. SS-GNN cao hơn B0a ở mọi loại lời gọi có nhãn 1, nhưng ở `wrapper` khoảng cách nhỏ nhất (0,6398 so với 0,5643), vì ở đó chỉ cần thấy lời gọi là đã đúng hơn một phần ba. Theo nguồn neutral, nhóm khó nhất với SS-GNN là `unguarded_in_sbp_contract`: tỷ lệ cảnh báo nhầm 0,0146 ± 0,0028, gần bốn lần nhóm `contract_without_sbp` (0,0037 ± 0,0005); đây là hàm không khóa nằm cạnh hàm có khóa trong cùng hợp đồng. Ở nhóm `stripped`, B0a không báo nhầm nút nào (0,0000) vì mọi lời gọi trong hàm đã gỡ khóa đều mang nhãn 1, còn SS-GNN có 0,0015 ± 0,0006, tức đôi khi báo cả câu lệnh không có lời gọi trong các hàm này.
 
 ## 6. Ảnh hưởng của nhiễu nhãn (E5-audit)
 
 Tập con là 150 câu lệnh của test đã được chấm tay ở D-07 và D-09: 75 câu lệnh nhãn 1 và 75 câu lệnh nhãn 0 có lời gọi ra ngoài. Người chấm là hai tác tử AI chấm độc lập, cộng một tác tử AI phân xử (báo cáo D-07). Trên tập con này, P/R/F1 được tính theo nhãn chấm tay và đặt cạnh P/R/F1 theo nhãn tự động của **cùng tập con**. Nhãn chấm tay chỉ dùng để báo cáo, không dùng để chỉnh mô hình hay ngưỡng (P-04 mục 5.2, ý 5).
 
 <!-- AUTO:audit -->
-(chưa chạy)
+| Phương pháp | Số nút | P (tự động) | R (tự động) | F1 (tự động) | P (chấm tay) | R (chấm tay) | F1 (chấm tay) | F1 chấm tay − tự động |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 150 | 0,8175 ± 0,0419 | 0,5067 ± 0,0874 | 0,6239 ± 0,0775 | 0,0437 ± 0,0058 | 0,5000 ± 0,0000 | 0,0803 ± 0,0099 | -0,5437 ± 0,0869 |
+| B2 (không Tree-LSTM) | 150 | 0,8786 ± 0,0442 | 0,5733 ± 0,0706 | 0,6921 ± 0,0570 | 0,0413 ± 0,0056 | 0,5000 ± 0,0000 | 0,0762 ± 0,0095 | -0,6158 ± 0,0649 |
+| B3 (không học trên đồ thị) | 150 | 0,8777 ± 0,0077 | 0,4800 ± 0,0353 | 0,6202 ± 0,0311 | 0,0489 ± 0,0031 | 0,5000 ± 0,0000 | 0,0891 ± 0,0051 | -0,5311 ± 0,0362 |
+| B0a (mọi lời gọi) | 150 | 0,5000 | 1,0000 | 0,6667 | 0,0267 | 1,0000 | 0,0519 | -0,6147 |
+| B0b (gọi rồi ghi trạng thái) | 150 | 0,5000 | 0,1600 | 0,2424 | 0,1250 | 0,7500 | 0,2143 | -0,0281 |
+| B1 (Slither) | 150 | 0,4737 | 0,1200 | 0,1915 | 0,1579 | 0,7500 | 0,2609 | 0,0694 |
 <!-- /AUTO:audit -->
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** Trên 150 câu lệnh của D-07, nhãn chấm tay chỉ có 4 câu lệnh nhãn 1, so với 75 theo nhãn tự động (`results/analysis.json`, mục `audit`, `support_pos`). Vì vậy F1 theo nhãn chấm tay của cả ba phương pháp học đều rất thấp: SS-GNN 0,0803 ± 0,0099 so với 0,6239 ± 0,0775 theo nhãn tự động (chênh −0,5437 ± 0,0869); B2 0,0762, B3 0,0891. Thứ tự đảo lại: theo nhãn chấm tay, B1 (0,2609) và B0b (0,2143) đứng đầu, có thể vì hai phương pháp này tìm mẫu "gọi ra ngoài rồi ghi trạng thái", gần với lỗ hổng gây hại được hơn là với chỗ đặt khóa. Với chỉ 4 nhãn 1, một câu lệnh đổi phía cũng làm F1 chấm tay đổi nhiều, nên số này chỉ cho thấy hướng: mô hình học tốt điều nhãn SBP đo (chỗ lập trình viên đặt khóa), không phải lỗ hổng đã được xác nhận. Người chấm của D-07 là tác tử AI, không phải chuyên gia (`docs/reports/label-audit.md`).
 
 ## 7. Tính lặp lại
 
 <!-- AUTO:tolerance -->
-(chưa chạy)
+Chạy lại cấu hình final của SS-GNN, seed 0, trên `cuda`: `tune-ssgnn-16-75f279ea` và `repeat-ssgnn-s0-75f279ea`. Trên validation, |ΔF1| = 0,018055, |Δđiểm| lớn nhất = 0,846851, best epoch 35 và 33.
 <!-- /AUTO:tolerance -->
 
 ## 8. So sánh lớp GNN như RQ3 của bài báo (X-01, việc mở rộng)
