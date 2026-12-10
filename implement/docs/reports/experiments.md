@@ -149,6 +149,8 @@ Tập con là 150 câu lệnh của test đã được chấm tay ở D-07 và D
 Chạy lại cấu hình final của SS-GNN, seed 0, trên `cuda`: `tune-ssgnn-16-75f279ea` và `repeat-ssgnn-s0-75f279ea`. Trên validation, |ΔF1| = 0,018055, |Δđiểm| lớn nhất = 0,846851, best epoch 35 và 33.
 <!-- /AUTO:tolerance -->
 
+**Dung sai GPU đo bằng 5 lần chạy lặp (I-04, `results/tolerance-gpu.json`).** Chạy lại 5 lần cấu hình của `main-ssgnn-s1-5bb645af` (SS-GNN final, seed 1) trên cùng GPU, chỉ dùng validation. F1 val của 5 lần: 0,5964, 0,5923, 0,5982, 0,6134, 0,5855; registry ghi 0,5877. Độ lệch chuẩn s: P 0,0255, R 0,0156, F1 0,0103. Dung sai mỗi chỉ số là 3·√2·s, theo quy tắc chốt trước khi chạy (`docs/reproduce.md` mục 7): P 0,109, R 0,067, F1 0,044. Tái lập trên bản clone sạch: P lệch 0,0085, R lệch 0,0084, F1 lệch 0,0020, nên `trong_dung_sai`. F1 val của 5 lần nằm cả hai phía giá trị trong registry (0,5877): 4 lần cao hơn, 1 lần thấp hơn. Một lần chạy đơn lẻ trên GPU dao động cỡ này, nên các hiệu nhỏ hơn mức đó, như SS-GNN − B2 ở mục 3, không cho biết phương pháp nào hơn.
+
 ## 8. So sánh lớp GNN như RQ3 của bài báo (X-01, việc mở rộng)
 
 Chỉ chạy sau khi E-04 xong (`.\run-full.ps1 -X01 -Grid reduced`). Bốn phương pháp `rq3-*` là B2 với lớp GNN phổ biến (GCN, GGNN, GAT, GATv2) thay cho attention theo loại câu lệnh; cùng đồ thị có nút ảo, cùng đầu phân loại, cùng lưới thu gọn, cùng cách chọn final và 3 seed như E-04. Mỗi (phương pháp, seed) chạy test một lần, ghi registry với `experiment` = `X1-main`.
