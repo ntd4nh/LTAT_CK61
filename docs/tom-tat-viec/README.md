@@ -48,3 +48,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 37 | [E-05](E-05.md) | Phân tích cảnh báo nhầm và bỏ sót | Danh | ✅ Xong | Biết mô hình sai vì đâu: phần lớn lỗi do thông tin nằm ngoài thân hàm, và F1 theo nhãn chấm tay thấp hơn hẳn theo nhãn tự động |
 | 38 | [R-03](R-03.md) | Báo cáo và slide phần mô hình và kết quả | Danh | ✅ Xong | Phần 4 của báo cáo và slide có bảng kết quả lấy tự động từ registry, câu trả lời Q1–Q5 và ưu nhược điểm gắn với số liệu |
 | 39 | [I-04](I-04.md) | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | Danh | ✅ Xong | Người ngoài nhóm chạy lại được kết quả theo hướng dẫn trên bản tải mới, và biết lần chạy lại trên GPU được phép lệch bao nhiêu |
+| 40 | [R-02](R-02.md) | Báo cáo và slide phần đồ thị và demo | Danh | ✅ Xong | Phần 3 của báo cáo và slide: cách biến mã thành đồ thị, Slither, kịch bản demo có phương án dự phòng và tóm tắt phân tích lỗi |
