@@ -2,8 +2,7 @@
 
 Thư mục `implement/` chứa toàn bộ mã nguồn, cấu hình, test và kết quả của đồ án: phát hiện lỗ hổng reentrancy ở mức câu lệnh trong Solidity, theo bài báo *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*.
 
-- Kế hoạch đầy đủ: [../plan/ke-hoach-trien-khai-nhom-3-nguoi.md](../plan/ke-hoach-trien-khai-nhom-3-nguoi.md)
-- Bản tóm tắt và thứ tự làm việc: [../plan/tom-tat-ke-hoach.md](../plan/tom-tat-ke-hoach.md)
+- Kế hoạch dự án (phạm vi, thứ tự làm việc, tiêu chí hoàn thành): [../plan/ke-hoach-du-an.md](../plan/ke-hoach-du-an.md)
 - Quy trình bàn giao khi dùng AI agent: [../AGENTS.md](../AGENTS.md)
 
 **Quy ước đường dẫn:** mọi đường dẫn trong kế hoạch (`src/sbpvd/...`, `configs/`, `schemas/`, `data/`, `runs/`, `docs/specs/`, `docs/reports/`, …) đều tính từ thư mục `implement/` này. Thư mục `docs/` ở gốc repo chỉ chứa tài liệu bài báo.

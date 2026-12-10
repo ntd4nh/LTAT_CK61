@@ -8,7 +8,7 @@ Việc của phiên: đối chiếu kết quả, rồi đóng lần lượt E-04
 
 - **Đọc trước khi làm:**
   - `AGENTS.md`, nhất là mục 2, 4, 5, 5b, 6, 7;
-  - dòng của E-04, E-05, I-03, I-04, R-02, R-03, R-05, R-06 trong mục C của `plan/ke-hoach-trien-khai-nhom-3-nguoi.md`;
+  - dòng của E-04, E-05, I-03, I-04, R-02, R-03, R-05, R-06 trong mục 6 của `plan/ke-hoach-du-an.md`;
   - `plan/trang-thai-cong-viec.md`;
   - `implement/docs/specs/model-eval-protocol.md` (P-04), mục 5–7;
   - `implement/docs/specs/error-analysis-protocol.md`;

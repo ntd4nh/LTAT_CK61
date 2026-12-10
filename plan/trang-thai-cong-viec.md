@@ -23,7 +23,7 @@ File này do AI agent cập nhật theo quy trình trong [AGENTS.md](../AGENTS.m
 
 Dấu `*` là **phụ thuộc mềm**: được bắt đầu trước khi việc đó xong. P-02 và P-03 chỉ cần P-05 để biên dịch tệp mẫu; I-03 chỉ cần E-04 khi thay checkpoint thật cho bản cuối.
 
-Việc báo cáo (R-xx) được viết nháp phần không cần kết quả trước khi chuyển 🟩. Đợt lấy theo [mục 5 của bản tóm tắt](tom-tat-ke-hoach.md).
+Việc báo cáo (R-xx) được viết nháp phần không cần kết quả trước khi chuyển 🟩. Đợt lấy theo [mục 5.4 của kế hoạch](ke-hoach-du-an.md).
 
 ## Việc cốt lõi
 

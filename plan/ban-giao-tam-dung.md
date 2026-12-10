@@ -107,4 +107,4 @@ Mở một phiên AI agent mới và đưa nó `prompt/prompt-sau-train.md`, ho�
 
 - Không tính chỉ số nào trên tập test ngoài lần chạy chính thức. Không sửa tay `results/registry.csv` hay `configs/experiments/`.
 - Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint, `implement/results/vocab.json`, mã của `sbp_dataset`, thông tin cá nhân.
-- Không sửa hai tệp kế hoạch (`plan/ke-hoach-trien-khai-nhom-3-nguoi.md`, `plan/tom-tat-ke-hoach.md`).
+- Không sửa kế hoạch (`plan/ke-hoach-du-an.md`) nếu người dùng không yêu cầu.

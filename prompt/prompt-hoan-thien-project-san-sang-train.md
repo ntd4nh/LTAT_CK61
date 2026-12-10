@@ -17,7 +17,7 @@ Khi phiên này kết thúc, việc còn lại chỉ là chạy huấn luyện:
 
 - **Đọc trước khi làm:**
   - `AGENTS.md`;
-  - mục C của `plan/ke-hoach-trien-khai-nhom-3-nguoi.md`;
+  - mục 6 của `plan/ke-hoach-du-an.md`;
   - bảng trạng thái trên `origin/main`;
   - `plan/ban-giao-tam-dung.md` trên nhánh `task/D-06-dedup-split`. Tệp này do Danh viết; mục 2 của nó mô tả máy của Danh, không phải máy này;
   - `implement/README.md`;
