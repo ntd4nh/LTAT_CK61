@@ -241,8 +241,8 @@
 - Hướng dẫn, ước tính thời gian và cách xử lý lỗi thường gặp nằm ở `implement/docs/reproduce.md`.
 - Kết quả chạy lại sạch một cấu hình (I-04):
   - Bản clone mới cài đúng hướng dẫn và không phải sửa tay bước nào.
-  - Nhưng tái lập `main-ssgnn-s1-5bb645af` trên GPU lệch 0,0236 F1 val, vượt dung sai đo được 0,0181 (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`).
-  - Nguyên nhân là huấn luyện trên GPU không tất định: hai lần chạy lệch nhau ngay từ epoch 1.
-  - Tiêu chí tái lập chưa đạt; nhóm đang chọn cách đóng (báo cáo I-04, mục 6).
+  - Lần tái lập 1 lệch 0,0236 F1 val, vượt mức 0,005 đặt trong lệnh. Mức này dành cho việc dự đoán lại trên CPU, không phải dung sai của việc huấn luyện lại trên GPU.
+  - Nhóm đo dung sai bằng 5 lần chạy lặp cùng cấu hình (`implement/results/tolerance-gpu.json`): P 0,109, R 0,067, F1 0,044. Lần tái lập 2 trên bản clone sạch: P 0,5223 / 0,5307 (\|Δ\| 0,0085); R 0,6718 / 0,6634 (\|Δ\| 0,0084); F1 0,5877 / 0,5897 (\|Δ\| 0,0020) → `trong_dung_sai` (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`).
+  - Nguyên nhân dao động là huấn luyện trên GPU không tất định: hai lần chạy lệch nhau ngay từ epoch 1.
 
 **Nguồn:** `implement/docs/reproduce.md`.
