@@ -2,7 +2,8 @@
 
 Sinh bằng `python -m sbpvd.eval.error_analysis report`. Không sửa tay. Giao thức: `docs/specs/error-analysis-protocol.md`.
 
-> **Chưa có kết quả.** Cần: phiếu `results/analysis/error-causes.csv` đã điền và qua `check`.
+**Người phân loại:** AI (Claude Opus 5.5).
+Người phân loại là tác tử AI, không phải chuyên gia: bảng dưới là đánh giá của một mô hình ngôn ngữ theo giao thức viết trước khi có kết quả.
 
 ## 1. Mẫu
 
@@ -15,15 +16,43 @@ Lấy trên test của `data-v1`, với run final trong registry: tối đa 30 F
 
 ## 2. Nguyên nhân
 
-(chưa chạy)
+| Nguyên nhân | SS-GNN FP | SS-GNN FN | B0b FP | B0b FN | Tổng |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lỗi ánh xạ (`loi_anh_xa`) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) |
+| Nhiễu nhãn (`nhieu_nhan`) | 2 (6,7%) | 5 (16,7%) | 2 (6,7%) | 8 (26,7%) | 17 (14,2%) |
+| Cấu trúc không hỗ trợ (`cau_truc`) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) | 0 (0,0%) |
+| Thiếu ngữ cảnh ngoài hàm (`thieu_ngu_canh`) | 25 (83,3%) | 24 (80,0%) | 11 (36,7%) | 22 (73,3%) | 82 (68,3%) |
+| Lỗi mô hình (`loi_mo_hinh`) | 3 (10,0%) | 1 (3,3%) | 17 (56,7%) | 0 (0,0%) | 21 (17,5%) |
+
+Mục đánh dấu không chắc: 14/120.
 
 ## 3. Nguyên nhân theo loại lời gọi
 
-(chưa chạy)
+| `call_kind` | Số mẫu | `loi_anh_xa` | `nhieu_nhan` | `cau_truc` | `thieu_ngu_canh` | `loi_mo_hinh` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `(không có)` | 1 | 0 | 0 | 0 | 1 | 0 |
+| `delegatecall` | 1 | 0 | 0 | 0 | 1 | 0 |
+| `external-call` | 68 | 0 | 16 | 0 | 46 | 6 |
+| `low-level-call` | 1 | 0 | 0 | 0 | 1 | 0 |
+| `low-level-call-value` | 2 | 0 | 0 | 0 | 1 | 1 |
+| `send` | 2 | 0 | 0 | 0 | 0 | 2 |
+| `transfer` | 18 | 0 | 0 | 0 | 6 | 12 |
+| `wrapper` | 27 | 0 | 1 | 0 | 26 | 0 |
 
 ## 4. Đối chiếu với kiểm tra nhãn (D-07)
 
-(chưa chạy)
+8 mẫu nằm trong 150 câu lệnh đã kiểm tra tay ở D-07 (`docs/reports/label-audit.md`).
+
+| Mục | Nhóm | Mã D-07 | Nhãn tay | Nguyên nhân |
+| --- | --- | --- | --- | --- |
+| E014 | SS-GNN FP | `dung` | 0 | `thieu_ngu_canh` |
+| E033 | SS-GNN FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
+| E038 | SS-GNN FN | `khong_lien_quan` | 0 | `nhieu_nhan` |
+| E039 | SS-GNN FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
+| E041 | SS-GNN FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
+| E052 | SS-GNN FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
+| E055 | SS-GNN FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
+| E119 | B0b FN | `khong_khai_thac` | 0 | `thieu_ngu_canh` |
 
 ## 5. Chỉ số trên tập con đã kiểm tra tay (E5-audit)
 
@@ -54,7 +83,75 @@ Trung bình ± độ lệch chuẩn theo seed:
 
 ## 6. Ca minh họa
 
-(chưa chạy)
+### E030 · SS-GNN FP · Thiếu ngữ cảnh ngoài hàm
+
+- `GuessBaseBiz.depositAgent`, dòng 452, `call_kind` external-call, nhãn tự động 0, điểm 0,978 (ngưỡng 0,974)
+- Căn cứ: Lời gọi ở dòng 452 kéo token MOS, địa chỉ ghi cứng trong mã (dòng 131, 164), từ chính người gọi, trong hàm chỉ operator do chủ chỉ định gọi được (modifier ở dòng 438, định nghĩa ở dòng 28–31), nên dù cộng tổng cược sau lời gọi (dòng 457–459) vẫn không có đường gọi lại gây hại, nhãn 0 hợp lý. Các điều quyết định này nằm ở modifier và khai báo ngoài thân hàm, còn mô hình chỉ thấy mẫu gọi ra ngoài rồi ghi trạng thái.
+
+```solidity
+    MOS.transferFrom(msg.sender, address(this), totalBean);
+```
+
+### E055 · SS-GNN FN · Thiếu ngữ cảnh ngoài hàm
+
+- `RefundableTokenOffering.projectOwnerContribution`, dòng 321, `call_kind` external-call, nhãn tự động 1, điểm 0,868 (ngưỡng 0,974)
+- Căn cứ: D-07 chấm khong_khai_thac: thân hàm chỉ tra bộ điều khiển dự án của hệ thống rồi chuyển tiếp ETH của người gọi ở dòng 320–321, không trạng thái nào của hợp đồng này được dùng sau lời gọi. Khóa phòng xa nằm ở modifier đã gỡ (dòng 317 trống), còn `addCoveredProject` (dòng 283–301) chuyển tiếp ETH theo cùng dạng mà không có dấu vết khóa, nên mô hình không thể phân biệt từ thân hàm.
+
+```solidity
+function projectOwnerContribution(uint256 pid)
+        external
+        payable
+
+        onlyOpen(pid)
+    {
+        ProjectController project = _projectControllerOfProject(pid);
+        project.newOwnerContribution.value(msg.value)(pid, msg.sender);
+    }
+```
+
+### E065 · B0b FP · Lỗi mô hình
+
+- `Tiles.claimWinnings`, dòng 152, `call_kind` send, nhãn tự động 0, điểm 1,000 (ngưỡng 0,500)
+- Căn cứ: Lời gọi ở dòng 152 là `send` chỉ chuyển 2300 gas nên việc xóa `pendingWithdrawals` sau đó ở dòng 154 không mở đường reentrancy, dù trông đúng mẫu rút tiền trước khi xóa số dư. Luật B0b bỏ qua loại lời gọi dù dấu hiệu này nằm ngay trong thân hàm.
+
+```solidity
+function claimWinnings() {
+        if (pendingWithdrawals[msg.sender] != 0) {
+            if (msg.sender.send(pendingWithdrawals[msg.sender])) {
+                WinningsClaimed(msg.sender, pendingWithdrawals[msg.sender]);
+                pendingWithdrawals[msg.sender] = 0;
+            } else {
+                FailedToClaim(msg.sender, pendingWithdrawals[msg.sender]);
+            }
+        }
+    }
+```
+
+### E120 · B0b FN · Thiếu ngữ cảnh ngoài hàm
+
+- `ChannelManager.hubContractWithdraw`, dòng 363, `call_kind` transfer, nhãn tự động 1, điểm 0,000 (ngưỡng 0,500)
+- Căn cứ: Lời gọi ở dòng 363 là `transfer` 2300 gas tới `hub`, địa chỉ đặt trong constructor (dòng 348), trong hàm chỉ hub gọi được, và sau đó chỉ còn chuyển token rồi emit, không ghi trạng thái. Nhãn 1 đến từ modifier khóa `noReentrancy` (dòng 340–345) đã bị gỡ khỏi hàm, thân hàm không cho thấy, nên đây là FN điển hình của khóa phòng xa.
+
+```solidity
+function hubContractWithdraw(uint256 weiAmount, uint256 tokenAmount) public onlyHub {
+        require(
+            getHubReserveWei() >= weiAmount,
+            "hubContractWithdraw: Contract wei funds not sufficient to withdraw"
+        );
+        require(
+            getHubReserveTokens() >= tokenAmount,
+            "hubContractWithdraw: Contract token funds not sufficient to withdraw"
+        );
+
+        hub.transfer(weiAmount);
+        require(
+            approvedToken.transfer(hub, tokenAmount),
+            "hubContractWithdraw: Token transfer failure"
+        );
+
+        emit DidHubContractWithdraw(weiAmount, tokenAmount);
+    }
+```
 
 ## 7. Hạn chế của phân tích
 

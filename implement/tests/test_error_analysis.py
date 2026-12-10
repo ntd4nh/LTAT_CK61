@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from sbpvd.eval import error_analysis as EA
-from sbpvd.eval.analysis import _function_code
+from sbpvd.eval.analysis import _function_code, _snippet
 from sbpvd.eval.graph_source import FunctionSource
 
 
@@ -149,6 +149,23 @@ def test_function_code_reads_the_whole_function_by_byte_range(tmp_path):
     line, code = _function_code(tmp_path, node, lambda g: FunctionSource("c.sol", True, path))
     assert line == 3 and code.splitlines()[0] == "function f() external {" and code.endswith("}")
     assert _function_code(tmp_path, {**node, "function_src": None}, lambda g: None) == (None, "")
+
+
+def test_snippet_counts_lines_by_lf_like_the_span_even_with_cr_cr_lf(tmp_path):
+    # Tệp thật có kiểu xuống dòng CR CR LF: span đếm dòng theo LF, nên đoạn mã phải đếm giống vậy (lỗi E001, E038)
+    lines = ["pragma solidity ^0.8.0;", "contract C {", "    function f() external {", "        a.call(\"\");",
+             "    }", "}"]
+    data = "\r\r\n".join(lines).encode("utf-8") + b"\r\r\n"
+    path = tmp_path / "c.sol"
+    path.write_bytes(data)
+    start = data.index(b"function f")
+    length = data.index(b"}\r\r\n}") + 1 - start
+    node = {"graph_id": "g", "file_path": "c.sol", "function_src": f"{start}:{length}:0"}
+    resolver = lambda g: FunctionSource("c.sol", True, path)  # noqa: E731
+    assert data[:data.index(b"a.call")].count(b"\n") + 1 == 4  # cách span tính dòng
+    assert _snippet(tmp_path, node, {"start_line": 4, "end_line": 4}, resolver) == "        a.call(\"\");"
+    line, code = _function_code(tmp_path, node, resolver)
+    assert line == 3 and code.split("\n") == [x.lstrip() if i == 0 else x for i, x in enumerate(lines[2:5])]
 
 
 def test_cli_check_exit_codes(tmp_path, capsys):

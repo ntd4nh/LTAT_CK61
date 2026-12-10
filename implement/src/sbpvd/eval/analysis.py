@@ -100,6 +100,14 @@ def audit_metrics(preds: Iterable[dict], nodes: dict[tuple[str, int], dict[str, 
             if manual["f1"] is not None and auto["f1"] is not None else None}
 
 
+def _lf_lines(data: bytes) -> list[str]:
+    """Tách dòng theo LF, giống cách ``span`` đếm dòng (``count(b"\\n") + 1``), và bỏ CR ở cuối mỗi dòng.
+
+    Không dùng ``str.splitlines()`` hay ``read_text()``: chúng coi cả CR đứng riêng là xuống dòng, nên với tệp xuống
+    dòng bằng CR CR LF (có trong dữ liệu thật) số dòng lệch dần và đoạn mã rơi vào dòng khác."""
+    return [x.rstrip("\r") for x in data.decode("utf-8", errors="replace").split("\n")]
+
+
 def _snippet(root: Path, node: dict[str, Any], span: dict[str, int], resolver=None, context: int = 0) -> str:
     """Các dòng của câu lệnh trong **tệp chứa hàm** (``graph_source``): ``span`` tính trên tệp đó, có thể khác
     ``file_path`` khi hàm nằm trong tệp được import. Không đọc được (ví dụ dữ liệu giả) thì trả về chuỗi rỗng."""
@@ -108,7 +116,7 @@ def _snippet(root: Path, node: dict[str, Any], span: dict[str, int], resolver=No
     try:
         src = (resolver or SourceResolver(root))({"graph_id": node["graph_id"], "file_path": node["file_path"],
                                                   "function_src": node["function_src"]})
-        lines = src.path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = _lf_lines(src.path.read_bytes())
     except Exception:  # noqa: BLE001 - tệp không có (dữ liệu giả) hoặc không dựng được đơn vị biên dịch
         return ""
     a = max(span["start_line"] - 1 - context, 0)
@@ -129,7 +137,7 @@ def _function_code(root: Path, node: dict[str, Any], resolver) -> tuple[int | No
         data = src.path.read_bytes()
     except Exception:  # noqa: BLE001 - giống _snippet
         return None, ""
-    lines = data[start:start + length].decode("utf-8", errors="replace").splitlines()
+    lines = _lf_lines(data[start:start + length])
     if len(lines) > FUNCTION_MAX_LINES:
         lines = lines[:FUNCTION_MAX_LINES] + [f"// … (cắt bớt: hàm dài {len(lines)} dòng)"]
     return data[:start].count(b"\n") + 1, "\n".join(lines)
