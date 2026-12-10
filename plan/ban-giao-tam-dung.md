@@ -1,110 +1,104 @@
-# Bàn giao: sẵn sàng huấn luyện (B – Trường)
+# Bàn giao: sau lần huấn luyện chính thức (B – Trường)
 
-Tệp này ghi lại trạng thái của đồ án ngay trước lần huấn luyện chính thức, để phiên làm tiếp (người hay AI agent) không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Làm xong phần nào thì cập nhật hoặc xóa phần đó.
-
-Bản trước của tệp này do C – Danh viết khi tạm dừng (dữ liệu từ `data.rar`, thiết kế D-07, ước lượng thời gian trên CPU). Mọi việc trong bản đó đã xong; xem lịch sử Git của tệp nếu cần.
-
-> **Cập nhật của E-04 (C – Danh): mô hình đã đổi sang SS-GNN theo toàn văn bài báo.** `configs/model/ssgnn.yaml` giờ là `arch: paper`: Tree-LSTM, GCN với attention theo loại câu lệnh, nút ảo `v_fun`/`v_loop`, d_h 64, lô 1024 đồ thị, Adamax có warmup (P-04 mục 3.1; chỗ còn khác bài báo ở `implement/docs/evidence-log.md` mục 14). Kiến trúc cũ (Tree-LSTM → GGNN) nằm ở `configs/model/legacy/`.
->
-> - **Mọi số đo thời gian và bộ nhớ ở mục 2 dưới đây là của kiến trúc cũ** (d_h 150, lô 32). Chúng không còn dùng để chọn lưới hay chọn máy. Chạy lại `-Check` trên chính máy sẽ huấn luyện trước khi quyết định.
-> - Thêm kịch bản điểm cộng X-01 (so lớp GNN như RQ3 của bài báo), chạy **sau** E-04 bằng một lệnh riêng (mục 3).
+Tệp này ghi lại trạng thái của đồ án sau lần huấn luyện chính thức và phiên làm theo `prompt/prompt-sau-train.md`, để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Bản trước, "sẵn sàng huấn luyện", nằm trong lịch sử Git của tệp.
 
 ## 1. Hiện trạng
 
-- **Việc cốt lõi đã ✅:** mọi việc trừ bảy việc cần kết quả huấn luyện. Bảng đầy đủ ở `plan/trang-thai-cong-viec.md`.
-- **Bảy việc còn lại** đã xong mọi phần không cần số liệu, và phần đó đã nằm trên `main`:
+**Lần chạy chính thức đã xong.**
 
-  | Việc | Trạng thái | Phần đã có | Còn chờ |
-  | --- | --- | --- | --- |
-  | E-04 | 🟦 | Mô hình theo toàn văn (`arch: paper`); `python -m sbpvd.scripts.run_full` (kể cả `--check`, `--verify`, `--x01`), `run-full.ps1`, `run-full.sh`, `implement/docs/reproduce.md`, khung `implement/docs/reports/experiments.md` | `-Check` trên máy huấn luyện, rồi lần chạy chính thức |
-  | E-05 | ⬜ | Giao thức `implement/docs/specs/error-analysis-protocol.md`; lệnh `python -m sbpvd.eval.error_analysis` (`sheet`, `check`, `report`) | Mẫu lỗi của lần chạy chính thức |
-  | I-04 | ⬜ | `run_full --reproduce <run_id>`; mục 7 của `reproduce.md` | Một run trong registry để tái lập |
-  | R-03 | ⬜ | `implement/report/04-mo-hinh-thuc-nghiem.md` (mục 4.1–4.3, 4.5, 4.7; luật kết luận Q1–Q5 chốt trước), slide phần 4 | Bảng, nhận xét, cột "Kết quả" của mục 4.6 |
-  | R-02 | ⬜ | `implement/report/03-bieu-dien-ma-demo.md` (mục 3.1–3.9), slide phần 3 | B1 trên test, điểm demo với checkpoint final, tóm tắt E-05 |
-  | R-06 | ⬜ | Slide cả bốn phần, `implement/slides/README.md`, ngân hàng 24 câu hỏi `implement/docs/qa-bank.md` | Số liệu; buổi diễn tập đủ ba người |
-  | R-05 | ⬜ | `python -m sbpvd.scripts.build_report` (ghép `implement/report/bao-cao.md`, bảng đóng góp, danh mục nguồn, phần còn chờ), mở đầu, kết luận, đối chiếu rubric | Số liệu; bản PDF |
+- Chạy lưới `full` trên GPU NVIDIA GeForce RTX 5060 Laptop. Lệnh bị ngắt ba lần rồi chạy tiếp, tổng 7 giờ 54 phút máy.
+- Registry có 76 dòng, trong đó 12 dòng test. `run_full --verify` đạt.
+- Kết quả đã lên Git: `implement/results/`, `implement/configs/experiments/`. Chi tiết ở `plan/bao-cao-viec/E-04.md`.
 
-- **Test:** `python -m pytest` trong `implement/` qua hết. Số test và log ở dòng nhật ký mới nhất của `plan/trang-thai-cong-viec.md`.
+**Kết quả chính trên test** (`implement/results/tables/main.md`; báo cáo phần 4, mục 4.4):
 
-## 2. Việc còn lại: chạy huấn luyện
+| Phương pháp | F1 câu lệnh | PR-AUC | F1 hợp đồng |
+| --- | --- | --- | --- |
+| SS-GNN | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5164 ± 0,0328 |
+| B2 (không Tree-LSTM) | 0,5040 ± 0,0066 | 0,4562 ± 0,0203 | 0,5061 ± 0,0345 |
+| B3 (không học trên đồ thị) | 0,4296 ± 0,0139 | 0,3666 ± 0,0157 | 0,4429 ± 0,0175 |
+| B0a (mọi lời gọi) | 0,1963 | — | 0,1679 |
+| B0b (gọi rồi ghi trạng thái) | 0,1754 | — | 0,1578 |
+| B1 (Slither) | 0,1109 | — | 0,1614 |
 
-Hướng dẫn đầy đủ ở `implement/docs/reproduce.md`.
+- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ. SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827]. Kết quả không ủng hộ vai trò của Tree-LSTM.
+- **Q2, ngữ cảnh đồ thị:** có. SS-GNN − B3 = 0,0863, khoảng [0,0079; 0,1620], cận dưới sát 0.
+- **Q3, so với luật:** có. SS-GNN hơn B0a 0,3177 và hơn B0b 0,3389.
+- **Q4, so với Slither:** có trên nhãn SBP (0,4028). Nhưng theo nhãn chấm tay, Slither đứng đầu.
+- **Q5, nhiễu nhãn:** rất lớn. F1 của SS-GNN theo nhãn tự động là 0,6239, theo nhãn chấm tay chỉ 0,0803. Phân tích lỗi xếp 82/120 lỗi vào nhóm thông tin nằm ngoài thân hàm.
 
-1. **Chuẩn bị máy** theo mục 1–2 của `reproduce.md`:
-   - cài môi trường;
-   - chép `data/splits/` (bắt buộc), `data/samples/`, `data/raw/`, `data/variants/` và `runs/slither-test/` (B1).
+**Trạng thái các việc sau huấn luyện.** Mọi phần đã nằm trên `main`.
 
-   Máy của Trường đã có đủ những thứ này.
-2. **Kiểm tra kỹ thuật** trên chính máy sẽ chạy, từ gốc repo: `.\run-full.ps1 -Check` (Linux: `./run-full.sh --check`). Lệnh in ước tính thời gian cho từng lưới, cả lưới `x01-reduced` của X-01, và RAM đỉnh. **Bắt buộc chạy lại** sau khi đổi sang kiến trúc theo bài báo: ước tính trong bảng dưới là của kiến trúc cũ.
-3. **Chạy chính thức**, từ gốc repo. Cột "Ước tính" là số **của kiến trúc cũ**, đo trên máy của Trường (RTX 3050 Ti Laptop 4 GB, mục 4 của `reproduce.md`), với giả định mỗi run dừng sau 30 epoch; khoảng trong ngoặc ứng với 11 và 100 epoch. Chỉ giữ để tham khảo; dùng ước tính mới của bước 2:
+| Việc | Trạng thái | Đã có | Còn chờ |
+| --- | --- | --- | --- |
+| E-04 | 🟦 | Số liệu, nhận xét mục 2–6 của `experiments.md`, báo cáo | **Tiêu chí 3 (tái lập trong dung sai) chưa đạt**: nhóm chọn cách đóng (mục 2) |
+| I-04 | ⬜ | Đã tái lập `main-ssgnn-s1-5bb645af` trên bản clone sạch: không sửa tay bước nào, nhưng kết quả `khac` | Như E-04 |
+| I-03 | ✅ (bổ sung) | Demo với checkpoint final; `docs/demo-guide.md` mục 8 | — |
+| E-05 | ⬜ | 120 mẫu lỗi do tác tử AI phân loại; `docs/reports/error-analysis.md`; `experiments.md` mục 9 | E-04 ✅ |
+| R-03 | ⬜ | Báo cáo và slide phần 4 đủ bảng, nhận xét Q1–Q5, ưu và nhược điểm | E-04 ✅ |
+| R-02 | ⬜ | Báo cáo và slide phần 3 đủ B1, điểm demo, phân tích lỗi | E-05 ✅ |
+| R-06 | ⬜ | Ngân hàng câu hỏi có số liệu; slide bốn phần không còn chỗ chờ | R-02, R-03 ✅; **buổi diễn tập** (người thật) |
+| R-05 | ⬜ | `report/bao-cao.md` ghép xong, `build_report --check` 0 chỗ chờ | R-02, R-03, E-05 ✅; **bản PDF** (người thật) |
 
-   | Lưới | Windows | Linux | Ước tính |
-   | --- | --- | --- | --- |
-   | Đầy đủ | `.\run-full.ps1 -Grid full` | `./run-full.sh --grid full` | khoảng 48 giờ (18–158 giờ) |
-   | Thu gọn | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | khoảng 16 giờ (6–54 giờ) |
+- Các việc ⬜ ở trên đã làm đủ nội dung như "chuẩn bị trước". Chúng chỉ đổi trạng thái theo thứ tự phụ thuộc khi E-04 ✅; khi đó mỗi việc tự kiểm lại theo mục 2 của `AGENTS.md`.
+- **Test:** `python -m pytest` trong `implement/` trên `main` sau lần gộp cuối: 1632 passed, 3 skipped.
 
-   - Thêm `-Device cpu` hoặc `-Device cuda` (Linux: `--device cpu` hoặc `--device cuda`) nếu muốn chọn thiết bị; mặc định tự chọn GPU khi có.
-   - Thêm `-PostTrainAgent` (Linux: `--post-train-agent`) để khi xong thì tự mở một phiên Claude Code chạy `prompt/prompt-sau-train.md`. Mặc định tùy chọn này tắt.
-   - Bị ngắt thì chạy lại **đúng lệnh cũ**. Không đổi lưới giữa chừng.
-4. **Lưu ý cho máy của Trường.**
-   - Ổ C: chỉ còn khoảng 0,4 GB trống. Khi chạy pytest, máy từng báo WinError 1455 (tệp hoán đổi quá nhỏ). Nên dọn ổ C: (ít nhất vài GB) và tắt bớt ứng dụng trước khi chạy lâu.
-   - `implement/` nằm trên ổ D:, còn khoảng 150 GB trống, đủ cho `runs/`.
-   - `data.rar` ở gốc repo đã được bỏ qua bằng `.git/info/exclude`, chỉ trên máy này. Đừng commit.
-5. **Nếu chạy trên CPU** (ví dụ thuê máy CPU). Chi tiết ở mục 3, 4 và 7 của `reproduce.md`.
-   - **Số đo trên CPU của máy Trường, 4 luồng (kiến trúc cũ, lô 32; chỉ để tham khảo):**
-     - một lô SS-GNN mất khoảng 31 ms, ngang GPU;
-     - quá 4 luồng thì không nhanh hơn: 8 luồng 31 ms, 16 luồng 37 ms;
-     - ước tính lưới `full` khoảng 37,5 giờ, lưới `reduced` khoảng 14 giờ.
-   - **Cấu hình máy nên thuê:**
-     - 4–8 nhân thật, xung nhịp cao;
-     - RAM 8 GB, đĩa 20 GB trở lên.
+## 2. Nhóm cần quyết: cách đóng E-04 và I-04
 
-     Máy nhiều nhân không nhanh hơn, vì lệnh huấn luyện từng run một.
-   - **Trước mọi lệnh**, đặt `OMP_NUM_THREADS=4`. Chạy `-Check` (Linux: `--check`) trên chính máy thuê để có ước tính đúng.
-   - **Trước khi trả máy:**
-     - tái lập một run chính trong bản clone sạch trên chính máy đó (mục 7 của `reproduce.md`). Trên CPU, kết quả chỉ trùng khớp khi cùng loại CPU và cùng số luồng;
-     - chép về `implement/runs/` và `implement/results/`, kể cả `results/reproduce/`.
-6. **Nếu thuê máy GPU.**
-   - **Với kiến trúc cũ, GPU mạnh không làm nhanh hơn bao nhiêu.** Kiến trúc mới dùng lô 1024 đồ thị, mỗi phép tính lớn hơn nhiều, nên GPU có thể có ích hơn; chưa đo [CXM]. Số đo cũ trên GPU của laptop:
-     - một lô SS-GNN mất 34–39 ms, gần như không đổi khi tăng d_h từ 100 lên 150 hay K từ 2 lên 4;
-     - chỉ dùng 79 MB bộ nhớ GPU;
-     - CPU 4 luồng cũng chỉ mất 31 ms.
+**Vì sao chưa đạt.** Huấn luyện trên GPU không tất định.
 
-     Vậy thời gian bị chi phối bởi phần việc phía CPU (dựng lô, gọi từng phép tính nhỏ của Tree-LSTM), không bởi sức tính của GPU.
-   - **Nên chọn:**
-     - GPU NVIDIA loại thường;
-     - CPU xung nhịp cao;
-     - RAM 8 GB, đĩa 20 GB;
-     - đĩa giữ lại được khi máy dừng.
+- Bản clone sạch dùng đúng cấu hình, dữ liệu, máy, GPU và loại CPU. Dù vậy, train loss đã lệch 7,1·10⁻⁶ ngay ở epoch 1.
+- Kết quả cuối lệch 0,0236 F1 validation, vượt dung sai đặt trong lệnh (0,005) và vượt cả độ lệch đo được giữa hai lần chạy (0,0181, `implement/results/tolerance.json`).
+- Lần tái lập chỉ chạy một lần, không chạy lại để lọt dung sai. Chi tiết ở báo cáo E-04 mục 6 và báo cáo I-04.
 
-     GPU đắt tiền gần như không giúp gì.
-   - **Driver phải hỗ trợ CUDA 13.2,** vì bản GPU của torch 2.15.0 chỉ có ở chỉ mục `cu132` (mục 2 của `reproduce.md`). Xem cột "CUDA Version" của `nvidia-smi` trước khi cài.
-   - **Chạy `./run-full.sh --check --device cuda` trước.** Nếu ước tính không thấp hơn rõ so với laptop (lưới full khoảng 48 giờ trên GPU, 37,5 giờ trên CPU), thì không đáng thuê.
-   - **Khi xong:**
-     - chép `implement/runs/` và `implement/results/` về;
-     - tái lập I-04 bằng `--device cuda`, trên máy thuê trước khi trả (mục 7 của `reproduce.md`) hoặc sau đó trên GPU của laptop.
+**Ba cách:**
 
-     Trên GPU, kết quả được so trong dung sai: 0,005, hoặc độ lệch đo được ở `results/tolerance.json`.
+| Cách | Làm gì | Hệ quả |
+| --- | --- | --- |
+| 1 | Đo dung sai GPU bằng nhiều lần chạy lặp cấu hình final (ví dụ 5 lần, lấy độ lệch lớn nhất), rồi ghi dung sai đó vào tiêu chí | Không chạy lại test, các việc sau giữ nguyên. Cần: người dùng yêu cầu sửa tiêu chí trong `plan/ke-hoach-du-an.md`, và thêm lệnh chạy lặp (hiện `run_full` chỉ có một run lặp). Mỗi run SS-GNN mất khoảng 8–13 phút trên GPU này (run lặp 485,8 giây; lần tái lập khoảng 13 phút) |
+| 2 | Huấn luyện lại toàn bộ trên CPU, nơi tái lập trùng khớp được (cùng loại CPU, cùng số luồng) | Lưới `reduced` ước tính khoảng 13,8 giờ ở 30 epoch mỗi run, đo bằng `-Check` với 4 luồng CPU; tệp ngoài Git, ở `implement/data/_e04-preflight/9683fa7-cpu4-e474cc2f/`. Phải chạy lại test, mà khóa test từ chối mọi (phương pháp, seed) đã có dòng test, nên cần nhóm quyết cách xử lý registry cũ. Mọi số ở E-05, R-02, R-03, R-05, R-06 phải làm lại |
+| 3 | Bật thuật toán tất định của PyTorch trên GPU rồi chạy lại | Cần sửa mã; có thể chậm hơn, và có phép tính không có bản tất định. Hệ quả với test và các việc sau giống cách 2 |
 
-## 3. Sau huấn luyện
+**Đề xuất của agent [ĐX]:** cách 1. Cách này rẻ nhất và không đụng tới tập test đã khóa. Nó đổi tiêu chí trong kế hoạch, nên cần nhóm đồng ý.
 
-Mở một phiên AI agent mới và đưa nó `prompt/prompt-sau-train.md`, hoặc dùng `-PostTrainAgent` như trên. Phiên đó:
+## 3. Checkpoint final và các tệp ngoài Git
 
-- đối chiếu `results/DONE.json` và registry (`run_full --verify`);
-- tái lập một run chính trên bản clone sạch (I-04);
-- đóng E-04, I-04, E-05 (tác tử AI phân loại nguyên nhân lỗi), R-03, R-02, và chốt demo của I-03 với checkpoint final;
-- điền số liệu cho R-06 và R-05;
-- liệt kê các việc mở rộng X-xx đủ điều kiện, nhưng không chạy.
+- **Checkpoint final:** run `tune-ssgnn-16-75f279ea`, tệp `implement/runs/tune-ssgnn-16-75f279ea/checkpoint.pt` (khoảng 1,9 MB), sha256 `8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919` (`implement/results/final-checkpoint.json`). Tệp chỉ có trên máy huấn luyện của Trường.
+- **Cách lấy:** chép đúng đường dẫn đó sang máy khác, kiểm sha256, rồi chạy demo không kèm `--checkpoint` (`implement/docs/demo-guide.md` mục 8). Chỉ cần tệp `checkpoint.pt`. Không có tệp thì dùng `implement/results/demo/` làm phương án dự phòng.
+- **Cả thư mục `implement/runs/`** cần cho `--verify` (checkpoint và dự đoán của mọi run) và cho E-05 (`runs/analysis/`, có mã nên không lên Git). Muốn làm tiếp trên máy khác thì chép cả thư mục này, cùng `implement/results/vocab.json` (không lên Git).
+- **Bản clone dùng cho I-04** nằm ở thư mục `LTAT_CK61-i04-clone` cạnh repo, trên máy huấn luyện. Có thể xóa khi không cần.
 
-**X-01 (điểm cộng, C – Danh), nếu còn máy sau E-04:** `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`). Lệnh từ chối chạy khi chưa có `implement/results/DONE.json` của E-04; kết quả ở `implement/results/x01/`. Sau đó chạy `--verify` lần nữa.
+## 4. Việc cần người thật
 
-**Việc cần người thật**, sau phiên đó:
+- **Quyết định ở mục 2.**
+- **R-06:** một buổi diễn tập đủ ba người, có demo, theo danh sách ở mục 4 của `implement/slides/README.md`.
+  - Máy trình bày cần checkpoint final (mục 3).
+  - Bước 4 của demo chạy kèm `--threshold 0.85`.
+- **R-05:** xuất `implement/report/bao-cao.md` sang PDF, rồi đóng R-05 theo mục 2 của `AGENTS.md`. Chỉ đóng được khi R-02, R-03, E-05 đã ✅.
+- **Đọc lại nội dung do agent viết:**
+  - C – Danh đọc phần 4 (báo cáo và slide), là phần mình trình bày;
+  - A – Nhi đọc mở đầu, kết luận và đối chiếu rubric.
 
-- **R-06:** một buổi diễn tập đủ ba người, có demo; checklist ở mục 4 của `implement/slides/README.md`.
-- **R-05:** xuất `implement/report/bao-cao.md` sang PDF, rồi đóng R-05 theo mục 2 của `AGENTS.md`.
+## 5. Việc mở rộng X-xx
 
-## 4. Không được làm
+**Chưa việc nào 🟩.** Theo mục 4c của `AGENTS.md`, cần E-04 ✅, mà E-04 còn 🟦. Ngoài ra, chưa vai nào ✅ mọi việc cốt lõi:
 
-- Không tính chỉ số nào trên tập test ngoài lần chạy chính thức. Không sửa tay `results/registry.csv` hay `configs/experiments/`.
-- Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint, `implement/results/vocab.json`, mã của `sbp_dataset`, thông tin cá nhân.
+- A còn R-05;
+- B còn E-05, R-02, R-06;
+- C còn E-04, I-04, R-03.
+
+**X-01 (điểm cộng, C – Danh)** đã có mã và cấu hình (`implement/configs/model/rq3-*.yaml`).
+
+- Lệnh chạy khi được phép: `.\run-full.ps1 -X01 -Grid reduced` (Linux: `./run-full.sh --x01 --grid reduced`).
+- Lệnh từ chối chạy khi chưa có `implement/results/DONE.json`. Kết quả ghi ở `implement/results/x01/`; sau đó chạy `--verify` lần nữa.
+- **Ước tính** (`estimate_seconds.x01-reduced` của `-Check` trên RTX 5060 Laptop; tệp ngoài Git ở `implement/data/_e04-preflight/9683fa7-rtx5060-cu132/results/check/technical-check.json`):
+  - 2.330,7 giây ở 11 epoch;
+  - 4.029,3 giây ở 30 epoch;
+  - 10.287,5 giây ở 100 epoch.
+- Trong Git chỉ có `implement/results/check/technical-check.json`, và tệp này không có mục `x01-reduced`.
+
+## 6. Không được làm
+
+- Không tính chỉ số nào trên tập test ngoài lần chạy chính thức. Không gọi lại `run_full` không kèm `--verify` hay `--reproduce`. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
+- Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, thông tin cá nhân.
 - Không sửa kế hoạch (`plan/ke-hoach-du-an.md`) nếu người dùng không yêu cầu.
