@@ -63,10 +63,24 @@ def add_runs(par, text, size, color="ink", bold=False, ph="orange"):
         elif part.startswith("`"):
             run.text, f.name, f.color.rgb = part[1:-1], CODE, col
         else:
-            run.text, f.color.rgb = part, col
+            run.text, f.color.rgb = keep(part), col
 
 
 T.add_runs = add_runs   # textbox, box, table của template gọi qua tên này
+
+# Khoảng trắng không ngắt dòng, để PowerPoint không tách "[TL, tr. | 3]", "0,624 | ± 0,078", "K | = 4", "6 | bản".
+NBSP = "\u00a0"
+KEEP = [
+    (re.compile(r"\[(?:TL|TLT|NTC|ĐX|CXM)[^\]]*\]|\[−?\d+,\d+; −?\d+,\d+\]"), lambda m: m.group(0).replace(" ", NBSP)),
+    (re.compile(r" ([±=≥≤]) "), lambda m: f"{NBSP}{m.group(1)}{NBSP}"),
+    (re.compile(r"(\d) (?=[^\W\d_])"), lambda m: m.group(1) + NBSP),
+]
+
+
+def keep(text):
+    for pat, fn in KEEP:
+        text = pat.sub(fn, text)
+    return text
 
 
 def note(s, text):
@@ -632,7 +646,11 @@ def model_part(d):
         "• Không có cạnh def-use (`graph-v1` đã chuẩn hóa tên biến)",
         "• Embedding học từ đầu, không dùng InferCode",
         "• Cạnh tới nút ảo dùng hai chiều",
-        "• Số lớp L, số đầu K, lr chọn trên validation",
+        "• d_h, số lớp L, dropout, lr chọn trên validation; K = 4 cố định",
+        f"• Cấu hình final: d_h {FINAL['ssgnn']['config']['model']['d_h']}, "
+        f"L {FINAL['ssgnn']['config']['model']['num_layers']}, "
+        f"dropout {str(FINAL['ssgnn']['config']['model']['dropout']).replace('.', ',')}, "
+        f"lr {str(FINAL['ssgnn']['config']['train']['lr']).replace('.', ',')}",
     ], size=16)
     d.plain(s, L, 5.85, CW, 0.8, "red",
             "Kết quả là của **SS-GNN do nhóm hiện thực**: còn 11 điểm khác bài báo, ghi kèm tác động ở sổ căn cứ mục 14.",
@@ -669,7 +687,11 @@ def model_part(d):
         rect(s, x, y, 0.62, 0.4, fill=C["red"], shape=ROUND).adjustments[0] = 0.5
         textbox(s, x, y, 0.62, 0.4, t, size=13, color="white", bold=True, align=PP_ALIGN.CENTER,
                 anchor=MSO_ANCHOR.MIDDLE)
-    caption(s, L, 5.3, 10.2, "299.877 tham số (d_h 64, L 2) · B2: 264.101 · B3: 231.765", size=14)
+    def npar(m):
+        return f"{FINAL[m]['params']:,}".replace(",", ".")
+
+    caption(s, L, 5.3, 10.2, f"Cấu hình final: {npar('ssgnn')} tham số (d_h {FINAL['ssgnn']['config']['model']['d_h']}, "
+            f"L {FINAL['ssgnn']['config']['model']['num_layers']}) · B2: {npar('b2')} · B3: {npar('b3')}", size=14)
     d.plain(s, L, 5.85, CW, 0.8, "red",
             "**B2:** thay Tree-LSTM bằng trung bình embedding token.   **B3:** L = 0, bỏ GCN; MLP chỉ trên `h_syn`.",
             size=16)
@@ -764,12 +786,12 @@ def part4(d):
         mrow("B0a (mọi lời gọi)", "B0a"),
         mrow("B0b (gọi rồi ghi)", "B0b"),
         mrow("B1 (Slither)", "B1"),
-    ], [2.4] + [1.6] * 6, size=13, row_h=0.5)
-    caption(s, L, 4.95, CW, "P, R, F1, PR-AUC ở mức câu lệnh; trung bình ± độ lệch chuẩn qua 3 seed, làm tròn 3 chữ số. "
+    ], [2.4] + [1.6] * 6, size=13, row_h=0.45)
+    caption(s, L, 4.6, CW, "P, R, F1, PR-AUC ở mức câu lệnh; trung bình ± độ lệch chuẩn qua 3 seed, làm tròn 3 chữ số. "
             "B1 chỉ tính trên 2.321/2.327 tệp test Slither chạy được (99,74%).", size=13, h=0.6)
     (a, _), (b, _), (c, _) = diff("SS-GNN − B0a"), diff("SS-GNN − B0b"), diff("SS-GNN − B1")
-    d.box(s, L, 5.7, 5.8, 1.1, "teal", "Trả lời Q3 (so luật): có", [f"Hơn B0a {a}; hơn B0b {b}"], size=14)
-    d.box(s, C2, 5.7, 5.8, 1.1, "teal", "Trả lời Q4 (so Slither): có", [f"Hơn Slither {c}, trên tệp Slither chạy được"],
+    d.box(s, L, 5.6, 5.8, 1.1, "teal", "Trả lời Q3 (so luật): có", [f"Hơn B0a {a}; hơn B0b {b}"], size=14)
+    d.box(s, C2, 5.6, 5.8, 1.1, "teal", "Trả lời Q4 (so Slither): có", [f"Hơn Slither {c}, trên tệp Slither chạy được"],
           size=14)
 
     s = d.slide("Tree-LSTM và ngữ cảnh đồ thị có giúp không?", DANH,
@@ -780,7 +802,7 @@ def part4(d):
     ss = row(MAIN, "SS-GNN")
     (q1, q1_clear), (q2, q2_clear) = diff("SS-GNN − B2"), diff("SS-GNN − B3")
     d.table(s, L, 1.35, CW, [
-        ["Cấu hình", "F1 câu lệnh", "PR-AUC", "Hiệu F1 so với đầy đủ [bootstrap 95%]"],
+        ["Cấu hình", "F1 câu lệnh", "PR-AUC", "Hiệu F1 so với đầy đủ [95%]"],
         ["SS-GNN đầy đủ", f"**{r3(ss[4])}**", f"**{r3(ss[5])}**", "—"],
         ["Bỏ Tree-LSTM (B2)", r3(row(MAIN, "B2")[4]), r3(row(MAIN, "B2")[5]), q1],
         ["Bỏ đồ thị (B3)", r3(row(MAIN, "B3")[4]), r3(row(MAIN, "B3")[5]), q2],
@@ -806,7 +828,7 @@ def part4(d):
         r = row(rows, key)
         return [label, r3(r[4]), r3(r[5])]
 
-    d.table(s, L, 1.35, 6.3, [
+    d.table(s, L, 1.35, 5.9, [
         ["Phương pháp", "F1 câu lệnh", "PR-AUC"],
         frow("SS-GNN", MAIN, "SS-GNN"),
         frow("B2: attention theo loại", MAIN, "B2"),
@@ -814,7 +836,7 @@ def part4(d):
         frow("GGNN", X1, "RQ3 GGNN"),
         frow("GAT", X1, "RQ3 GAT"),
         frow("GATv2", X1, "RQ3 GATv2"),
-    ], [2.7, 1.8, 1.8], size=14, row_h=0.45)
+    ], [2.5, 1.7, 1.7], size=14, row_h=0.45)
     pairs = [(g, diff(f"B2 (không Tree-LSTM) − RQ3 {g}")) for g in ("GCN", "GGNN", "GAT", "GATv2")]
     d.table(s, 7.0, 1.35, 5.66, [["Chỉ đổi lớp GNN", "Hiệu F1 [95%]"]]
             + [[f"B2 − {g}", txt] for g, (txt, _) in pairs], [2.5, 3.16], size=14, row_h=0.45)
@@ -880,7 +902,7 @@ def part4(d):
         "• Chọn solc theo `pragma` → dựng đồ thị → dự đoán với τ",
         "• In hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng",
         "• Bản web: `.\\run-demo.ps1` ở gốc repo, bấm phím 1–4",
-        "• Dự phòng: mở `results/demo/*.html`",
+        "• Dự phòng: phát video demo, hoặc mở `results/demo/*.html`",
     ], size=15)
     d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Kịch bản", [
         f"**d1.** Gửi tiền rồi mới trừ số dư: báo dòng {dm['d1'][1]}, điểm **{dm['d1'][0]}**",
@@ -1002,6 +1024,22 @@ def closing(d):
     d.plain(s, L, 5.0, CW, 1.0, "blue",
             "Mọi lần chọn chỉ dùng **validation**, seed 0. Tập test chỉ đọc với cấu hình final.", size=17)
 
+    s = d.slide("Dự phòng: reentrancy vẫn còn xảy ra", NHI,
+                "Dùng khi bị hỏi 'reentrancy là lỗi cũ, giờ còn ai mắc'. Ngân hàng câu hỏi Q32. Nguồn đọc trực tiếp ngày "
+                "11/12/2026, ghi ở sổ căn cứ NTC-18 (Halborn, các vụ hack DeFi lớn nhất tháng 7/2025) và NTC-19 (OWASP "
+                "Smart Contract Top 10, mục SC05:2025 - Reentrancy). Bản xếp hạng sau 2025 nhóm chưa kiểm tra. Halborn "
+                "không mô tả chi tiết đường gọi lại trong vụ GMX, nên không nói vụ này thuộc dạng nào.")
+    for i, (c, big, lab) in enumerate((
+            ("red", "≈ 42 triệu USD", "GMX mất vì reentrancy, một trong các vụ hack DeFi lớn nhất tháng 7/2025 [NTC]"),
+            ("orange", "SC05:2025", "reentrancy vẫn nằm trong OWASP Smart Contract Top 10 bản 2025 [NTC]"),
+            ("blue", "Từ một bản vá", "lỗi của GMX sinh ra từ bản vá cho một lỗ hổng trước đó [NTC]"))):
+        d.stat(s, L + i * 4.05, 1.3, 3.85, 2.15, c, big, lab)
+    d.box(s, L, 3.85, CW, 2.2, "green", "Ý nghĩa với đồ án", [
+        "• Dạng đơn giản đã quen thuộc, có khóa dùng sẵn, nhưng reentrancy vẫn gây mất tiền thật",
+        "• Giá trị của bài báo nằm ở **phương pháp**: tự gán nhãn mức câu lệnh từ chỗ lập trình viên đặt khóa",
+        "• Hạn chế: mô hình chỉ thấy thân một hàm, nên không bắt được reentrancy đi qua nhiều hàm hay hợp đồng [ĐX]",
+    ], size=16)
+
     s = d.slide("Dự phòng: không so với 91,40% / 89,77%", DANH,
                 "Nếu bị hỏi 'mô hình của nhóm tốt hay kém hơn bài báo': không trả lời được bằng số, và nói rõ vì sao. "
                 "Table 7 còn chỗ không nhất quán: P và R của SS-GNN đảo chỗ so với Table 5, F1 của GAT tính lại là 78,53 "
@@ -1010,7 +1048,7 @@ def closing(d):
         "1. Đó là kết quả **cấp hợp đồng** [TL, tr. 5]; kết quả chính của nhóm là mức câu lệnh",
         "2. Khác dữ liệu: nhóm lọc trùng, chia theo nhóm; BSP_SC xáo rồi cắt theo đồ thị [NTC]",
         "3. Khác luật nhãn: nhóm đặt ở câu lệnh gọi ra ngoài; mẫu của tác giả đặt ở nút modifier [NTC]",
-        "4. Khác mô hình: không def-use, không InferCode, tự chọn L, K, lr",
+        "4. Khác mô hình: không def-use, không InferCode; d_h, L, K, lr do nhóm chọn",
         "5. Bảng mức câu lệnh của bài báo gộp 7 loại lỗ hổng [TLT-19, TLT-20]",
     ], size=16)
     d.plain(s, L, 4.75, CW, 1.0, "green",
@@ -1056,6 +1094,8 @@ def closing(d):
         "[6] T. Durieux và cộng sự. Empirical review of automated analysis tools on 47,587 Ethereum smart contracts "
         "(SmartBugs-wild). ICSE, 2020.",
         "[7] `sbp_dataset` của nhóm tác giả: github.com/smartcontract-detect-yzu/sbp_dataset",
+        "[8] Halborn. Month in Review: Top DeFi Hacks of July 2025. halborn.com, 2025.",
+        "[9] OWASP Smart Contract Top 10, SC05:2025 - Reentrancy. owasp.org, 2025.",
     ], size=15, spacing=8)
 
 
