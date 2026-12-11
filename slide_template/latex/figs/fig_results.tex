@@ -1,0 +1,26 @@
+% DRAW-SPEC
+% message: phương pháp đề xuất đạt F1 cao nhất so với hai baseline (SỐ LIỆU MINH HỌA, thay bằng kết quả thật).
+% reading-order: ba cột trái -> phải; cột đề xuất màu xanh, baseline màu xám; giá trị in trên đỉnh cột.
+% data/source: <bảng kết quả trong bài / file CSV của nhóm>; trung bình 5 lần chạy, thanh lỗi = độ lệch chuẩn.
+% encoding: đề xuất xanh đậm, baseline xám; trục y bắt đầu từ 0.
+% target: 80 mm x 52 mm; chữ >= 8 pt.
+\documentclass[11pt,border=0pt]{standalone}
+\input{../uitlab-figstyle}
+\begin{document}
+\begin{tikzpicture}[lab canvas]
+  \FigCanvas{80}{52}
+  \begin{axis}[lab axis,at={(14mm,11mm)},anchor=south west,width=60mm,height=36mm,
+      ybar,bar width=10mm,ymin=0,ymax=1.08,enlarge x limits=0.3,
+      symbolic x coords={Baseline 1,Baseline 2,Đề xuất},xtick=data,
+      ytick={0,0.5,1},yticklabels={0,{0,5},1},ylabel={F1 (trung bình 5 lần)},
+      axis x line*=bottom,nodes near coords,
+      every node near coord/.append style={font=\fsEight\bfseries,text=lab-ink,
+        /pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/use comma},
+      error bars/y dir=both,error bars/y explicit,
+      error bars/error bar style={lab-ink,line width=0.6pt}]
+    \addplot[fill=lab-grey!45,draw=none,bar shift=0pt] coordinates {(Baseline 1,0.81) +- (0,0.02) (Baseline 2,0.86) +- (0,0.015)};
+    \addplot[fill=lab-blue,draw=none,bar shift=0pt] coordinates {(Đề xuất,0.91) +- (0,0.01)};
+  \end{axis}
+  \node[note8,text=lab-red,anchor=north east] at (79.5,51.5) {số liệu minh họa};
+\end{tikzpicture}
+\end{document}

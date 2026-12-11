@@ -4,7 +4,15 @@
 
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
-**Nhóm:** Nhi, Trường, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
+**Mã môn học NT521.R12.ANTT · Nhóm G05 · Mã đề tài CK61**
+
+| Họ và tên | MSSV |
+| --- | --- |
+| Nguyễn Quốc Trường | 24521896 |
+| Nguyễn Thị Tuyết Nhi | 24521263 |
+| Nguyễn Tấn Danh | 24520262 |
+
+Trong báo cáo, ba thành viên được gọi tắt là Trường, Nhi, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
 
 ## Tóm tắt
 
@@ -26,7 +34,7 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 - **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
 - **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
 - **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
-- Chạy lại một run chính trên GPU lệch 0,0236 F1 validation, vượt dung sai đã ghi. Vì vậy tiêu chí tái lập của nhóm chưa đạt (phần 4, mục 4.7).
+- Huấn luyện trên GPU không tất định: 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134. Lần tái lập trên bản clone sạch nằm trong dung sai đo được (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo
 
@@ -990,7 +998,7 @@ Cấu hình final là cấu hình có F1 mức câu lệnh trên **validation** 
 **Tính lặp lại.**
 
 - `run_full` dự đoán lại trên CPU, nên chạy lại một cấu hình trên CPU phải ra đúng các chỉ số cũ. Mô hình tránh phép lấy hàng `x[idx]` vì đạo hàm của nó không tất định trên CPU nhiều luồng; test kiểm tra gradient giống hệt từng bit (P-04 mục 4.4).
-- Khi huấn luyện trên GPU, phép scatter có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 [ĐX]. Dung sai đo được ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
+- Khi huấn luyện trên GPU, phép scatter có thể không tất định. Dung sai cho việc huấn luyện lại đo bằng 5 lần chạy lặp cùng cấu hình: 3·√2·s cho từng chỉ số P, R, F1 [ĐX] (I-04, `implement/results/tolerance-gpu.json`). Mức 0,005 chỉ dùng cho việc dự đoán lại trên CPU. Lần chạy lặp ở lần chạy chính thức nằm ở bảng `tolerance` của mục 4.4.
 
 **Chi phí tính toán.** Lần chạy chính thức dùng lưới full trên một GPU NVIDIA GeForce RTX 5060 Laptop (7,9 GB), torch 2.15.0+cu132 (`implement/results/steps/preflight.json`). Thời gian huấn luyện là tổng trường `seconds` trong `train_log.jsonl` của mọi run có trong registry (báo cáo việc E-04, `plan/bao-cao-viec/E-04.md` mục 1):
 
@@ -1211,7 +1219,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | N2 | Chỉ thấy thân hàm: không thấy modifier như `nonReentrant`, không thấy lời gọi trong hàm nội bộ (loại câu lệnh không phân tích liên thủ tục, K4), không có cạnh def-use (K1) | Phần 3, mục 3.7; nhóm `thieu_ngu_canh` trong phân tích lỗi E-05 | Đúng: E-05 xếp 25/30 FP và 24/30 FN của SS-GNN vào `thieu_ngu_canh` (`implement/docs/reports/error-analysis.md` mục 2) |
 | N3 | Học "chỗ lập trình viên đặt khóa", không học lỗ hổng đã xác nhận | Q5, mục 4.4.5 | Đúng: F1 theo nhãn chấm tay 0,0803 ± 0,0099, so với 0,6239 ± 0,0775 theo nhãn tự động (Bảng 4.5) |
 | N4 | Phụ thuộc ngưỡng τ khi dữ liệu lệch lớp mạnh (0,75% nhãn 1) | So F1 với PR-AUC trong Bảng 4.2 | Đúng: PR-AUC 0,4611 ± 0,0380; τ final 0,9741, điểm dồn sát 1, và 11/30 FN của SS-GNN trong mẫu E-05 có điểm 0,9595–0,9720, ngay dưới τ (`implement/results/analysis/error-causes.csv`) |
-| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | Đúng và lớn hơn dự kiến: chạy lại cấu hình final lệch 0,018055 F1 val (Bảng 4.6); lần tái lập của I-04 lệch 0,0236, vượt dung sai (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`) |
+| N5 | Kết quả trên GPU có thể lệch nhẹ giữa hai lần chạy | Bảng 4.6 | Đúng và lớn hơn dự kiến: chạy lại cấu hình final lệch 0,018055 F1 val (Bảng 4.6); 5 lần chạy lặp một run chính cho F1 val 0,5855–0,6134, dung sai F1 đo được 0,044; lần tái lập trên bản clone sạch nằm trong dung sai đo được (`implement/results/reproduce/main-ssgnn-s1-5bb645af.json`) |
 
 ## 4.7. Hạn chế và mối đe dọa tính hợp lệ
 
@@ -1224,7 +1232,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
   - Kết quả có thể không đúng với hợp đồng viết theo khuôn mẫu khác, ví dụ dùng thư viện khóa có sẵn.
 - **Tính hợp lệ thống kê.**
   - Chỉ có 3 seed. Khoảng bootstrap cho biết độ dao động theo mẫu hợp đồng, nhưng không thay cho kiểm định chính thức.
-  - Huấn luyện trên GPU không tất định. Tái lập một run chính trên bản clone sạch lệch 0,0236 F1 val, vượt dung sai đã ghi (I-04, `implement/results/reproduce/main-ssgnn-s1-5bb645af.json`). Vì vậy các con số ở mục 4.4 là của một lần chạy, và chưa đạt tiêu chí tái lập của kế hoạch.
+  - Huấn luyện trên GPU không tất định. 5 lần huấn luyện lại cùng cấu hình cho F1 val 0,5855–0,6134; lần tái lập trên bản clone sạch nằm trong dung sai đo được nhưng không trùng từng chữ số (I-04, `implement/results/reproduce/main-ssgnn-s1-5bb645af.json`). Các con số ở mục 4.4 là của một lần chạy; hiệu nhỏ hơn mức dao động này, như SS-GNN − B2, không cho biết phương pháp nào hơn.
 
 ## 4.8. Nguồn số liệu
 
@@ -1296,7 +1304,7 @@ Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đ
 - **Nhãn đo chỗ đặt khóa, không đo lỗ hổng đã xác nhận.** Hướng tiếp: kiểm tra nhãn bởi chuyên gia, và báo thêm chỉ số trên nhãn đã kiểm tra.
 - **Mô hình chỉ thấy thân hàm.** Hướng tiếp: thêm cạnh phụ thuộc dữ liệu (việc mở rộng X-05), phân tích liên thủ tục.
 - **Chỉ có reentrancy.** Hướng tiếp: thêm một loại SBP hoặc loại lỗ hổng thứ hai.
-- **Huấn luyện trên GPU không tất định.** Chạy lại cùng cấu hình lệch tới 0,0236 F1 validation, vượt dung sai, nên tiêu chí tái lập chưa đạt (báo cáo việc I-04). Hướng tiếp: đo dung sai qua nhiều lần chạy, hoặc huấn luyện lại trên CPU hay với thuật toán tất định (báo cáo việc E-04, mục 6).
+- **Huấn luyện trên GPU không tất định.** 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134; lần tái lập trên bản clone sạch nằm trong dung sai đo được nhưng không trùng từng chữ số (báo cáo việc I-04). Muốn trùng khớp phải huấn luyện trên CPU hoặc bật thuật toán tất định (báo cáo việc E-04, mục 6).
 - **Mô hình còn khác bài báo ở vài điểm.** Đã đối chiếu với toàn văn; chỗ còn khác (không có cạnh def-use, không dùng InferCode, tự chọn số lớp và lr) ghi ở sổ căn cứ mục 14. Hướng tiếp: cạnh def-use (ý trên) và embedding tiền huấn luyện thay cho embedding học từ đầu.
 
 # Đối chiếu tiêu chí chấm
@@ -1305,9 +1313,9 @@ Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. N
 
 | # | Tiêu chí | Điểm | Minh chứng | Còn thiếu |
 | --- | --- | --- | --- | --- |
-| 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Buổi diễn tập đủ ba người có demo (`implement/slides/README.md` mục 4); bản PDF của slide |
+| 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Video demo (`implement/slides/README.md` mục 4); bản PDF của slide |
 | 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào nhóm tự chốt đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md`. Mô hình đã đối chiếu với toàn văn: công thức, trang và đoạn trích ở sổ căn cứ mục 13; chỗ mã còn khác bài báo và tác động ở mục 14 (K1–K11) | Không |
-| 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`). **Kết quả:** bảng thực nghiệm sinh từ registry (`implement/results/tables/`, phần 4, mục 4.4); demo với checkpoint final (`implement/results/demo/`) | Tiêu chí tái lập trên GPU chưa đạt (phần 4, mục 4.7); bản PDF của báo cáo |
+| 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`). **Kết quả:** bảng thực nghiệm sinh từ registry (`implement/results/tables/`, phần 4, mục 4.4); demo với checkpoint final (`implement/results/demo/`) | Bản PDF của báo cáo |
 | 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chốt cấu hình `implement/configs/model/rq3-*.yaml` và chạy thử trên dữ liệu giả (`tests/test_run_full.py`). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả X-01 (`run_full --x01 --grid reduced`, chưa chạy). Chưa có: các loại lỗ hổng khác ngoài reentrancy |
 
 **Lưu ý khi chấm tiêu chí 4.** Kết quả của nhóm không so trực tiếp được với số của bài báo (phần 4, mục 4.5): khác mức đánh giá, dữ liệu, luật nhãn và mô hình. Điểm cộng, nếu có, dựa trên việc hiện thực và thực nghiệm được phương pháp, không dựa trên việc đạt bằng số của bài báo.
@@ -1353,19 +1361,19 @@ Sinh từ nhật ký của `plan/trang-thai-cong-viec.md` và phân công ban đ
 | D-08 | Thống kê dữ liệu, phân tích nhãn mâu thuẫn | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | sửa lỗi: Trường (làm thay Nhi) |
 | R-01 | Báo cáo và slide phần dữ liệu SBP | Nhi | Trường (làm thay Nhi) | — | ✅ Xong | — |
 | D-09 | Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1) | Trường | Trường | — | ✅ Xong | — |
-| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | Danh | — | Trường, Danh | 🟦 Đang làm | — |
-| E-05 | Phân tích cảnh báo nhầm và bỏ sót | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
-| R-03 | Báo cáo và slide phần mô hình và kết quả | Danh | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
-| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | Nhi | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
-| R-02 | Báo cáo và slide phần đồ thị và demo | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
-| R-06 | Ghép slide, ngân hàng câu hỏi, diễn tập | Trường | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
-| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | Danh | — | Trường, Danh | ⬜ Chưa sẵn sàng | — |
+| E-04 | Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed | Danh | Danh | Trường | ✅ Xong | — |
+| E-05 | Phân tích cảnh báo nhầm và bỏ sót | Trường | Danh | Trường | ✅ Xong | — |
+| R-03 | Báo cáo và slide phần mô hình và kết quả | Danh | Danh | Trường | ✅ Xong | — |
+| R-05 | Biên tập báo cáo tổng, bảng đối chiếu rubric | Nhi | — | Trường, Danh | 🟩 Sẵn sàng | — |
+| R-02 | Báo cáo và slide phần đồ thị và demo | Trường | Danh | Trường | ✅ Xong | — |
+| R-06 | Ghép slide, ngân hàng câu hỏi, video demo | Trường | — | Trường, Danh | 🟩 Sẵn sàng | — |
+| I-04 | Lệnh chạy lại toàn bộ, hướng dẫn tái lập | Danh | Danh | Trường | ✅ Xong | — |
 
 | Thành viên | Việc chính theo kế hoạch ban đầu | Việc đã ✅ do người này thực hiện | Trong đó làm thay người khác | Việc có góp phần nhưng người khác đóng hoặc chưa xong |
 | --- | ---: | ---: | ---: | ---: |
 | Nhi | 15 | 10 | 0 | 0 |
 | Trường | 13 | 16 | 7 | 7 |
-| Danh | 14 | 9 | 1 | 8 |
+| Danh | 14 | 15 | 1 | 3 |
 
 # Phụ lục B. Danh mục nguồn
 

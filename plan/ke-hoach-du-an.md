@@ -314,7 +314,7 @@ flowchart LR
 | 4. Chia dữ liệu, kiểm định nhãn, baseline | Dữ liệu sạch, chia không rò rỉ; đo chất lượng nhãn; có baseline | I-02 | D-06, D-07, D-09, D-10, D-08, E-02, E-03 | Kiểm tra rò rỉ đạt; `data-v1` được gắn tag; B0 và B1 sinh dự đoán hợp lệ trên test |
 | 5. Thực nghiệm và phân tích | Kết quả chính, ablation, phân tích lỗi | Chặng 4 | E-04, E-05 | Mọi số trong bảng truy được về một lần chạy; checkpoint chính được chốt |
 | 6. Demo và tái lập | Chứng minh luồng từ `.sol` đến câu lệnh nghi ngờ; chạy lại được | E-04 (I-03 bắt đầu được sau I-01, dùng checkpoint mock) | I-03, I-04 | Test demo đạt; bản clone mới chạy lại ra đúng chỉ số |
-| 7. Báo cáo và thuyết trình | Minh chứng đủ rubric | Bản nháp từ đặc tả; bản cuối cần chặng 5–6 | R-01…R-06 | Bảng đối chiếu rubric đủ minh chứng; diễn tập trọn bài có demo |
+| 7. Báo cáo và thuyết trình | Minh chứng đủ rubric | Bản nháp từ đặc tả; bản cuối cần chặng 5–6 | R-01…R-06 | Bảng đối chiếu rubric đủ minh chứng; có video demo |
 
 ### 5.2. Làm song song, không phải chờ
 
@@ -346,7 +346,7 @@ P-03 → G-01 → G-02 → D-05 → G-04 (cần G-03) → D-06 → E-04 → R-03
 | 7. Kiểm định và baseline | E-02, E-03, D-07, I-03 (với checkpoint giả) | Có nhãn chấm tay lượt 1; có dự đoán của B0 và B1 |
 | 8. Thực nghiệm | **E-04**, D-09, D-08 (khi D-09 xong), R-01 (phần phương pháp), I-03 (tiếp) | Bảng kết quả chính đã chốt; mọi số truy được về registry |
 | 9. Phân tích | E-05, R-03, R-01 (phần kết quả), I-03 thay checkpoint thật | Có phân tích lỗi; demo chạy với mô hình thật |
-| 10. Hoàn thiện | I-04, R-02, R-06, **R-05** (việc cuối cùng, khi R-02 xong) | Bản clone mới chạy lại ra đúng chỉ số; báo cáo và slide đủ minh chứng; diễn tập xong |
+| 10. Hoàn thiện | I-04, R-02, R-06, **R-05** (việc cuối cùng, khi R-02 xong) | Bản clone mới chạy lại ra đúng chỉ số; báo cáo và slide đủ minh chứng; có video demo |
 
 **Ghi chú về thứ tự**
 
@@ -456,7 +456,7 @@ Mỗi phần báo cáo có slide tương ứng. Slide dùng một mẫu thống 
 | R-02 | Phần biểu diễn mã, demo, baseline Slither và phân tích lỗi; sơ đồ "cây AST trong nút CFG" vẽ từ một fixture thật; kịch bản demo trực tiếp và phương án dự phòng (ảnh chụp hoặc bản ghi đầu ra) | G-04, I-03, E-03, E-05 | `report/03-bieu-dien-ma-demo.md`; `slides/03-bieu-dien-ma-demo.md` | Sơ đồ khớp đầu ra G-04 của fixture minh họa; kịch bản demo chạy được theo `demo-guide.md` |
 | R-03 | Phần mô hình SS-GNN (ghi rõ TL, ĐX, CXM), thực nghiệm, bảng kết quả; trả lời Q1–Q5 theo luật kết luận đã chốt; X-01 nếu đã chạy; giải thích vì sao không so trực tiếp với số của bài báo; sơ đồ kiến trúc do nhóm vẽ | E-04 | `report/04-mo-hinh-thuc-nghiem.md`; `slides/04-mo-hinh-thuc-nghiem.md` | Mọi số trong bảng truy được về registry; có mục ưu và nhược điểm của phương pháp gắn với kết quả thực nghiệm |
 | R-05 | Biên tập báo cáo tổng: ghép các phần bằng `python -m sbpvd.scripts.build_report`; thống nhất thuật ngữ; mở đầu, kết luận; bảng đối chiếu rubric 1-3-5-1 kèm minh chứng; danh mục nguồn; rà nhãn TL/ĐX/CXM; xuất PDF | R-01, R-02, R-03, R-04, E-05 | `report/bao-cao.md` và bản PDF | Mỗi tiêu chí rubric có ≥1 minh chứng dẫn tới tệp hoặc kết quả cụ thể; không mục CXM nào bị trình bày như TL; `build_report --check` không còn chỗ chờ |
-| R-06 | Ghép slide và diễn tập: thứ tự trình bày; ngân hàng ≥15 câu hỏi phản biện, mỗi câu có ý trả lời và nguồn; một lượt diễn tập trọn bài có demo | R-01, R-02, R-03, R-04, I-03 | `slides/`; `docs/qa-bank.md` | Diễn tập trọn bài; demo chạy trực tiếp hoặc dùng phương án dự phòng; mỗi câu hỏi có ý trả lời và nguồn |
+| R-06 | Ghép slide và video demo: thứ tự trình bày; ngân hàng ≥15 câu hỏi phản biện, mỗi câu có ý trả lời và nguồn; một video demo chạy với checkpoint final | R-01, R-02, R-03, R-04, I-03 | `slides/`; `docs/qa-bank.md` | Có video demo theo kịch bản ở `slides/README.md` mục 4, quay với checkpoint final hoặc phương án dự phòng; mỗi câu hỏi có ý trả lời và nguồn |
 
 ### 6.9. Việc mở rộng (tùy chọn)
 
@@ -605,7 +605,7 @@ Mọi lệnh chạy có dạng `python -m sbpvd...`, để chạy giống nhau t
 
 | Tiêu chí | Điểm | Minh chứng | Việc liên quan | Mức đáp ứng của phần cốt lõi |
 | --- | --- | --- | --- | --- |
-| Hiểu ngữ cảnh, vai trò, vấn đề của bài toán; kỹ năng thuyết trình | 1 | Phần bối cảnh trong báo cáo và slide; buổi diễn tập | R-04, R-06, P-01 | Đáp ứng đầy đủ |
+| Hiểu ngữ cảnh, vai trò, vấn đề của bài toán; kỹ năng thuyết trình | 1 | Phần bối cảnh trong báo cáo và slide; video demo | R-04, R-06, P-01 | Đáp ứng đầy đủ |
 | Nắm bắt và giải thích phương pháp, kỹ thuật | 3 | Ba phần phương pháp ứng với ba trụ cột của bài báo (SBP, đồ thị mã, SS-GNN); sơ đồ do nhóm vẽ; công thức có trang của toàn văn | P-02, P-03, P-04, R-01, R-02, R-03 | Đáp ứng; chỗ nào nhóm tự thiết kế thì ghi ĐX |
 | Hiện thực và demo; biện luận ưu, nhược điểm | 5 | Pipeline chạy được từ `.sol` đến câu lệnh nghi ngờ; bảng thực nghiệm có baseline và ablation; kiểm định nhãn; phân tích lỗi; hạn chế | D-01…D-10, G-01…G-05, M-01…M-04, E-01…E-05, I-01…I-04 | Đáp ứng nhánh "không có mã nguồn công khai" |
 | Điểm cộng xuất sắc: hiện thực phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | Mô hình theo đúng công thức của toàn văn; X-01 là kịch bản RQ3 của bài báo; RQ2 (mức câu lệnh, so với Slither) có trong E-04; đánh giá mức hợp đồng có trong E-04; X-07, X-02 bổ sung | E-04, X-01, X-07, X-02 | **Một phần.** Chỉ có reentrancy, trong khi bài báo xét 7 loại lỗ hổng; không cài lại các baseline học sâu của RQ1 và Smartcheck. Vì vậy chỉ thực nghiệm được kịch bản *tương tự* trên phạm vi rút gọn |
@@ -667,7 +667,7 @@ Trạng thái chi tiết của từng việc ở [trang-thai-cong-viec.md](trang
   1. E-04 xong;
   2. E-05, R-03, I-04, và chốt demo I-03 với checkpoint final;
   3. R-02;
-  4. R-06 (diễn tập) và R-05 (báo cáo tổng, PDF).
+  4. R-06 (video demo) và R-05 (báo cáo tổng, PDF).
 
   Sau E-04, phiên AI agent theo `prompt/prompt-sau-train.md` làm phần lớn các bước này.
 - **Mở rộng, ưu tiên đầu:** X-01. Chạy bằng `.\run-full.ps1 -X01 -Grid reduced`; lệnh chỉ chạy được sau khi có `results/DONE.json` của E-04.
