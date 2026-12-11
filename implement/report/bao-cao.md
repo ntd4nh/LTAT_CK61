@@ -28,12 +28,13 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 
 **Kết quả trên tập test** (lần chạy chính thức, lưới full, GPU; phần 4, mục 4.4):
 
-- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp so sánh (Bảng 4.2).
+- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp của E-04 (Bảng 4.2).
 - **Q1, Tree-LSTM:** chưa thấy khác biệt rõ so với B2, mô hình bỏ Tree-LSTM. Hiệu F1 là 0,0122, khoảng bootstrap 95% [−0,0581; 0,0827].
 - **Q2, ngữ cảnh đồ thị:** có giúp. SS-GNN hơn B3 0,0863 F1, khoảng [0,0079; 0,1620], dù cận dưới sát 0.
 - **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
 - **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
 - **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
+- **Kịch bản RQ3 (X-01):** bốn GNN phổ biến (GCN, GGNN, GAT, GATv2) đạt F1 0,4861–0,5165, GGNN ngang SS-GNN. Cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ, nên kết luận RQ3 của bài báo chưa được tái hiện (phần 4, mục 4.9).
 - Huấn luyện trên GPU không tất định: 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134. Lần tái lập trên bản clone sạch nằm trong dung sai đo được (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo
@@ -1262,7 +1263,65 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 - Lưới thu gọn (6 cấu hình mỗi phương pháp), seed 0 để chọn, 3 seed trên test, khóa test và bootstrap ghép cặp như E-04. Mỗi (phương pháp, seed) chạy trên test đúng một lần.
 - Không so với số của Table 7 (sổ căn cứ TLT-21, mục 4.5).
 
-**Tình trạng.** Chưa có kết quả thật. Lệnh `python -m sbpvd.scripts.run_full --x01 --grid reduced` đã chạy thông trên dữ liệu giả (`tests/test_run_full.py::test_x01_runs_after_e04_with_its_own_rows_and_test_lock`): từ chối chạy khi E-04 chưa xong, thêm dòng `X1-tune`, `X1-main` vào registry, `--verify` đạt, chạy lại không đổi registry. Trên `data-v1`, X-01 chạy sau khi E-04 đã ✅, theo luật việc mở rộng của `AGENTS.md`. Bảng và hình sẽ sinh vào `implement/results/x01/` và `implement/docs/reports/experiments.md` mục 8; phần này chỉ ghi là đã thực nghiệm khi các dòng `X1-main` có trong registry.
+**Kết quả trên test.** Lệnh `python -m sbpvd.scripts.run_full --x01 --grid reduced` chạy trên GPU ngày 11/12/2026, sau khi E-04 đã ✅ (trước đó lệnh đã chạy thông trên dữ liệu giả, `tests/test_run_full.py::test_x01_runs_after_e04_with_its_own_rows_and_test_lock`). Registry có 24 run `X1-tune` và 12 dòng test `X1-main`; `run_full --verify` đạt (120 dòng, 24 dòng test). Ba bảng dưới đây chép nguyên từ `implement/results/x01/tables/`, sinh từ registry, không gõ tay; hình ở `implement/results/x01/figures/`.
+
+**Bảng 4.7. Chọn cấu hình cho bốn GNN phổ biến trên validation (X1-tune)**
+
+<!-- AUTO:x01-tune -->
+Lưới: **reduced**.
+
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| RQ3 GCN | 6 | 0,5321 | `x01-tune-rq3-gcn-04-d0363df8` |
+| RQ3 GGNN | 6 | 0,5278 | `x01-tune-rq3-ggnn-04-72c74dbf` |
+| RQ3 GAT | 6 | 0,5409 | `x01-tune-rq3-gat-02-7056d17e` |
+| RQ3 GATv2 | 6 | 0,5530 | `x01-tune-rq3-gatv2-02-06c81a4c` |
+<!-- /AUTO:x01-tune -->
+
+**Bảng 4.8. Kết quả trên test của bốn GNN phổ biến, cùng SS-GNN và B2 của E-04 (X1-main)**
+
+<!-- AUTO:x01-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B2 (không Tree-LSTM) | 3 | 0,4496 ± 0,0349 | 0,5797 ± 0,0555 | 0,5040 ± 0,0066 | 0,4562 ± 0,0203 | 0,5073 ± 0,0062 | 0,5061 ± 0,0345 | `tune-b2-22-c0d5c451`, `main-b2-s1-5c195957`, `main-b2-s2-69b354c2` |
+| RQ3 GCN | 3 | 0,4509 ± 0,0312 | 0,5579 ± 0,0078 | 0,4983 ± 0,0200 | 0,4633 ± 0,0271 | 0,5214 ± 0,0179 | 0,5294 ± 0,0266 | `x01-tune-rq3-gcn-04-d0363df8`, `x01-main-rq3-gcn-s1-07b28f29`, `x01-main-rq3-gcn-s2-1fa4f628` |
+| RQ3 GGNN | 3 | 0,4812 ± 0,0372 | 0,5649 ± 0,0723 | 0,5165 ± 0,0201 | 0,4945 ± 0,0056 | 0,5399 ± 0,0275 | 0,5173 ± 0,0186 | `x01-tune-rq3-ggnn-04-72c74dbf`, `x01-main-rq3-ggnn-s1-f41a6083`, `x01-main-rq3-ggnn-s2-1fbaf0ff` |
+| RQ3 GAT | 3 | 0,4985 ± 0,0101 | 0,5146 ± 0,0544 | 0,5052 ± 0,0211 | 0,4780 ± 0,0208 | 0,5241 ± 0,0298 | 0,4913 ± 0,0045 | `x01-tune-rq3-gat-02-7056d17e`, `x01-main-rq3-gat-s1-13ab52f8`, `x01-main-rq3-gat-s2-f62e0188` |
+| RQ3 GATv2 | 3 | 0,4584 ± 0,0092 | 0,5188 ± 0,0406 | 0,4861 ± 0,0171 | 0,4585 ± 0,0221 | 0,5096 ± 0,0180 | 0,4950 ± 0,0148 | `x01-tune-rq3-gatv2-02-06c81a4c`, `x01-main-rq3-gatv2-s1-372237fd`, `x01-main-rq3-gatv2-s2-7bdfc6d2` |
+<!-- /AUTO:x01-main -->
+
+**Bảng 4.9. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-01)**
+
+<!-- AUTO:x01-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| B2 (không Tree-LSTM) − RQ3 GCN | 0,0057 | [-0,0378; 0,0551] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GGNN | -0,0128 | [-0,0666; 0,0439] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GAT | -0,0013 | [-0,0452; 0,0509] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GATv2 | 0,0177 | [-0,0273; 0,0666] | không | 3000 |
+| SS-GNN − RQ3 GCN | 0,0179 | [-0,0603; 0,1106] | không | 3000 |
+| SS-GNN − RQ3 GGNN | -0,0006 | [-0,0723; 0,1007] | không | 3000 |
+| SS-GNN − RQ3 GAT | 0,0109 | [-0,0732; 0,1050] | không | 3000 |
+| SS-GNN − RQ3 GATv2 | 0,0299 | [-0,0513; 0,1045] | không | 3000 |
+<!-- /AUTO:x01-bootstrap -->
+
+**Đọc kết quả** theo luật kết luận đã chốt ở mục 4.4:
+
+- **B2 − rq3-\*: chưa thấy khác biệt rõ ở cả bốn phép.** Hiệu F1 trung bình từ −0,0128 (GGNN) tới 0,0177 (GATv2), khoảng 95% đều chứa 0. Trên cùng biểu diễn túi token, attention theo loại câu lệnh chưa cho thấy hơn GCN, GGNN, GAT hay GATv2.
+- **SS-GNN − rq3-\*: chưa thấy khác biệt rõ ở cả bốn phép.** Hiệu F1 trung bình từ −0,0006 (GGNN) tới 0,0299 (GATv2), khoảng 95% đều chứa 0. GGNN đạt F1 0,5165 ± 0,0201, ngang SS-GNN (0,5166 ± 0,0344), và có PR-AUC cao nhất trong sáu phương pháp (0,4945 ± 0,0056).
+- Mọi hiệu trung bình đều nhỏ hơn dung sai F1 của một lần chạy lại trên GPU (0,044; `implement/results/tolerance-gpu.json`).
+- **Lưới không cân bằng, và nghiêng về SS-GNN, B2.** Theo kế hoạch, bốn `rq3-*` chọn từ lưới thu gọn (6 cấu hình, d_h = 64, dropout 0,1), còn SS-GNN và B2 chọn từ lưới full của E-04 (24 cấu hình). Được dò kỹ hơn mà SS-GNN và B2 vẫn không hơn rõ, nên kết luận "chưa thấy khác biệt rõ" không đến từ việc hai mô hình này bị thiệt về lưới [ĐX].
+
+**So với kết luận của bài báo, chỉ về chiều, không so số.** Ở RQ3, bài báo kết luận mô hình của họ hơn cả bốn GNN phổ biến và giải thích bằng Tree-LSTM cùng attention theo loại câu lệnh [TLT-21, TLT-22]. Trên dữ liệu và nhãn của nhóm, kết luận này chưa được tái hiện. Một số giải thích khả dĩ, chưa kiểm [ĐX]:
+
+- mọi câu lệnh nhãn 1 đều có lời gọi ra ngoài (mục 2.6 của phần 2), và token của câu lệnh đã mang dạng lời gọi (`call`, `transfer`, …), nên lớp GNN nào cũng nắm được tín hiệu chính;
+- nhãn nhiễu (chỉ 2/75 câu lệnh nhãn 1 khai thác được, phần 2, mục 2.7) giới hạn mức các mô hình có thể tách khỏi nhau;
+- mô hình của nhóm thiếu cạnh def-use và InferCode (K1, K2), hai thành phần mà bài báo có.
+
+Kết quả này cùng chiều với Q1 (mục 4.4.1): Tree-LSTM cũng chưa cho thấy giúp ích.
+
+**Quá trình chạy.** 24 run tune và 8 run main mới; run seed 0 của mỗi phương pháp là run tune được chọn, như E-04. Tổng 2.075 epoch, khoảng 2,3 giờ GPU (cộng trường `seconds` trong `train_log.jsonl` của 32 run). Lệnh bị ngắt ba lần và chạy tiếp từ trạng thái đã lưu: máy tắt giữa chừng, người dùng dừng để dùng máy, và cửa sổ chạy bị đóng. Lần ngắt thứ ba rơi vào lúc đang dự đoán test của `x01-main-rq3-ggnn-s2-1fbaf0ff`, trước khi dòng test được ghi vào registry; khi chạy tiếp, lệnh dự đoán lại với checkpoint và ngưỡng đã cố định, và ghi đúng một dòng test cho cặp này.
 
 # 5. Kết luận
 
@@ -1296,8 +1355,11 @@ Kết luận theo luật đã chốt trước khi chạy (phần 4, mục 4.4). 
 - **Q5, ảnh hưởng của nhiễu nhãn:** rất lớn.
   - Trên 150 câu lệnh của D-07, F1 của SS-GNN là 0,6239 ± 0,0775 theo nhãn tự động và 0,0803 ± 0,0099 theo nhãn chấm tay, vì nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.
   - Phân tích lỗi E-05 xếp 25/30 cảnh báo nhầm và 24/30 bỏ sót của SS-GNN vào nhóm "thiếu ngữ cảnh ngoài hàm" (`implement/docs/reports/error-analysis.md`).
+- **Kịch bản RQ3 (X-01), attention theo loại câu lệnh có hơn GNN phổ biến không:** chưa thấy khác biệt rõ.
+  - Trên test, GCN, GGNN, GAT, GATv2 đạt F1 câu lệnh 0,4983, 0,5165, 0,5052, 0,4861 (3 seed, lưới thu gọn); B2 đạt 0,5040, SS-GNN 0,5166.
+  - Cả 8 hiệu B2 − rq3-\* và SS-GNN − rq3-\* có khoảng 95% chứa 0 (`implement/results/x01/bootstrap.json`).
 
-Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đặt khóa tốt hơn rõ so với luật và Slither, và phần học trên đồ thị có giúp. Nhưng thí nghiệm chưa cho thấy Tree-LSTM giúp ích. Phần lớn lỗi còn lại cần thông tin nằm ngoài thân hàm.
+Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đặt khóa tốt hơn rõ so với luật và Slither, và phần học trên đồ thị có giúp. Nhưng thí nghiệm chưa cho thấy Tree-LSTM giúp ích, cũng chưa cho thấy attention theo loại câu lệnh hơn các GNN phổ biến (X-01). Phần lớn lỗi còn lại cần thông tin nằm ngoài thân hàm.
 
 ## 5.3. Hạn chế chính và hướng tiếp
 
@@ -1316,7 +1378,7 @@ Tiêu chí lấy từ yêu cầu đồ án (`docs/Project.md`), thang 1-3-5-1. N
 | 1 | Hiểu rõ ngữ cảnh, vai trò, vấn đề của bài toán và kỹ năng thuyết trình | 1 | Phần 1 của báo cáo (`implement/report/01-boi-canh.md`): reentrancy, hai thách thức của bài báo, phát biểu bài toán; slide bốn phần (`implement/slides/`); 24 câu hỏi phản biện có người trả lời chính (`implement/docs/qa-bank.md`) | Video demo (`implement/slides/README.md` mục 4); bản PDF của slide |
 | 2 | Nắm bắt và giải thích được phương pháp, kỹ thuật | 3 | Mỗi trụ cột của bài báo có một phần riêng, do người hiện thực trụ cột đó trình bày: SBP (phần 2), đồ thị mã (phần 3), SS-GNN (phần 4). Ba đặc tả `implement/docs/specs/sbp-label-spec.md`, `code-graph-spec.md`, `model-eval-protocol.md`. Sơ đồ do nhóm vẽ: Hình 2.1, Hình 4.1, và các hình sinh từ bộ dựng đồ thị ở phần 3. Phần nào nhóm tự chốt đều ghi [ĐX] hoặc [CXM]; sổ căn cứ `implement/docs/evidence-log.md`. Mô hình đã đối chiếu với toàn văn: công thức, trang và đoạn trích ở sổ căn cứ mục 13; chỗ mã còn khác bài báo và tác động ở mục 14 (K1–K11) | Không |
 | 3 | Hiện thực và demo; biện luận, phân tích ưu và nhược điểm | 5 | **Hiện thực:** mã `implement/src/sbpvd/` (dữ liệu, đồ thị, mô hình, huấn luyện, đánh giá) với bộ test `implement/tests/`; bộ dữ liệu `data-v1` (tag Git `data-v1`, `implement/configs/data-v1.lock.json`). **Demo:** `python -m sbpvd.demo`, 5 tệp mẫu, `implement/docs/demo-guide.md`, kịch bản ở phần 3, mục 3.9. **Biện luận:** hạn chế của dữ liệu (phần 2, mục 2.9), của biểu diễn (phần 3, mục 3.7), ưu và nhược điểm gắn với kết quả (phần 4, mục 4.6), phân tích lỗi (`implement/docs/reports/error-analysis.md`). **Kết quả:** bảng thực nghiệm sinh từ registry (`implement/results/tables/`, phần 4, mục 4.4); demo với checkpoint final (`implement/results/demo/`) | Bản PDF của báo cáo |
-| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chốt cấu hình `implement/configs/model/rq3-*.yaml` và chạy thử trên dữ liệu giả (`tests/test_run_full.py`). Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Kết quả X-01 (`run_full --x01 --grid reduced`, chưa chạy). Chưa có: các loại lỗ hổng khác ngoài reentrancy |
+| 4 | Điểm cộng: hiện thực được phương pháp và thực nghiệm kịch bản được đề cập trong tài liệu | 1 | SS-GNN hiện thực theo pt. 1–6 của toàn văn (`arch: paper`, `implement/src/sbpvd/models/ssgnn.py`), huấn luyện trên dữ liệu dựng theo ý tưởng SBP của bài báo, ở mức câu lệnh và mức hợp đồng; có thí nghiệm bỏ từng thành phần (B2, B3) và so với công cụ phân tích tĩnh (B1). Kịch bản của bài báo được chọn để làm: RQ3, so lớp GNN (X-01; phần 4, mục 4.9; P-04 mục 3.3), đã chạy trên `data-v1` (24 run tune và 12 dòng test trong registry; `implement/results/x01/`): bốn GNN phổ biến chưa khác rõ so với B2 và SS-GNN. Lệnh chạy lại toàn bộ: `run-full.ps1`, `implement/docs/reproduce.md` | Chưa có: các loại lỗ hổng khác ngoài reentrancy |
 
 **Lưu ý khi chấm tiêu chí 4.** Kết quả của nhóm không so trực tiếp được với số của bài báo (phần 4, mục 4.5): khác mức đánh giá, dữ liệu, luật nhãn và mô hình. Điểm cộng, nếu có, dựa trên việc hiện thực và thực nghiệm được phương pháp, không dựa trên việc đạt bằng số của bài báo.
 
@@ -1373,7 +1435,7 @@ Sinh từ nhật ký của `plan/trang-thai-cong-viec.md` và phân công ban đ
 | --- | ---: | ---: | ---: | ---: |
 | Nhi | 15 | 10 | 0 | 0 |
 | Trường | 13 | 16 | 7 | 7 |
-| Danh | 14 | 15 | 1 | 3 |
+| Danh | 14 | 16 | 1 | 3 |
 
 # Phụ lục B. Danh mục nguồn
 

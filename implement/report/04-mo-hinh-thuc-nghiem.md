@@ -408,4 +408,62 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 - Lưới thu gọn (6 cấu hình mỗi phương pháp), seed 0 để chọn, 3 seed trên test, khóa test và bootstrap ghép cặp như E-04. Mỗi (phương pháp, seed) chạy trên test đúng một lần.
 - Không so với số của Table 7 (sổ căn cứ TLT-21, mục 4.5).
 
-**Tình trạng.** Chưa có kết quả thật. Lệnh `python -m sbpvd.scripts.run_full --x01 --grid reduced` đã chạy thông trên dữ liệu giả (`tests/test_run_full.py::test_x01_runs_after_e04_with_its_own_rows_and_test_lock`): từ chối chạy khi E-04 chưa xong, thêm dòng `X1-tune`, `X1-main` vào registry, `--verify` đạt, chạy lại không đổi registry. Trên `data-v1`, X-01 chạy sau khi E-04 đã ✅, theo luật việc mở rộng của `AGENTS.md`. Bảng và hình sẽ sinh vào `implement/results/x01/` và `implement/docs/reports/experiments.md` mục 8; phần này chỉ ghi là đã thực nghiệm khi các dòng `X1-main` có trong registry.
+**Kết quả trên test.** Lệnh `python -m sbpvd.scripts.run_full --x01 --grid reduced` chạy trên GPU ngày 11/12/2026, sau khi E-04 đã ✅ (trước đó lệnh đã chạy thông trên dữ liệu giả, `tests/test_run_full.py::test_x01_runs_after_e04_with_its_own_rows_and_test_lock`). Registry có 24 run `X1-tune` và 12 dòng test `X1-main`; `run_full --verify` đạt (120 dòng, 24 dòng test). Ba bảng dưới đây chép nguyên từ `implement/results/x01/tables/`, sinh từ registry, không gõ tay; hình ở `implement/results/x01/figures/`.
+
+**Bảng 4.7. Chọn cấu hình cho bốn GNN phổ biến trên validation (X1-tune)**
+
+<!-- AUTO:x01-tune -->
+Lưới: **reduced**.
+
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| RQ3 GCN | 6 | 0,5321 | `x01-tune-rq3-gcn-04-d0363df8` |
+| RQ3 GGNN | 6 | 0,5278 | `x01-tune-rq3-ggnn-04-72c74dbf` |
+| RQ3 GAT | 6 | 0,5409 | `x01-tune-rq3-gat-02-7056d17e` |
+| RQ3 GATv2 | 6 | 0,5530 | `x01-tune-rq3-gatv2-02-06c81a4c` |
+<!-- /AUTO:x01-tune -->
+
+**Bảng 4.8. Kết quả trên test của bốn GNN phổ biến, cùng SS-GNN và B2 của E-04 (X1-main)**
+
+<!-- AUTO:x01-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B2 (không Tree-LSTM) | 3 | 0,4496 ± 0,0349 | 0,5797 ± 0,0555 | 0,5040 ± 0,0066 | 0,4562 ± 0,0203 | 0,5073 ± 0,0062 | 0,5061 ± 0,0345 | `tune-b2-22-c0d5c451`, `main-b2-s1-5c195957`, `main-b2-s2-69b354c2` |
+| RQ3 GCN | 3 | 0,4509 ± 0,0312 | 0,5579 ± 0,0078 | 0,4983 ± 0,0200 | 0,4633 ± 0,0271 | 0,5214 ± 0,0179 | 0,5294 ± 0,0266 | `x01-tune-rq3-gcn-04-d0363df8`, `x01-main-rq3-gcn-s1-07b28f29`, `x01-main-rq3-gcn-s2-1fa4f628` |
+| RQ3 GGNN | 3 | 0,4812 ± 0,0372 | 0,5649 ± 0,0723 | 0,5165 ± 0,0201 | 0,4945 ± 0,0056 | 0,5399 ± 0,0275 | 0,5173 ± 0,0186 | `x01-tune-rq3-ggnn-04-72c74dbf`, `x01-main-rq3-ggnn-s1-f41a6083`, `x01-main-rq3-ggnn-s2-1fbaf0ff` |
+| RQ3 GAT | 3 | 0,4985 ± 0,0101 | 0,5146 ± 0,0544 | 0,5052 ± 0,0211 | 0,4780 ± 0,0208 | 0,5241 ± 0,0298 | 0,4913 ± 0,0045 | `x01-tune-rq3-gat-02-7056d17e`, `x01-main-rq3-gat-s1-13ab52f8`, `x01-main-rq3-gat-s2-f62e0188` |
+| RQ3 GATv2 | 3 | 0,4584 ± 0,0092 | 0,5188 ± 0,0406 | 0,4861 ± 0,0171 | 0,4585 ± 0,0221 | 0,5096 ± 0,0180 | 0,4950 ± 0,0148 | `x01-tune-rq3-gatv2-02-06c81a4c`, `x01-main-rq3-gatv2-s1-372237fd`, `x01-main-rq3-gatv2-s2-7bdfc6d2` |
+<!-- /AUTO:x01-main -->
+
+**Bảng 4.9. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-01)**
+
+<!-- AUTO:x01-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| B2 (không Tree-LSTM) − RQ3 GCN | 0,0057 | [-0,0378; 0,0551] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GGNN | -0,0128 | [-0,0666; 0,0439] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GAT | -0,0013 | [-0,0452; 0,0509] | không | 3000 |
+| B2 (không Tree-LSTM) − RQ3 GATv2 | 0,0177 | [-0,0273; 0,0666] | không | 3000 |
+| SS-GNN − RQ3 GCN | 0,0179 | [-0,0603; 0,1106] | không | 3000 |
+| SS-GNN − RQ3 GGNN | -0,0006 | [-0,0723; 0,1007] | không | 3000 |
+| SS-GNN − RQ3 GAT | 0,0109 | [-0,0732; 0,1050] | không | 3000 |
+| SS-GNN − RQ3 GATv2 | 0,0299 | [-0,0513; 0,1045] | không | 3000 |
+<!-- /AUTO:x01-bootstrap -->
+
+**Đọc kết quả** theo luật kết luận đã chốt ở mục 4.4:
+
+- **B2 − rq3-\*: chưa thấy khác biệt rõ ở cả bốn phép.** Hiệu F1 trung bình từ −0,0128 (GGNN) tới 0,0177 (GATv2), khoảng 95% đều chứa 0. Trên cùng biểu diễn túi token, attention theo loại câu lệnh chưa cho thấy hơn GCN, GGNN, GAT hay GATv2.
+- **SS-GNN − rq3-\*: chưa thấy khác biệt rõ ở cả bốn phép.** Hiệu F1 trung bình từ −0,0006 (GGNN) tới 0,0299 (GATv2), khoảng 95% đều chứa 0. GGNN đạt F1 0,5165 ± 0,0201, ngang SS-GNN (0,5166 ± 0,0344), và có PR-AUC cao nhất trong sáu phương pháp (0,4945 ± 0,0056).
+- Mọi hiệu trung bình đều nhỏ hơn dung sai F1 của một lần chạy lại trên GPU (0,044; `implement/results/tolerance-gpu.json`).
+- **Lưới không cân bằng, và nghiêng về SS-GNN, B2.** Theo kế hoạch, bốn `rq3-*` chọn từ lưới thu gọn (6 cấu hình, d_h = 64, dropout 0,1), còn SS-GNN và B2 chọn từ lưới full của E-04 (24 cấu hình). Được dò kỹ hơn mà SS-GNN và B2 vẫn không hơn rõ, nên kết luận "chưa thấy khác biệt rõ" không đến từ việc hai mô hình này bị thiệt về lưới [ĐX].
+
+**So với kết luận của bài báo, chỉ về chiều, không so số.** Ở RQ3, bài báo kết luận mô hình của họ hơn cả bốn GNN phổ biến và giải thích bằng Tree-LSTM cùng attention theo loại câu lệnh [TLT-21, TLT-22]. Trên dữ liệu và nhãn của nhóm, kết luận này chưa được tái hiện. Một số giải thích khả dĩ, chưa kiểm [ĐX]:
+
+- mọi câu lệnh nhãn 1 đều có lời gọi ra ngoài (mục 2.6 của phần 2), và token của câu lệnh đã mang dạng lời gọi (`call`, `transfer`, …), nên lớp GNN nào cũng nắm được tín hiệu chính;
+- nhãn nhiễu (chỉ 2/75 câu lệnh nhãn 1 khai thác được, phần 2, mục 2.7) giới hạn mức các mô hình có thể tách khỏi nhau;
+- mô hình của nhóm thiếu cạnh def-use và InferCode (K1, K2), hai thành phần mà bài báo có.
+
+Kết quả này cùng chiều với Q1 (mục 4.4.1): Tree-LSTM cũng chưa cho thấy giúp ích.
+
+**Quá trình chạy.** 24 run tune và 8 run main mới; run seed 0 của mỗi phương pháp là run tune được chọn, như E-04. Tổng 2.075 epoch, khoảng 2,3 giờ GPU (cộng trường `seconds` trong `train_log.jsonl` của 32 run). Lệnh bị ngắt ba lần và chạy tiếp từ trạng thái đã lưu: máy tắt giữa chừng, người dùng dừng để dùng máy, và cửa sổ chạy bị đóng. Lần ngắt thứ ba rơi vào lúc đang dự đoán test của `x01-main-rq3-ggnn-s2-1fbaf0ff`, trước khi dòng test được ghi vào registry; khi chạy tiếp, lệnh dự đoán lại với checkpoint và ngưỡng đã cố định, và ghi đúng một dòng test cho cặp này.

@@ -193,7 +193,7 @@ Lưới: **reduced**.
 | SS-GNN − RQ3 GATv2 | 0,0299 | [-0,0513; 0,1045] | không | 3000 |
 <!-- /AUTO:x01-bootstrap -->
 
-**Nhận xét:** (viết sau khi chạy)
+**Nhận xét:** cả tám phép so đều chưa thấy khác biệt rõ (khoảng 95% chứa 0). Hiệu F1 trung bình của B2 − rq3-\* từ −0,0128 tới 0,0177, của SS-GNN − rq3-\* từ −0,0006 tới 0,0299. GGNN có F1 ngang SS-GNN (0,5165 so với 0,5166) và PR-AUC cao nhất (0,4945). Mọi hiệu đều nhỏ hơn dung sai F1 của một lần chạy lại trên GPU (0,044). Bốn `rq3-*` dùng lưới reduced (6 cấu hình), SS-GNN và B2 dùng lưới full (24 cấu hình), nên chênh lệch về lưới nghiêng về SS-GNN và B2. Trên dữ liệu này, kết luận RQ3 của bài báo (mô hình hơn cả bốn GNN) chưa được tái hiện; bàn thêm ở báo cáo phần 4, mục 4.9.
 
 ## 9. Phân tích lỗi (E-05)
 
