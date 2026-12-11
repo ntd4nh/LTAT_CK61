@@ -4,7 +4,15 @@
 
 **Bài báo:** *Fine-grained smart contract vulnerability detection by heterogeneous code feature learning and automated dataset construction*, Journal of Systems and Software, DOI 10.1016/j.jss.2023.111919.
 
-**Nhóm:** Nhi, Trường, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
+**Mã môn học NT521.R12.ANTT · Nhóm G05 · Mã đề tài CK61**
+
+| Họ và tên | MSSV |
+| --- | --- |
+| Nguyễn Quốc Trường | 24521896 |
+| Nguyễn Thị Tuyết Nhi | 24521263 |
+| Nguyễn Tấn Danh | 24520262 |
+
+Trong báo cáo, ba thành viên được gọi tắt là Trường, Nhi, Danh. Nhóm không chia vai; ai đã làm việc nào được ghi ở phụ lục A.
 
 ## Tóm tắt
 
