@@ -1,0 +1,218 @@
+% =====================================================================
+%  journal_club.tex -- MẪU trình bày một bài báo (journal club / seminar nhóm)
+%  Khoảng 15 slide cho 15-20 phút. Thay mọi ô giữ chỗ \ph{...} (chữ cam nghiêng); xóa slide không cần.
+%  Biên dịch: python build.py journal_club   (hoặc xelatex journal_club.tex hai lần)
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{uitlab-preamble}
+% ---- ghi đè thông tin cho bài này (các giá trị chung nằm trong config.tex)
+\renewcommand{\talktype}{Journal club}
+\renewcommand{\talkicon}{\faBookOpen}
+\renewcommand{\talkshort}{\ph{Tên ngắn bài báo}}
+
+\title{\ph{Tên bài báo được trình bày}}
+\subtitle{\ph{Tác giả và cộng sự} · \ph{Hội nghị hoặc tạp chí, năm}}
+
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+% ---------------------------------------------------------------------
+\begin{frame}{Bài báo trong một slide}
+  \papercard{\ph{Tên đầy đủ của bài báo}}{\ph{Tác giả 1}, \ph{Tác giả 2}, \ldots}{\ph{Hội nghị hoặc tạp chí}, \ph{năm} (\ph{hạng: A*, Q1, \ldots})}{https://doi.org/10.xxxx/xxxxx}
+  \vspace{2mm}
+  \begin{keybox}[Một câu tóm tắt]
+    Bài báo giải quyết \textbf{\ph{vấn đề gì}} bằng \textbf{\ph{ý tưởng chính}}, và cho thấy \textbf{\ph{kết quả quan trọng nhất, có con số}}.
+  \end{keybox}
+\end{frame}
+
+\outlineframe
+
+% =====================================================================
+\partsection{01}{Bối cảnh và vấn đề}
+
+\begin{frame}{Vấn đề mà bài báo giải quyết}
+  \leadq{\ph{Một câu hỏi mà người nghe cũng tự hỏi; ví dụ: vì sao IDS học sâu vẫn bỏ sót tấn công mới?}}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{probbox}[Bối cảnh]
+      \ph{2--3 câu: hệ thống, dữ liệu, người dùng. Dùng một tình huống cụ thể thay vì định nghĩa chung chung.}
+    \end{probbox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{warnbox}[Vì sao các cách cũ chưa đủ]
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Hạn chế 1 của nghiên cứu trước, có trích dẫn}.
+        \item \ph{Hạn chế 2}.
+      \end{itemize}
+    \end{warnbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Câu hỏi nghiên cứu và đóng góp}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{rqbox}
+      \begin{enumerate}\setlength\itemsep{2pt}
+        \item \ph{RQ1: câu hỏi đo được}?
+        \item \ph{RQ2}?
+      \end{enumerate}
+    \end{rqbox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{contribbox}[Đóng góp theo tác giả]
+      \begin{enumerate}\setlength\itemsep{2pt}
+        \item \ph{Đóng góp 1: phương pháp, dữ liệu hay đánh giá?}
+        \item \ph{Đóng góp 2}
+        \item \ph{Đóng góp 3}
+      \end{enumerate}
+    \end{contribbox}
+  \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \muted{\footnotesize Ghi đúng lời tác giả ở đây; nhận xét riêng để dành cho phần phân tích phê bình.}
+\end{frame}
+
+% =====================================================================
+\partsection{02}{Phương pháp}
+
+\begin{frame}{Tổng quan phương pháp}
+  \centering\includegraphics{fig_method.pdf}\par\vspace{1mm}
+  \raggedright
+  \readfig{đi theo luồng dữ liệu từ trái sang phải; thẻ cam là phần mới của bài, các thẻ xanh là bước đã có từ trước.}
+  \begin{keybox}[Ý tưởng cốt lõi]
+    \ph{Một câu giải thích vì sao mô-đun đề xuất giải quyết được hạn chế đã nêu ở phần 01.}
+  \end{keybox}
+\end{frame}
+
+\begin{frame}{Chi tiết kỹ thuật: tính trên một ví dụ nhỏ}
+  \begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \begin{stepbox}[\ph{Tên công thức hoặc thuật toán}]
+      $s(x) = \sigma\!\left(w^\top x + b\right)$\\[3pt]
+      \textbf{Ký hiệu}: $x$ là \ph{vector đặc trưng}; $w, b$ là \ph{tham số học được}; $\sigma$ là \ph{hàm sigmoid}.\\[3pt]
+      \textbf{Ví dụ}: $w = (2, -1)$, $b = -1$, $x = (1, 0)$ cho $w^\top x + b = 1$, $s(x) \approx 0{,}73$.
+    \end{stepbox}
+  \end{column}
+  \begin{column}{0.45\textwidth}
+    \begin{termbox}[\ph{Thuật ngữ mới}]
+      \term{\ph{tên tiếng Việt}}{\ph{English term}}: \ph{định nghĩa bằng lời thường, một câu}.
+    \end{termbox}
+    \begin{tipbox}[Khi trình bày]
+      Mỗi công thức đi kèm ý nghĩa của từng ký hiệu và \textbf{một ví dụ số}.
+    \end{tipbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partsection{03}{Thực nghiệm}
+
+\begin{frame}{Thiết lập thực nghiệm}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule \textbf{Thành phần} & \textbf{Trong bài báo} \\\midrule
+    Dữ liệu & \ph{tên tập dữ liệu, số mẫu, tỉ lệ lớp, khoảng thời gian} \\
+    Cách chia & \ph{ngẫu nhiên / theo thời gian / theo nhóm; vì sao} \\
+    Baseline & \ph{các phương pháp so sánh, có trích dẫn} \\
+    Thước đo & \ph{F1, PR-AUC, \ldots; vì sao chọn} \\
+    Tái lập & \ph{mã nguồn công khai? siêu tham số? số lần chạy?} \\\bottomrule
+  \end{tabularx}
+  \vspace{2mm}
+  \begin{warnbox}[Kiểm tra nhanh]
+    Dữ liệu có thời gian mà chia ngẫu nhiên? Thiếu baseline mạnh? Chỉ báo accuracy với dữ liệu lệch lớp?
+  \end{warnbox}
+\end{frame}
+
+\begin{frame}{Kết quả chính}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+    \includegraphics{fig_results.pdf}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{resultbox}[Đọc hình]
+      Đề xuất đạt F1 \ph{0,91}, hơn baseline mạnh nhất \ph{0,05}; thanh lỗi không chồng nhau.
+    \end{resultbox}
+    \begin{keybox}[Con số này nói gì?]
+      \ph{Một câu: cải thiện này có ý nghĩa thực tế không, ví dụ bớt bao nhiêu cảnh báo giả mỗi ngày?}
+    \end{keybox}
+  \end{column}
+  \end{columns}
+  \srcnote{\ph{Bảng/Hình số mấy trong bài báo}; vẽ lại bằng số liệu của tác giả.}
+\end{frame}
+
+% =====================================================================
+\partsection{04}{Phân tích phê bình}
+
+\begin{frame}{Điểm mạnh và điểm yếu}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{strengthbox}
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Điểm mạnh 1, kèm bằng chứng trong bài}.
+        \item \ph{Điểm mạnh 2}.
+      \end{itemize}
+    \end{strengthbox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{weakbox}
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Điểm yếu 1: giả định, dữ liệu, đánh giá}.
+        \item \ph{Điểm yếu 2}.
+      \end{itemize}
+    \end{weakbox}
+  \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \begin{limitbox}[Mức tin cậy của kết luận]
+    \ph{Kết luận nào được chứng minh chắc chắn, kết luận nào chỉ là gợi ý?}
+  \end{limitbox}
+\end{frame}
+
+\begin{frame}{Liên hệ với nghiên cứu của nhóm}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{ideabox}
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Ý tưởng có thể dùng lại cho đề tài của nhóm}.
+        \item \ph{Bộ dữ liệu hoặc mã nguồn có thể tận dụng}.
+      \end{itemize}
+    \end{ideabox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{discussbox}
+      \begin{enumerate}\setlength\itemsep{2pt}
+        \item \ph{Câu hỏi mở 1 cho cả nhóm thảo luận}?
+        \item \ph{Câu hỏi mở 2}?
+      \end{enumerate}
+    \end{discussbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tóm tắt}
+  \begin{keybox}[3 điều cần nhớ về bài báo]
+    \begin{enumerate}\setlength\itemsep{3pt}
+      \item \ph{Vấn đề và ý tưởng chính, một câu}.
+      \item \ph{Kết quả quan trọng nhất, có con số}.
+      \item \ph{Hạn chế lớn nhất hoặc điều nhóm nên làm tiếp}.
+    \end{enumerate}
+  \end{keybox}
+\end{frame}
+
+\closingframe{Xin cảm ơn!}{Câu hỏi và thảo luận}
+
+% =====================================================================
+\backupslides
+
+\begin{frame}{Tài liệu tham khảo}
+  \footnotesize
+  \begin{enumerate}\setlength\itemsep{3pt}
+    \item[{[1]}] \ph{Tác giả}. \ph{Tên bài báo được trình bày}. \ph{Hội nghị}, \ph{năm}.
+    \item[{[2]}] \ph{Tác giả}. \ph{Bài liên quan được trích trong slide}. \ph{Nơi công bố}, \ph{năm}.
+  \end{enumerate}
+\end{frame}
+
+\end{document}
