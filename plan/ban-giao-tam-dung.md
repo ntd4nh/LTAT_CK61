@@ -40,7 +40,7 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 | X-06 | ✅ | Giao diện web cho demo | — |
 | X-01 | 🟦 | Đang chạy trên GPU | Đóng theo mục 2 của `AGENTS.md` khi chạy xong |
 | R-05 | 🟩 | `report/bao-cao.md` ghép xong, `build_report --check` 0 chỗ chờ | **Bản PDF** (người thật) |
-| R-06 | 🟩 | Ngân hàng câu hỏi có số liệu; slide bốn phần đủ số | **Buổi diễn tập** (người thật) |
+| R-06 | 🟩 | Ngân hàng câu hỏi có số liệu; slide bốn phần đủ số | **Video demo** (người thật) |
 | X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Chưa làm; việc mở rộng, không bắt buộc |
 
 - **Test:** `python -m pytest` trong `implement/` trên `main` sạch, không có `runs/`: 1648 passed, 4 skipped. Test so trang web với CLI tự bỏ qua khi thiếu checkpoint; trên máy có checkpoint, `tests/test_demo_webapp.py` 14 passed.
@@ -63,7 +63,7 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 
 Cần người thật:
 
-- **R-06:** một buổi diễn tập có demo, theo danh sách ở mục 4 của `implement/slides/README.md`. Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
+- **R-06:** quay video demo theo kịch bản ở mục 4 của `implement/slides/README.md` (thay buổi diễn tập, theo yêu cầu của Danh ngày 11/12). Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
 - **R-05:** xuất `implement/report/bao-cao.md` sang PDF (kế hoạch dự án vẫn ghi bản PDF là sản phẩm của R-05), rồi đóng R-05 theo mục 2 của `AGENTS.md`.
 - **Thông tin định danh** cho slide và báo cáo: số nhóm, MSSV, giảng viên hướng dẫn, lớp, ngày trình bày.
 - **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide), mở đầu, kết luận và đối chiếu rubric.
