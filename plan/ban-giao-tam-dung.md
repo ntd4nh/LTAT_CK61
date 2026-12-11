@@ -1,4 +1,4 @@
-# Bàn giao: sau đêm 10/12, cập nhật khi đóng X-01 (11/12)
+# Bàn giao: sau đêm 10/12, cập nhật khi đóng X-01 và hoàn thiện slide (11/12)
 
 Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc sau huấn luyện được đóng, để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
 
@@ -64,12 +64,12 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 
 Cần người thật:
 
-- **R-06:** quay video demo theo kịch bản ở mục 4 của `implement/slides/README.md` (thay buổi diễn tập, theo yêu cầu của Danh ngày 11/12). Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
+- **R-06:** quay video demo theo kịch bản ở mục 4 của `implement/slides/README.md`, hoặc bản ngắn khoảng 3 phút cho người xem không chuyên ở `implement/slides/kich-ban-demo.md` (thay buổi diễn tập, theo yêu cầu của Danh ngày 11/12); xuất PDF của slide. Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
 - **R-05:** xuất `implement/report/bao-cao.md` sang PDF (kế hoạch dự án vẫn ghi bản PDF là sản phẩm của R-05), rồi đóng R-05 theo mục 2 của `AGENTS.md`.
-- **Thông tin định danh còn thiếu:** giảng viên hướng dẫn và ngày trình bày. Nhóm G05, mã môn học, mã đề tài, họ tên và MSSV đã có ở trang đầu báo cáo; bộ slide PPTX (`implement/slides/pptx/bao-cao-cuoi-ky.pptx`) vẫn còn ô giữ chỗ cho các thông tin này và chưa có trang X-01.
+- **Thông tin định danh còn thiếu:** giảng viên hướng dẫn và ngày trình bày. Nhóm G05, mã môn học, mã đề tài, họ tên và MSSV đã có ở trang đầu báo cáo; bộ slide PPTX (`implement/slides/pptx/bao-cao-cuoi-ky.pptx`) cũng đã có các thông tin này, đủ số liệu thật và trang X-01; chỉ còn hai ô giữ chỗ GVHD và ngày. Sửa trong `build_bao_cao.py` rồi dựng lại, không sửa tay tệp PPTX.
 - **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide, cả mục 4.9 của X-01), mở đầu, kết luận và đối chiếu rubric.
 
-Kết quả X-01 đã vào báo cáo (phần 4 mục 4.9, mở đầu, kết luận, rubric), slide markdown phần 4 và `implement/docs/qa-bank.md` Q18; `implement/report/bao-cao.md` đã sinh lại.
+Kết quả X-01 đã vào báo cáo (phần 4 mục 4.9, mở đầu, kết luận, rubric), slide markdown phần 4, bộ slide PPTX và `implement/docs/qa-bank.md` Q18; `implement/report/bao-cao.md` đã sinh lại. Ngân hàng câu hỏi có thêm Q25–Q32, câu hỏi nền tảng học máy (F1, ngưỡng τ, chia tập, bootstrap, "reentrancy đã cũ").
 
 ## 5. Không được làm
 

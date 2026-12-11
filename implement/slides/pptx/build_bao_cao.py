@@ -6,12 +6,18 @@ Dựng bộ slide báo cáo cuối kỳ (PPTX) theo template UIT Lab ở slide_t
 
 Dùng lại lớp Deck của slide_template/pptx/build_pptx.py nên giao diện giống hệt template.
 Nội dung lấy từ các slide Marp (implement/slides/0N-*.md) và báo cáo (implement/report/0N-*.md).
-Ô giữ chỗ ‹…› (chữ cam nghiêng) là số liệu chờ lần chạy chính thức run_full, hoặc thông tin nhóm cần điền.
-Cần: python-pptx, Pillow, PyMuPDF; font Montserrat (slide_template/fonts).
+Số liệu đọc thẳng từ các bảng do run_full sinh từ registry (implement/results/tables/, implement/results/x01/tables/),
+từ docs/reports/error-analysis.md, results/demo/*.json và configs/experiments/*.yaml; không gõ tay.
+Ô giữ chỗ ‹…› (chữ cam nghiêng) còn lại là thông tin nhóm cần điền: GVHD, ngày trình bày.
+Cần: python-pptx, Pillow, PyMuPDF, PyYAML; font Montserrat (slide_template/fonts).
 """
+import json
 import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+
+import yaml
 
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -32,7 +38,7 @@ CW = R - L                          # bề rộng vùng nội dung
 C2 = 6.85                           # x của cột thứ hai (như template)
 
 SHORT = "Phát hiện reentrancy mức câu lệnh"
-GROUP = "Nhóm ‹số›"
+GROUP = "Nhóm G05"
 NHI, TRUONG, DANH = "Nhi", "Trường", "Danh"
 
 
@@ -135,6 +141,67 @@ def caption(s, x, y, w, text, size=15, color="grey", h=0.45):
     textbox(s, x, y, w, h, text, size=size, color=color)
 
 
+# --------------------------------------------------------------- số liệu: đọc từ bảng sinh từ registry, không gõ tay
+IMPL = ROOT / "implement"
+RES = IMPL / "results"
+
+
+def md_rows(path, after=None):
+    """Các dòng dữ liệu của bảng Markdown đầu tiên trong tệp (hoặc sau dòng tiêu đề ``after``), bỏ tiêu đề và ``---``."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if after:
+        lines = lines[lines.index(after) + 1:]
+    rows, seen = [], False
+    for ln in lines:
+        if ln.startswith("|"):
+            seen = True
+            if not ln.startswith("| ---"):
+                rows.append([c.strip() for c in ln.strip().strip("|").split("|")])
+        elif seen:
+            break
+    return rows[1:]
+
+
+def row(rows, key):
+    """Dòng có ô đầu đúng bằng ``key``, hoặc bắt đầu bằng ``key (``; phải có đúng một dòng."""
+    hit = [r for r in rows if r[0] == key or r[0].startswith(key + " (")]
+    if len(hit) != 1:
+        raise SystemExit(f"cần đúng một dòng '{key}', thấy {len(hit)}")
+    return hit[0]
+
+
+def r3(cell):
+    """Làm tròn mọi số trong ô về 3 chữ số (nửa lên): '0,4796 ± 0,0278' → '0,480 ± 0,028'; dấu trừ thành '−'."""
+    def one(m):
+        d = Decimal(m.group(0).replace(",", ".")).quantize(Decimal("0.001"), ROUND_HALF_UP)
+        return str(d).replace(".", ",").replace("-", "−")
+    return re.sub(r"-?\d+,\d+", one, cell)
+
+
+MAIN = md_rows(RES / "tables" / "main.md")              # Bảng 4.2: phương pháp, seed, P, R, F1, PR-AUC, F1 ứng viên, F1 HĐ
+BOOT = md_rows(RES / "tables" / "bootstrap.md")         # Bảng 4.3: so sánh, hiệu, khoảng 95%, rõ?
+AUDIT = md_rows(RES / "tables" / "audit.md")            # Bảng 4.5: ... F1 tự động (cột 4), F1 chấm tay (cột 7)
+X1 = md_rows(RES / "x01" / "tables" / "x01-main.md")    # Bảng 4.8
+X1B = md_rows(RES / "x01" / "tables" / "x01-bootstrap.md")  # Bảng 4.9
+CAUSES = md_rows(IMPL / "docs" / "reports" / "error-analysis.md", after="## 2. Nguyên nhân")
+FINAL = {m: yaml.safe_load((IMPL / "configs" / "experiments" / f"{m}.yaml").read_text(encoding="utf-8"))
+         for m in ("ssgnn", "b2", "b3")}
+N_QA = sum(1 for ln in (IMPL / "docs" / "qa-bank.md").read_text(encoding="utf-8").splitlines() if ln.startswith("### Q"))
+
+
+def diff(key):
+    """'0,012 [−0,058; 0,083]' cho một dòng bootstrap; kèm cờ rõ hay không."""
+    r = row(BOOT if " − RQ3 " not in key else X1B, key)
+    return f"{r3(r[1])} {r3(r[2])}", r[3] == "có"
+
+
+def demo_score(name):
+    """Điểm cao nhất trong các câu lệnh demo báo (results/demo, checkpoint final), 3 chữ số."""
+    doc = json.loads((RES / "demo" / f"{name}.json").read_text(encoding="utf-8"))
+    best = max(doc["findings"], key=lambda f: f["score"])
+    return r3(f"{best['score']:.4f}".replace(".", ",")), best["start_line"], r3(f"{doc['threshold']:.4f}".replace(".", ","))
+
+
 # --------------------------------------------------------------- bộ slide: chân trang theo người trình bày
 class Report(Deck):
     def __init__(self):
@@ -180,11 +247,11 @@ FOOT_SEC = f"{GROUP} · {SHORT}"
 
 # --------------------------------------------------------------- 0. bìa, mục lục
 def opening(d):
-    d.title("‹Tên môn học›  |  Báo cáo đồ án cuối kỳ",
+    d.title("Mã môn học NT521.R12.ANTT  |  Báo cáo đồ án cuối kỳ",
             "Phát hiện lỗ hổng hợp đồng thông minh ở mức câu lệnh",
             "Hiện thực lại SS-GNN và cách xây dữ liệu dựa trên SBP cho lỗ hổng reentrancy",
             ["**Nhi · Trường · Danh**   |   GVHD: ‹Học hàm, học vị, họ tên GVHD›",
-             "‹Lớp›, ‹dd/mm/yyyy›   |   Trường Đại học Công nghệ Thông tin, ĐHQG-HCM"],
+             "Nhóm G05 · Mã đề tài CK61 · ‹dd/mm/yyyy›   |   Trường ĐH CNTT, ĐHQG-HCM"],
             badge="BÁO CÁO\nCUỐI KỲ")
     note(d.slides[-1][1],"Bài báo: Cai và cộng sự, Fine-grained smart contract vulnerability detection by heterogeneous "
          "code feature learning and automated dataset construction, Journal of Systems and Software 209 (2024) 111919. "
@@ -199,13 +266,13 @@ def opening(d):
                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         textbox(s, 1.7, 1.45 + i * 0.85, 5.0, 0.5, t, size=22, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     textbox(s, 7.0, 1.3, 5.66, 0.45, "Phân công trình bày", size=18, color="steel", bold=True)
-    for i, (c, who, role, parts) in enumerate((
-            ("orange", NHI, "Dữ liệu SBP", "Phần 1, 2; xây dữ liệu ở phần 3"),
-            ("teal", TRUONG, "Đồ thị mã, demo", "Biểu diễn mã ở phần 3; phân tích lỗi, demo"),
-            ("purple", DANH, "Mô hình SS-GNN", "Mô hình ở phần 3; thực nghiệm, kết luận"))):
+    for i, (c, who, role, parts, mssv) in enumerate((
+            ("orange", NHI, "Dữ liệu SBP", "Phần 1, 2; xây dữ liệu ở phần 3", "24521263"),
+            ("teal", TRUONG, "Đồ thị mã, demo", "Biểu diễn mã ở phần 3; phân tích lỗi, demo", "24521896"),
+            ("purple", DANH, "Mô hình SS-GNN", "Mô hình ở phần 3; thực nghiệm, kết luận", "24520262"))):
         y = 1.9 + i * 1.45
         rect(s, 7.0, y, 5.66, 1.25, fill=tint(c, 0.1), line=C[c], shape=ROUND, lw=1.25).adjustments[0] = 0.12
-        lines_box(s, 7.2, y + 0.08, 5.3, 1.1, [(f"**{who}** · {role}   ‹MSSV›", 18, c, None), (parts, 15, "ink", None)],
+        lines_box(s, 7.2, y + 0.08, 5.3, 1.1, [(f"**{who}** · {role}   {mssv}", 18, c, None), (parts, 15, "ink", None)],
                   align=PP_ALIGN.LEFT, spacing=3)
 
 
@@ -656,8 +723,9 @@ def part4(d):
 
     s = d.slide("Thiết lập thực nghiệm", DANH,
                 "Một epoch có 102 bước tối ưu với lô 1024 hàm; warmup kéo dài đúng 102 bước đầu. Trên GPU, phép scatter "
-                "có thể không tất định; lệnh chấp nhận F1 lệch tới 0,005 (ĐX). Thời gian chạy và dung sai đo được điền "
-                "sau lần chạy chính thức.")
+                "không tất định: 5 lần chạy lặp cùng cấu hình cho dung sai F1 đo được 0,044, lần tái lập trên bản clone sạch "
+                "nằm trong dung sai đó (I-04). Cả lệnh lưới full chạy 7 giờ 54 phút máy, bị ngắt ba lần và chạy tiếp từ "
+                "trạng thái đã lưu.")
     d.table(s, L, 1.35, 6.4, [
         ["Thành phần", "Thiết lập"],
         ["Dữ liệu", "`data-v1`: 104.283 / 13.100 / 13.137 hàm; kiểm sha256 trước mỗi lần chạy"],
@@ -665,7 +733,7 @@ def part4(d):
         ["Tối ưu", "Adamax, warmup 1 epoch, lô 1024; tối đa 100 epoch, dừng sau 10 epoch không tăng F1 val"],
         ["Chọn cấu hình", "Lưới đầy đủ 56 run trên validation, seed 0"],
         ["Test", "Cấu hình final, 3 seed (0, 1, 2); B0, B1 chạy một lần"],
-        ["Phần cứng", "GPU RTX 5060 Laptop 8 GB; thời gian ‹chờ run_full›"],
+        ["Phần cứng", "GPU RTX 5060 Laptop 8 GB; lưới full chạy 7 giờ 54 phút"],
     ], [1.75, 4.65], size=14, row_h=0.5)
     d.box(s, 7.4, 1.45, 5.26, 2.6, "blue", "Cách đo", [
         "• 3 mức: câu lệnh, tập ứng viên, hợp đồng",
@@ -677,84 +745,130 @@ def part4(d):
           size=15)
 
     s = d.slide("Kết quả chính trên tập test", DANH,
-                "Thay ô giữ chỗ bằng số từ results/tables/main.md và hình results/figures/f1-statement.svg. Mỗi số phải có "
-                "run_id trong registry. Kết luận theo luật đã chốt trước: 'có' khi khoảng bootstrap 95% của hiệu F1 nằm "
-                "hẳn trên 0; chứa 0 thì nói 'chưa thấy khác biệt rõ'.")
-    ph, pm = "‹…›", "‹… ± …›"
+                "Số từ results/tables/main.md và bootstrap.md (sinh từ registry; run_id ở báo cáo Bảng 4.2), làm tròn 3 chữ "
+                "số. Kết luận theo luật đã chốt trước: 'có' khi khoảng bootstrap 95% của hiệu F1 nằm hẳn trên 0; chứa 0 "
+                "thì nói 'chưa thấy khác biệt rõ'. Slither đo dạng 'gọi rồi mới ghi trạng thái', không đo chỗ đặt khóa; "
+                "theo nhãn chấm tay, Slither lại có F1 cao nhất (Bảng 4.5).")
+
+    def mrow(label, key, bold=False):
+        cells = [r3(c) for c in row(MAIN, key)[2:8]]
+        if bold:
+            cells[2] = f"**{cells[2]}**"
+        return [label] + cells
+
     d.table(s, L, 1.35, CW, [
         ["Phương pháp", "P", "R", "F1", "PR-AUC", "F1 ứng viên", "F1 hợp đồng"],
-        ["**SS-GNN**", pm, pm, f"**{pm}**", pm, pm, pm],
-        ["B2 (bỏ Tree-LSTM)", pm, pm, pm, pm, pm, pm],
-        ["B3 (bỏ đồ thị)", pm, pm, pm, pm, pm, pm],
-        ["B0a (mọi lời gọi)", ph, ph, ph, "—", ph, ph],
-        ["B0b (gọi rồi ghi)", ph, ph, ph, "—", ph, ph],
-        ["B1 (Slither)", ph, ph, ph, "—", ph, ph],
-    ], [2.76] + [1.54] * 6, size=15, row_h=0.5)
-    caption(s, L, 4.95, CW, "P, R, F1, PR-AUC ở mức câu lệnh; trung bình ± độ lệch chuẩn qua 3 seed. B1 chỉ tính trên "
-            "2.321/2.327 tệp test Slither chạy được (99,74%).", size=13, h=0.6)
-    d.box(s, L, 5.85, 5.8, 0.8, "teal", "Trả lời Q3 (so luật)", ["‹kết luận theo khoảng bootstrap›"], size=16)
-    d.box(s, C2, 5.85, 5.8, 0.8, "teal", "Trả lời Q4 (so Slither)", ["‹kết luận, trên tệp Slither chạy được›"], size=16)
+        mrow("**SS-GNN**", "SS-GNN", bold=True),
+        mrow("B2 (bỏ Tree-LSTM)", "B2"),
+        mrow("B3 (bỏ đồ thị)", "B3"),
+        mrow("B0a (mọi lời gọi)", "B0a"),
+        mrow("B0b (gọi rồi ghi)", "B0b"),
+        mrow("B1 (Slither)", "B1"),
+    ], [2.4] + [1.6] * 6, size=13, row_h=0.5)
+    caption(s, L, 4.95, CW, "P, R, F1, PR-AUC ở mức câu lệnh; trung bình ± độ lệch chuẩn qua 3 seed, làm tròn 3 chữ số. "
+            "B1 chỉ tính trên 2.321/2.327 tệp test Slither chạy được (99,74%).", size=13, h=0.6)
+    (a, _), (b, _), (c, _) = diff("SS-GNN − B0a"), diff("SS-GNN − B0b"), diff("SS-GNN − B1")
+    d.box(s, L, 5.7, 5.8, 1.1, "teal", "Trả lời Q3 (so luật): có", [f"Hơn B0a {a}; hơn B0b {b}"], size=14)
+    d.box(s, C2, 5.7, 5.8, 1.1, "teal", "Trả lời Q4 (so Slither): có", [f"Hơn Slither {c}, trên tệp Slither chạy được"],
+          size=14)
 
     s = d.slide("Tree-LSTM và ngữ cảnh đồ thị có giúp không?", DANH,
-                "Thay bằng hình results/figures/bootstrap.svg và một câu kết luận cho Q1, Q2. Q5 đọc từ bảng E5-audit: "
-                "F1 theo nhãn chấm tay và theo nhãn tự động trên cùng 150 câu lệnh; không có ngưỡng, chỉ báo chênh lệch.")
+                "Số từ results/tables/main.md, bootstrap.md, audit.md (sinh từ registry), làm tròn 3 chữ số; hình ở "
+                "results/figures/bootstrap.svg. Q1 không ủng hộ vai trò của Tree-LSTM, trong khi Tree-LSTM làm mỗi epoch chậm "
+                "gấp khoảng 3,6 lần. Q2: cận dưới sát 0. Q5 đọc từ bảng E5-audit: F1 theo nhãn chấm tay và theo nhãn tự động "
+                "trên cùng 150 câu lệnh; nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.")
+    ss = row(MAIN, "SS-GNN")
+    (q1, q1_clear), (q2, q2_clear) = diff("SS-GNN − B2"), diff("SS-GNN − B3")
     d.table(s, L, 1.35, CW, [
         ["Cấu hình", "F1 câu lệnh", "PR-AUC", "Hiệu F1 so với đầy đủ [bootstrap 95%]"],
-        ["SS-GNN đầy đủ", "**‹…›**", "**‹…›**", "—"],
-        ["Bỏ Tree-LSTM (B2)", "‹…›", "‹…›", "‹…› [‹…; …›]"],
-        ["Bỏ đồ thị (B3)", "‹…›", "‹…›", "‹…› [‹…; …›]"],
-    ], [3.6, 2.0, 2.0, 4.4], size=16, row_h=0.55)
+        ["SS-GNN đầy đủ", f"**{r3(ss[4])}**", f"**{r3(ss[5])}**", "—"],
+        ["Bỏ Tree-LSTM (B2)", r3(row(MAIN, "B2")[4]), r3(row(MAIN, "B2")[5]), q1],
+        ["Bỏ đồ thị (B3)", r3(row(MAIN, "B3")[4]), r3(row(MAIN, "B3")[5]), q2],
+    ], [3.2, 2.3, 2.3, 4.2], size=15, row_h=0.55)
+    verdict = {True: "**có**", False: "**chưa thấy khác biệt rõ**"}
     d.box(s, L, 4.25, 5.8, 1.4, "teal", "Trả lời Q1, Q2", [
-        "Q1: ‹có / chưa thấy khác biệt rõ›", "Q2: ‹có / chưa thấy khác biệt rõ›"], size=16)
+        f"Q1 (Tree-LSTM): {verdict[q1_clear]}", f"Q2 (đồ thị): {verdict[q2_clear]}"], size=16)
     d.box(s, C2, 4.25, 5.8, 1.4, "blue", "Luật kết luận chốt trước", [
         "“Có” khi khoảng nằm hẳn trên 0; chứa 0 thì “chưa thấy khác biệt rõ”."], size=16)
+    au = row(AUDIT, "SS-GNN")
     d.plain(s, L, 5.95, CW, 0.7, "orange",
-            "**Q5, nhiễu nhãn:** trên 150 câu lệnh đã kiểm tra, F1 theo nhãn tay ‹…› so với nhãn tự động ‹…›.",
-            size=16)
+            f"**Q5, nhiễu nhãn:** trên 150 câu lệnh đã kiểm tra, F1 theo nhãn tay {r3(au[7])} so với nhãn tự động "
+            f"{r3(au[4])}.", size=16)
 
     s = d.slide("Điểm cộng X-01: so lớp GNN như RQ3", DANH,
                 "RQ3 của bài báo so SS-GNN với GGNN, GCN, GAT, GATv2 ở mức câu lệnh (TLT-14). Bốn phương pháp rq3-* là B2 "
-                "với lớp attention theo loại câu lệnh thay bằng lớp GNN tương ứng của PyTorch Geometric. Chỉ nói "
-                "'đã thực nghiệm' khi registry có dòng X1-main.")
-    d.table(s, L, 1.35, 6.5, [
-        ["Phép so", "Đổi gì", "Câu hỏi"],
-        ["B2 − rq3-*", "Chỉ lớp GNN", "Attention theo loại câu lệnh có hơn GNN phổ biến?"],
-        ["SS-GNN − rq3-*", "Biểu diễn nút và lớp GNN, như Table 7", "Mô hình đầy đủ có hơn GNN phổ biến?"],
-    ], [1.75, 2.15, 2.6], size=14, row_h=0.5)
-    d.table(s, 7.45, 1.35, 5.21, [
-        ["Lớp GNN", "F1 câu lệnh", "Hiệu so B2"],
-        ["GCN", "‹…›", "‹…›"],
-        ["GGNN", "‹…›", "‹…›"],
-        ["GAT", "‹…›", "‹…›"],
-        ["GATv2", "‹…›", "‹…›"],
-        ["B2: attention theo loại", "‹…›", "—"],
-    ], [2.35, 1.43, 1.43], size=14, row_h=0.45)
-    d.box(s, L, 4.6, CW, 2.0, "green", "Thiết kế chốt trước khi chạy", [
-        "• Cùng `data-v1`; lưới thu gọn (6 cấu hình mỗi phương pháp), 3 seed, khóa test và bootstrap như E-04",
-        "• Chạy sau E-04: `run_full --x01 --grid reduced`, đã chạy thông trên dữ liệu giả",
-        "• Không so với số của Table 7 trong bài báo",
-    ], size=16)
+                "với lớp attention theo loại câu lệnh thay bằng lớp GNN tương ứng của PyTorch Geometric; cùng data-v1, "
+                "khóa test, 3 seed, bootstrap như E-04. Số từ results/x01/tables (registry X1-main), làm tròn 3 chữ số. "
+                "B2 − rq3-* chỉ đổi lớp GNN; SS-GNN − rq3-* đổi cả biểu diễn nút lẫn lớp GNN, như Table 7. Bài báo kết luận "
+                "mô hình của họ hơn cả bốn GNN (TLT-21, TLT-22); nhóm không so số với Table 7. Báo cáo mục 4.9.")
 
+    def frow(label, rows, key):
+        r = row(rows, key)
+        return [label, r3(r[4]), r3(r[5])]
+
+    d.table(s, L, 1.35, 6.3, [
+        ["Phương pháp", "F1 câu lệnh", "PR-AUC"],
+        frow("SS-GNN", MAIN, "SS-GNN"),
+        frow("B2: attention theo loại", MAIN, "B2"),
+        frow("GCN", X1, "RQ3 GCN"),
+        frow("GGNN", X1, "RQ3 GGNN"),
+        frow("GAT", X1, "RQ3 GAT"),
+        frow("GATv2", X1, "RQ3 GATv2"),
+    ], [2.7, 1.8, 1.8], size=14, row_h=0.45)
+    pairs = [(g, diff(f"B2 (không Tree-LSTM) − RQ3 {g}")) for g in ("GCN", "GGNN", "GAT", "GATv2")]
+    d.table(s, 7.0, 1.35, 5.66, [["Chỉ đổi lớp GNN", "Hiệu F1 [95%]"]]
+            + [[f"B2 − {g}", txt] for g, (txt, _) in pairs], [2.5, 3.16], size=14, row_h=0.45)
+    full = [diff(f"SS-GNN − RQ3 {g}")[1] for g in ("GCN", "GGNN", "GAT", "GATv2")]
+    n_clear = sum(c for _, (_, c) in pairs) + sum(full)
+    d.plain(s, 7.0, 3.85, 5.66, 0.65, "orange",
+            "SS-GNN − 4 GNN: " + ("cả 4 khoảng cũng chứa 0" if not any(full) else
+                                                f"{sum(full)}/4 khoảng nằm hẳn một phía 0"), size=14)
+    d.box(s, L, 4.85, CW, 1.75, "green", "Kết luận", [
+        (f"• {8 - n_clear}/8 phép so: **chưa thấy khác biệt rõ**; GGNN ngang SS-GNN ({r3(row(X1, 'RQ3 GGNN')[4])})"
+         if n_clear < 8 else "• Có phép so khác biệt rõ: xem báo cáo mục 4.9"),
+        "• Bài báo kết luận mô hình hơn cả bốn GNN; trên dữ liệu của nhóm chưa tái hiện được",
+        "• Bốn GNN chỉ dò 6 cấu hình (SS-GNN, B2: 24) mà vẫn ngang · Không so với số của Table 7",
+    ], size=15)
+
+    def cause(key):
+        """'n (x%)' của cột Tổng và hai cột SS-GNN cho một nguyên nhân trong error-analysis.md mục 2."""
+        r = row(CAUSES, key)
+        return r[5].replace("(", "").replace(")", "").split()[1], r[1].split()[0], r[2].split()[0]
+
+    ctx = cause("Thiếu ngữ cảnh ngoài hàm")
     s = d.slide("Phân tích lỗi (E-05)", TRUONG,
-                "Slide này điền từ docs/reports/error-analysis.md sau khi E-05 xong: một ca minh họa và tỷ lệ từng "
-                "nguyên nhân. Mỗi mẫu chỉ gán một nguyên nhân, xét theo thứ tự 1 đến 5.")
-    d.box(s, L, 1.45, 5.8, 3.3, "teal", "Một trường hợp mô hình sai", [
-        "**Hàm, câu lệnh:** ‹…›", "**Điểm p(v), ngưỡng τ:** ‹…›", "**Nhãn thật:** ‹…›", "**Vì sao sai:** ‹…›"],
-          size=16)
-    d.box(s, C2, 1.45, 5.8, 3.3, "orange", "Nguyên nhân, xét theo thứ tự", [
-        "1. Lỗi ánh xạ: ‹…%›",
-        "2. Nhiễu nhãn: ‹…%›",
-        "3. Cấu trúc không hỗ trợ: ‹…%›",
-        "4. Thiếu ngữ cảnh ngoài hàm: ‹…%›",
-        "5. Lỗi mô hình: ‹…%›",
+                "Số từ docs/reports/error-analysis.md (E-05). Mẫu: 30 FP và 30 FN của SS-GNN và của luật B0b trên test, "
+                "120 mẫu. Mỗi mẫu chỉ gán một nguyên nhân, xét theo thứ tự 1 đến 5. Người phân loại là tác tử AI theo "
+                "giao thức viết trước khi có kết quả. Ca E030: lời gọi kéo token từ chính người gọi, trong hàm chỉ "
+                f"operator gọi được (modifier ở dòng 438), nên nhãn 0 hợp lý; mô hình không thấy modifier. SS-GNN: "
+                f"{ctx[1]}/30 FP và {ctx[2]}/30 FN thuộc nhóm thiếu ngữ cảnh ngoài hàm.")
+    d.box(s, L, 1.45, 5.8, 3.3, "teal", "Một trường hợp mô hình sai (E030)", [
+        "**Hàm:** `GuessBaseBiz.depositAgent`, dòng 452",
+        "**Câu lệnh:** `MOS.transferFrom(msg.sender, …)`",
+        "**Điểm 0,978, ngưỡng τ 0,974; nhãn 0:** báo nhầm",
+        "**Vì sao sai:** chỉ người vận hành gọi được, nhưng điều đó nằm ở modifier, ngoài thân hàm",
+    ], size=15)
+    d.box(s, C2, 1.45, 5.8, 3.3, "orange", "Nguyên nhân, xét theo thứ tự (120 mẫu)", [
+        f"1. Lỗi ánh xạ: {cause('Lỗi ánh xạ')[0]}",
+        f"2. Nhiễu nhãn: {cause('Nhiễu nhãn')[0]}",
+        f"3. Cấu trúc không hỗ trợ: {cause('Cấu trúc không hỗ trợ')[0]}",
+        f"4. **Thiếu ngữ cảnh ngoài hàm: {ctx[0]}**",
+        f"5. Lỗi mô hình: {cause('Lỗi mô hình')[0]}",
     ], size=16)
     d.plain(s, L, 5.15, CW, 1.4, "blue",
-            "Mẫu: 30 cảnh báo nhầm và 30 bỏ sót của SS-GNN và của luật B0b trên test. Tiêu chí viết **trước** khi có "
-            "kết quả; nhiễu nhãn dùng cùng tiêu chí với đợt kiểm tra nhãn.", size=17)
+            f"Riêng SS-GNN: **{ctx[1]}/30** cảnh báo nhầm và **{ctx[2]}/30** bỏ sót là do thiếu ngữ cảnh ngoài hàm "
+            "(modifier, hàm nội bộ, khai báo). Đúng nhược điểm N2: mô hình chỉ thấy thân hàm.", size=17)
 
+    dm = {k: demo_score(n) for k, n in (("d1", "d1_classic_reentrancy"),
+                                         ("d2", "d2_checks_effects_interactions"),
+                                         ("d3", "d3_nonreentrant_guard"))}
+    tau = dm["d1"][2]
     s = d.slide("Demo: tìm câu lệnh nghi reentrancy", TRUONG,
-                "Kịch bản khoảng 3 phút (báo cáo mục 3.9). Nếu máy không chạy được: mở results/demo/*.html đã sinh với "
-                "checkpoint final. Chưa có thì dùng bản mock và nói rõ.")
+                "Kịch bản khoảng 3 phút (báo cáo mục 3.9); lời dẫn cho người quay video ở slides/kich-ban-demo.md. "
+                "Bản web: chạy .\\run-demo.ps1 ở gốc repo, mở http://127.0.0.1:8765 rồi bấm phím 1–4. Điểm lấy từ results/demo/*.json, "
+                f"checkpoint final, τ = {tau}. d2 đã sửa theo checks-effects-interactions vẫn bị báo: mô hình nhận ra "
+                "dạng lời gọi gửi tiền nhưng không phân biệt trừ số dư trước hay sau. d3 có nonReentrant vẫn bị báo vì "
+                "mô hình không thấy modifier. Nói thẳng đây là kết quả thật. Không dùng mẫu d5 (mã của tác giả) khi quay video.")
     code(s, L, 1.3, 7.45, 2.2, [
         "python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol",
         "python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol",
@@ -765,49 +879,82 @@ def part4(d):
     d.box(s, L, 3.95, 7.45, 2.65, "blue", "Demo làm gì", [
         "• Chọn solc theo `pragma` → dựng đồ thị → dự đoán với τ",
         "• In hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng",
+        "• Bản web: `.\\run-demo.ps1` ở gốc repo, bấm phím 1–4",
         "• Dự phòng: mở `results/demo/*.html`",
     ], size=15)
     d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Kịch bản", [
-        "**d1.** Gửi tiền rồi mới trừ số dư: câu lệnh gửi tiền phải có điểm cao",
-        "**d2.** Sửa theo Checks-Effects-Interactions: so điểm với d1",
-        "**d3.** Có `nonReentrant` vẫn có thể bị báo: mô hình không thấy modifier",
+        f"**d1.** Gửi tiền rồi mới trừ số dư: báo dòng {dm['d1'][1]}, điểm **{dm['d1'][0]}**",
+        f"**d2.** Đã sửa (trừ trước, gửi sau): vẫn bị báo, **{dm['d2'][0]}**",
+        f"**d3.** Có `nonReentrant`: vẫn bị báo, **{dm['d3'][0]}**, vì mô hình không thấy modifier",
         "**d4.** HTML tô đúng dòng cho câu lệnh nhiều dòng",
-        "Điểm: d1 ‹…›, d2 ‹…›, d3 ‹…›",
+        f"Ngưỡng τ = {tau}",
     ], size=15)
 
 
 # --------------------------------------------------------------- 5. kết luận
 def part5(d):
     d.section("05", "Kết luận", FOOT_SEC)
+    def lead(key):
+        """'+0,318' : hiệu F1 trung bình của một dòng bootstrap, có dấu."""
+        v = r3(row(BOOT, key)[1])
+        return v if v.startswith("−") else "+" + v
+
+    rep4 = IMPL / "report" / "04-mo-hinh-thuc-nghiem.md"   # bảng chi phí tính toán, mục 4.3: cột 4 = giây mỗi epoch
+    sec = md_rows(rep4, after=next(ln for ln in rep4.read_text(encoding="utf-8").splitlines()
+                                   if ln.startswith("**Chi phí tính toán.**")))
+    q1 = diff("SS-GNN − B2 (không Tree-LSTM)")[1]
+    q2 = diff("SS-GNN − B3 (không học trên đồ thị)")[1]
     s = d.slide("Ưu và nhược điểm của phương pháp", DANH,
-                "Mỗi dòng là một nhận định cần kiểm, cột Kết quả điền sau lần chạy chính thức. Điểm nào kết quả không "
-                "ủng hộ thì nói thẳng, không bỏ đi. Báo cáo mục 4.6 có thêm N5 (kết quả trên GPU lệch nhẹ giữa hai lần chạy).")
+                "Mỗi dòng là một nhận định đặt ra trước khi chạy; cột Kết quả lấy từ lần chạy chính thức (báo cáo mục "
+                "4.6). Điểm nào kết quả không ủng hộ thì nói thẳng, không bỏ đi: U2 không được ủng hộ vì SS-GNN − B2 "
+                "chưa thấy khác biệt rõ. U1 chỉ đạt một phần vì demo d2 đã sửa vẫn bị báo. N1 là giây mỗi epoch, "
+                "N2 là số FP/FN của SS-GNN thuộc nhóm thiếu ngữ cảnh. Báo cáo mục 4.6 có thêm N5 (kết quả trên GPU lệch "
+                "nhẹ giữa hai lần chạy).")
+    ss, b2t = row(sec, "SS-GNN")[4], row(sec, "B2")[4]
+    ctx = row(CAUSES, "Thiếu ngữ cảnh ngoài hàm")
     d.table(s, L, 1.35, CW, [
         ["", "Nhận định", "Kiểm bằng", "Kết quả"],
-        ["U1", "Chỉ ra câu lệnh, không chỉ hợp đồng", "F1 câu lệnh, demo", "‹…›"],
-        ["U2", "Học cú pháp, không phụ thuộc tên biến", "Q1", "‹…›"],
-        ["U3", "Dùng ngữ cảnh luồng điều khiển", "Q2, so với B0b", "‹…›"],
-        ["U4", "Không cần luật viết tay", "Q3", "‹…›"],
-        ["N1", "Tree-LSTM làm huấn luyện chậm hơn", "Thời gian epoch, so với B2", "‹…›"],
-        ["N2", "Không thấy modifier, hàm nội bộ, def-use", "Phân tích lỗi E-05", "‹…›"],
-        ["N3", "Học chỗ đặt khóa, không học lỗ hổng đã xác nhận", "Q5", "‹…›"],
-        ["N4", "Phụ thuộc ngưỡng τ khi lệch lớp mạnh", "F1 so với PR-AUC", "‹…›"],
-    ], [0.8, 5.9, 3.3, 2.0], size=15, row_h=0.5)
+        ["U1", "Chỉ ra câu lệnh, không chỉ hợp đồng", "F1 câu lệnh, demo", "Một phần"],
+        ["U2", "Học cú pháp, không phụ thuộc tên biến", "Q1", "Có" if q1 else "**Không ủng hộ**"],
+        ["U3", "Dùng ngữ cảnh luồng điều khiển", "Q2, so với B0b", "Có" if q2 else "Chưa rõ"],
+        ["U4", "Không cần luật viết tay", "Q3",
+         f"Có, {lead('SS-GNN − B0a (mọi lời gọi)')} / {lead('SS-GNN − B0b (gọi rồi ghi trạng thái)')}"],
+        ["N1", "Tree-LSTM làm huấn luyện chậm hơn", "Thời gian epoch, so với B2", f"Đúng, {ss} so với {b2t} s"],
+        ["N2", "Không thấy modifier, hàm nội bộ, def-use", "Phân tích lỗi E-05",
+         f"Đúng, {int(ctx[1].split()[0]) + int(ctx[2].split()[0])}/60"],
+        ["N3", "Học chỗ đặt khóa, không học lỗ hổng đã xác nhận", "Q5",
+         f"Đúng, F1 tay {r3(row(AUDIT, 'SS-GNN')[7].split()[0])}"],
+        ["N4", "Phụ thuộc ngưỡng τ khi lệch lớp mạnh", "F1 so với PR-AUC",
+         f"Đúng, PR-AUC {r3(row(MAIN, 'SS-GNN')[5].split()[0])}"],
+    ], [0.8, 5.2, 3.3, 2.7], size=15, row_h=0.5)
 
+    clear = {k: diff(f"SS-GNN − {k}")[1] for k in
+             ("B2 (không Tree-LSTM)", "B3 (không học trên đồ thị)", "B0a (mọi lời gọi)",
+              "B0b (gọi rồi ghi trạng thái)", "B1 (Slither)")}
+    x1_any = any(r[3] == "có" for r in X1B)
+    assert clear["B0a (mọi lời gọi)"] and clear["B0b (gọi rồi ghi trạng thái)"] and clear["B1 (Slither)"], \
+        "kết luận Q3/Q4 trên slide giả định SS-GNN hơn rõ B0a, B0b, B1"
+    assert clear["B3 (không học trên đồ thị)"] and not clear["B2 (không Tree-LSTM)"] and not x1_any, \
+        "kết luận Q1/Q2/X-01 trên slide giả định B3 rõ, B2 và X-01 không rõ"
     s = d.slide("Kết luận và hạn chế", DANH,
-                "Mục 5.2 của báo cáo (một câu cho mỗi câu hỏi Q1–Q5, kèm số và run_id) viết sau lần chạy chính thức.")
+                "Mục 5.2 của báo cáo, theo luật đã chốt trước khi chạy. Q1: SS-GNN − B2 chưa thấy khác biệt rõ. "
+                "Q2: SS-GNN − B3 có, cận dưới sát 0. Q3: hơn rõ B0a và B0b. Q4: hơn rõ Slither theo nhãn SBP. "
+                "Q5: F1 theo nhãn chấm tay rất thấp, nhiễu nhãn ảnh hưởng rất lớn. X-01: 8/8 phép so với 4 GNN phổ "
+                "biến chưa thấy khác biệt rõ. Tóm lại: hơn rõ luật và Slither, đồ thị có giúp; chưa thấy Tree-LSTM "
+                "hay attention theo loại câu lệnh giúp.")
     d.box(s, L, 1.45, 5.8, 3.75, "blue", "Nhóm đã làm được", [
         "1. Hiện thực ba trụ cột của bài báo cho reentrancy",
         "2. Kiểm chứng bằng đáp án viết tay, Slither và dữ liệu của tác giả",
         "3. Chọn trên validation, khóa test, truy về `run_id`",
-        "4. Q1–Q5: ‹một câu cho mỗi câu hỏi›",
-    ], size=17, spacing=10)
+        "4. **Hơn rõ** luật (Q3) và Slither (Q4); học trên đồ thị có giúp (Q2)",
+        "5. **Chưa thấy** Tree-LSTM (Q1) hay attention theo loại (X-01) giúp; nhiễu nhãn rất lớn (Q5)",
+    ], size=16, spacing=8)
     d.box(s, C2, 1.45, 5.8, 3.75, "orange", "Hạn chế", [
         "• Nhãn đo chỗ đặt khóa; người chấm nhãn là tác tử AI",
         "• Chỉ thấy thân hàm: không modifier, không def-use, không liên thủ tục",
         "• Chỉ reentrancy, Solidity 0.4–0.8; chỉ 3 seed",
         "• Còn 11 điểm khác bài báo (sổ căn cứ mục 14)",
-    ], size=17, spacing=10)
+    ], size=16, spacing=8)
     d.plain(s, L, 5.55, CW, 1.05, "green",
             "**Thông điệp:** ý tưởng SBP cho rất nhiều nhãn mức câu lệnh mà không cần gán tay, nhưng nhãn đo **chỗ lập "
             "trình viên đặt khóa**, chưa phải lỗ hổng đã xác nhận.", size=17)
@@ -823,7 +970,7 @@ def part5(d):
     d.box(s, C2, 1.45, 5.8, 3.75, "green", "Sản phẩm bàn giao", [
         "• Mã nguồn `sbpvd`: dữ liệu → đồ thị → mô hình → demo",
         "• `data-v1` có tệp khóa sha256; registry ghi mọi lần chạy",
-        "• Báo cáo và ngân hàng 24 câu hỏi phản biện",
+        f"• Báo cáo và ngân hàng {N_QA} câu hỏi phản biện",
     ], size=17, spacing=10)
     d.plain(s, L, 5.55, CW, 1.05, "blue",
             "**Tái lập bằng một lệnh:** `run-full.ps1 -Grid full -Device cuda` (Windows) hoặc `run-full.sh` (Linux); "
@@ -839,14 +986,19 @@ def closing(d):
     s = d.slide("Dự phòng: lưới siêu tham số", DANH,
                 "Chọn cấu hình có F1 câu lệnh trên validation cao nhất; hòa thì chọn mô hình ít tham số hơn. "
                 "Lưới thu gọn chỉ dùng khi thiếu tài nguyên; E-04 chạy lưới đầy đủ.")
+    def pick(sec, key):
+        """Giá trị đã chọn của ba phương pháp, đọc từ configs/experiments/*.yaml (final)."""
+        return [str(FINAL[m]["config"][sec][key]).replace(".", ",") for m in ("ssgnn", "b2", "b3")]
+
     d.table(s, L, 1.35, CW, [
-        ["Tham số", "Lưới đầy đủ", "Lưới thu gọn", "Cấu hình chọn"],
-        ["d_h", "{64, 128}", "64", "‹…›"],
-        ["Số lớp L", "{1, 2, 3}; B3: 0", "{1, 2, 3}", "‹…›"],
-        ["Dropout", "{0,1; 0,3}", "0,1", "‹…›"],
-        ["lr", "{0,002; 0,0005}", "{0,002; 0,0005}", "‹…›"],
-        ["Số run", "56 (SS-GNN 24, B2 24, B3 8)", "14", "—"],
-    ], [2.4, 3.9, 2.9, 2.8], size=16, row_h=0.55)
+        ["Tham số", "Lưới đầy đủ", "Lưới thu gọn", "SS-GNN", "B2", "B3"],
+        ["d_h", "{64, 128}", "64", *pick("model", "d_h")],
+        ["Số lớp L", "{1, 2, 3}; B3: 0", "{1, 2, 3}", *pick("model", "num_layers")],
+        ["Dropout", "{0,1; 0,3}", "0,1", *pick("model", "dropout")],
+        ["lr", "{0,002; 0,0005}", "{0,002; 0,0005}", *pick("train", "lr")],
+        ["Số run", "56 (SS-GNN 24, B2 24, B3 8)", "14",
+         *(str(FINAL[m]["candidates"]) for m in ("ssgnn", "b2", "b3"))],
+    ], [1.9, 3.5, 2.3, 1.45, 1.45, 1.4], size=16, row_h=0.55)
     d.plain(s, L, 5.0, CW, 1.0, "blue",
             "Mọi lần chọn chỉ dùng **validation**, seed 0. Tập test chỉ đọc với cấu hình final.", size=17)
 

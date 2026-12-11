@@ -58,7 +58,9 @@ Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là
 - Chỉ quay cửa sổ trình duyệt. Cửa sổ dòng lệnh có đường dẫn chứa tên tài khoản máy, đừng để lọt vào hình.
 - Công cụ quay, chọn một: Snipping Tool của Windows 11 (chế độ Record, chọn vùng cửa sổ trình duyệt); Xbox Game Bar (`Win + Alt + R`, quay cửa sổ đang mở); hoặc OBS Studio. Bật micro để nói kèm.
 
-**Kịch bản** (khoảng 4–6 phút; theo báo cáo phần 3, mục 3.9 và `demo-guide.md` mục 9):
+**Kịch bản ngắn cho người xem không chuyên** (khoảng 3 phút): [kich-ban-demo.md](kich-ban-demo.md). Có lời dẫn từng cảnh và dùng hợp đồng `HeoDat` do nhóm tự viết, nên quay công khai được. Chọn kịch bản này hoặc kịch bản đầy đủ dưới đây.
+
+**Kịch bản đầy đủ** (khoảng 4–6 phút; theo báo cáo phần 3, mục 3.9 và `demo-guide.md` mục 9):
 
 1. Giới thiệu ngắn: công cụ nhận một tệp `.sol` và tô các câu lệnh mô hình cho là có reentrancy, kèm điểm; τ là ngưỡng chọn trên validation.
 2. Mẫu 1 (phím `1`): mô hình báo dòng 14, lời gọi gửi tiền, điểm 0,991. Giải thích: tiền được gửi trước khi trừ số dư.

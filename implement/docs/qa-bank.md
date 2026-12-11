@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> 24 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
+> 32 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -16,6 +16,7 @@
 | 3. Đồ thị, demo, Slither, phân tích lỗi | Q10–Q15 |
 | 4. Mô hình và thực nghiệm | Q16–Q22 |
 | Chung | Q23–Q24 |
+| 5. Nền tảng học máy (câu hỏi kiểu môn nhập môn AI) | Q25–Q32 |
 
 ## Phần 1. Bối cảnh và bài toán
 
@@ -246,3 +247,83 @@
   - Nguyên nhân dao động là huấn luyện trên GPU không tất định: hai lần chạy lệch nhau ngay từ epoch 1.
 
 **Nguồn:** `implement/docs/reproduce.md`.
+
+## Phần 5. Nền tảng học máy
+
+Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng lời thường trước, số liệu sau.
+
+### Q25. Dữ liệu huấn luyện được xử lý qua những bước nào?
+
+- Thu mã nguồn hợp đồng từ `sbp_dataset` của tác giả và SmartBugs-wild, ghim sha256 (D-01).
+- Biên dịch từng tệp bằng đúng phiên bản solc theo `pragma`, lấy AST (cây cú pháp của mã) (D-02).
+- Tìm chỗ lập trình viên đặt khóa chống reentrancy (modifier khóa, hoặc khóa viết trong thân hàm), rồi gỡ khóa ra (D-03, D-04).
+- Gán nhãn tự động theo luật L1: trong hàm vừa gỡ khóa, câu lệnh có lời gọi ra ngoài nhận nhãn 1; mọi câu lệnh khác nhận nhãn 0 (D-05).
+- Lọc trùng và chia tập: 1.101.072 mẫu còn 130.520 hàm của 21.479 hợp đồng, vì mã hợp đồng bị sao chép rất nhiều; chia train/val/test 80/10/10 theo nhóm hợp đồng gần trùng (D-06).
+- Dựng đồ thị cho từng hàm: mỗi nút là một câu lệnh mang cây AST của nó, cạnh là luồng điều khiển; tên tự đặt thay bằng `STATE_VAR`, `LOCAL_VAR` (G-04).
+
+**Nguồn:** báo cáo phần 2, mục 2.3, 2.5, 2.6.
+
+### Q26. Đây là bài toán học máy loại gì? Đầu vào, đầu ra là gì?
+
+- Học có giám sát, phân loại nhị phân cho **từng câu lệnh**: nhãn 1 (nghi reentrancy) hay 0.
+- Đầu vào: đồ thị của một hàm. Đầu ra: mỗi câu lệnh một điểm p(v) từ 0 tới 1; câu lệnh có p(v) ≥ τ bị báo.
+- Nhãn lấy tự động từ chỗ đặt khóa, không do người gán từng câu lệnh. Vì vậy có rất nhiều nhãn, nhưng nhãn đo "chỗ lập trình viên đặt khóa", chưa phải lỗ hổng đã xác nhận (Q05).
+
+**Nguồn:** báo cáo phần 1, mục 1.6; phần 2, mục 2.1.
+
+### Q27. Mô hình dùng thuật toán gì?
+
+- **Embedding:** mỗi token của AST thành một vector 100 chiều, học từ đầu.
+- **Tree-LSTM** (LSTM chạy trên cây thay vì trên chuỗi): đọc cây AST của từng câu lệnh từ lá lên gốc, cho một vector mô tả cú pháp câu lệnh.
+- **GNN** (mạng nơ-ron đồ thị): 2 lớp GCN có attention theo loại câu lệnh; mỗi câu lệnh nhận thông tin từ các câu lệnh lân cận trong luồng điều khiển và từ nút ảo đại diện cả hàm.
+- **Đầu phân loại:** MLP (mạng nhiều lớp) trên vector cú pháp ghép với vector ngữ cảnh, ra một điểm qua hàm sigmoid.
+- **Huấn luyện:** hàm mất mát BCE (binary cross-entropy) có trọng số cho lớp dương, tối ưu bằng Adamax, lô 1024 đồ thị. Cấu hình final: d_h 128, 2 lớp, dropout 0,1, lr 0,002; 476.389 tham số.
+
+**Nguồn:** báo cáo phần 4, mục 4.1; `implement/configs/experiments/ssgnn.yaml`.
+
+### Q28. F1 tính thế nào? Sao không dùng accuracy?
+
+- Precision P = TP / (TP + FP): trong các câu lệnh bị báo, bao nhiêu phần đúng nhãn 1.
+- Recall R = TP / (TP + FN): trong các câu lệnh nhãn 1, mô hình tìm ra bao nhiêu phần.
+- F1 = 2·P·R / (P + R), trung bình điều hòa của P và R; chỉ cao khi cả hai cùng cao.
+- Accuracy vô nghĩa khi lớp lệch: test có 717/96.032 câu lệnh nhãn 1 (0,75%). Một mô hình đoán mọi câu lệnh là 0 đạt accuracy khoảng 99,25% nhưng F1 bằng 0.
+- Nhóm tự viết hàm tính chỉ số và có test; không dùng `calculate_metrics()` của repo tác giả vì hàm đó đếm nhầm FP và FN.
+
+**Nguồn:** báo cáo phần 2, mục 2.6 (bảng quy mô theo tập); phần 4, mục 4.3; `implement/src/sbpvd/eval/metrics.py`.
+
+### Q29. Ngưỡng τ = 0,974 là gì? Sao không lấy 0,5?
+
+- Mô hình cho điểm từ 0 tới 1; τ là mức điểm từ đó trở lên thì báo.
+- τ chọn trên validation: duyệt mọi giá trị điểm, lấy giá trị cho F1 cao nhất. Tập test không dùng để chọn τ.
+- Điểm của mô hình dồn sát 1, nên ngưỡng cho F1 cao nhất cũng sát 1. Một lý do có thể là trọng số lớp dương trong hàm mất mát (tới 50) kéo điểm lên [ĐX, chưa đo riêng]. Cố định 0,5 là thói quen khi hai lớp cân bằng, không hợp ở đây.
+- Hệ quả là kết quả nhạy với τ: 11/30 câu lệnh bỏ sót trong mẫu E-05 có điểm 0,9595–0,9720, ngay dưới τ. Vì vậy báo cáo kèm PR-AUC (0,4611), chỉ số không phụ thuộc ngưỡng.
+
+**Nguồn:** báo cáo phần 4, mục 4.6 (N4); `implement/src/sbpvd/eval/metrics.py` (`best_threshold`).
+
+### Q30. Chia train/val/test thế nào? Làm sao tránh overfitting?
+
+- Ba tập: train 104.283 hàm để học, val 13.100 hàm để chọn cấu hình và τ, test 13.137 hàm chỉ để báo kết quả cuối.
+- Chia theo **nhóm hợp đồng gần trùng**, không chia ngẫu nhiên từng hàm: nếu không, hàm gần giống nhau nằm ở cả train và test, mô hình chỉ cần nhớ là đúng (Q07, Q19).
+- Chống overfitting: dừng sớm khi F1 trên val không tăng sau 10 epoch, dropout, chọn cấu hình theo val.
+- Tập test bị khóa: chỉ chạy với cấu hình đã chốt, mỗi lần chạy ghi vào registry.
+
+**Nguồn:** báo cáo phần 2, mục 2.6; phần 4, mục 4.3.
+
+### Q31. Khoảng bootstrap 95% là gì? Sao gọi là "chưa thấy khác biệt rõ"?
+
+- Bootstrap: lấy mẫu lại có hoàn lại các hợp đồng của tập test, tính lại hiệu F1 giữa hai phương pháp; làm 1.000 lần cho mỗi seed, gộp 3 seed được 3.000 giá trị.
+- Khoảng 95% là phân vị 2,5% và 97,5% của 3.000 giá trị đó.
+- Luật chốt trước khi chạy: khoảng chứa 0 thì ghi "chưa thấy khác biệt rõ". Ví dụ SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827], chứa 0.
+- Đây là cách đo độ bất định, không phải kiểm định thống kê chính thức (Q21).
+
+**Nguồn:** báo cáo phần 4, mục 4.3, 4.4; `implement/src/sbpvd/eval/aggregate.py`.
+
+### Q32. Reentrancy là lỗi cũ. Bây giờ còn xảy ra không?
+
+- Dạng đơn giản (rút tiền rồi mới trừ số dư) giờ đã quen thuộc, có khóa dùng sẵn và công cụ quét.
+- Nhưng vẫn còn gây mất tiền: GMX mất khoảng 42 triệu USD vì reentrancy vào tháng 7/2025 [Halborn].
+- OWASP vẫn xếp reentrancy là SC05 trong Smart Contract Top 10 bản 2025 [OWASP].
+- Giá trị của bài báo nằm ở phương pháp: tự gán nhãn mức câu lệnh từ chỗ đặt khóa, rồi chỉ ra đúng dòng. Reentrancy được chọn vì có khóa để gán nhãn tự động.
+- Nói thẳng hạn chế: mô hình của nhóm chỉ thấy thân một hàm, nên không bắt được kiểu gọi vòng qua hàm hoặc hợp đồng khác như vụ GMX; nó còn báo cả bản d2 đã sửa đúng thứ tự (Q14).
+
+**Nguồn:** [Halborn, Month in review: top DeFi hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025); [OWASP SC05:2025 Reentrancy](https://owasp.org/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md). Bản xếp hạng sau 2025 nhóm chưa xác minh trên trang của OWASP.
