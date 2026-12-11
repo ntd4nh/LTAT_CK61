@@ -1,7 +1,7 @@
 {
  "registry": "results/registry.csv",
- "rows": 76,
- "test_rows": 12,
+ "rows": 120,
+ "test_rows": 24,
  "issues": [],
  "ok": true
 }

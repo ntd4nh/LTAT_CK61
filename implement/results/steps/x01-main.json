@@ -1,0 +1,22 @@
+{
+ "rq3-gcn": [
+  "x01-tune-rq3-gcn-04-d0363df8",
+  "x01-main-rq3-gcn-s1-07b28f29",
+  "x01-main-rq3-gcn-s2-1fa4f628"
+ ],
+ "rq3-ggnn": [
+  "x01-tune-rq3-ggnn-04-72c74dbf",
+  "x01-main-rq3-ggnn-s1-f41a6083",
+  "x01-main-rq3-ggnn-s2-1fbaf0ff"
+ ],
+ "rq3-gat": [
+  "x01-tune-rq3-gat-02-7056d17e",
+  "x01-main-rq3-gat-s1-13ab52f8",
+  "x01-main-rq3-gat-s2-f62e0188"
+ ],
+ "rq3-gatv2": [
+  "x01-tune-rq3-gatv2-02-06c81a4c",
+  "x01-main-rq3-gatv2-s1-372237fd",
+  "x01-main-rq3-gatv2-s2-7bdfc6d2"
+ ]
+}
