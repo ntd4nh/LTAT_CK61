@@ -1,6 +1,6 @@
 # Slide thuyết trình (R-06)
 
-> Đã có slide của cả bốn phần, có số liệu của lần chạy chính thức `run_full` (lưới full, GPU). Còn lại hai việc cần người thật: xuất PDF (mục 3) và một lượt diễn tập có demo, theo danh sách kiểm tra ở mục 4.
+> Đã có slide của cả bốn phần, có số liệu của lần chạy chính thức `run_full` (lưới full, GPU). Còn lại hai việc cần người thật: xuất PDF (mục 3) và quay video demo theo kịch bản ở mục 4.
 
 ## 1. Thứ tự trình bày
 
@@ -46,13 +46,30 @@ Máy hiện tại chưa cài Marp. Người xuất cài một trong hai:
 
 Xuất từng phần thành PDF riêng rồi ghép theo thứ tự ở mục 1, hoặc trình chiếu lần lượt bốn tệp. Bản PDF không đưa lên Git nếu chứa mã lấy từ `sbp_dataset` (dữ liệu không có giấy phép). Các slide hiện tại không chép mã nào của `sbp_dataset`.
 
-## 4. Diễn tập
+## 4. Video demo
 
-Danh sách kiểm tra cho buổi diễn tập đầy đủ (tiêu chí hoàn thành của R-06):
+Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là tiêu chí hoàn thành còn lại của R-06. Video chỉ cần phần demo, không cần quay lại toàn bộ slide. Kết quả X-01 không xuất hiện trong demo.
 
-- [ ] Trình bày đủ bốn phần, đúng thứ tự ở mục 1.
-- [ ] Demo chạy trực tiếp theo kịch bản 4 bước ở báo cáo phần 3, mục 3.9. Nếu máy không chạy được, mở `implement/results/demo/*.html`.
-  - Máy trình bày cần checkpoint final, chép theo `implement/docs/demo-guide.md` mục 8 và kiểm sha256.
-  - Bước 4 chạy kèm `--threshold 0.85`, và người trình bày nói rõ là đã hạ ngưỡng.
-- [ ] Trả lời thử ít nhất ba câu của mỗi phần trong `implement/docs/qa-bank.md`.
-- [ ] Ghi lại thời lượng từng phần, câu hỏi trả lời chưa tốt, và chỗ cần sửa trên slide.
+**Chuẩn bị**
+
+- Quay trên máy có checkpoint final (máy của Danh, hoặc máy đã chép checkpoint theo `implement/docs/demo-guide.md` mục 8).
+- Đợi máy rảnh: không quay khi đang huấn luyện trên GPU, vì giao diện sẽ chậm.
+- Mở giao diện web: ở gốc repo chạy `.\run-demo.ps1`; trình duyệt mở `http://127.0.0.1:8765`.
+- Chỉ quay cửa sổ trình duyệt. Cửa sổ dòng lệnh có đường dẫn chứa tên tài khoản máy, đừng để lọt vào hình.
+- Công cụ quay, chọn một: Snipping Tool của Windows 11 (chế độ Record, chọn vùng cửa sổ trình duyệt); Xbox Game Bar (`Win + Alt + R`, quay cửa sổ đang mở); hoặc OBS Studio. Bật micro để nói kèm.
+
+**Kịch bản** (khoảng 4–6 phút; theo báo cáo phần 3, mục 3.9 và `demo-guide.md` mục 9):
+
+1. Giới thiệu ngắn: công cụ nhận một tệp `.sol` và tô các câu lệnh mô hình cho là có reentrancy, kèm điểm; τ là ngưỡng chọn trên validation.
+2. Mẫu 1 (phím `1`): mô hình báo dòng 14, lời gọi gửi tiền, điểm 0,991. Giải thích: tiền được gửi trước khi trừ số dư.
+3. Mẫu 2 (phím `2`): cùng hợp đồng nhưng trừ số dư trước khi gửi tiền. Mô hình vẫn báo dòng 15 (0,992), điểm còn cao hơn mẫu 1: nó nhận ra dạng lời gọi gửi tiền nhưng không phân biệt trừ số dư trước hay sau lời gọi. Nói thẳng đây là kết quả thật (báo cáo phần 3, mục 3.9).
+4. Mẫu 3 (phím `3`): hàm có `nonReentrant` nhưng mô hình vẫn báo dòng 23 (0,991), vì mô hình không thấy modifier (hạn chế đã nêu ở báo cáo).
+5. Mẫu 4 (phím `4`): ở τ không có câu lệnh nào vượt ngưỡng. Kéo thanh ngưỡng xuống 0,86: câu lệnh trải dòng 20–23 được tô cả bốn dòng (điểm 0,861). Nói rõ là đã hạ ngưỡng.
+6. Sửa mã ở mẫu 1 (phím `E`): thay cả hai dòng 14 và 15 bằng `payable(msg.sender).transfer(amount);`, bấm `Ctrl+Enter`. Câu lệnh mới vẫn bị báo (0,986), vì tiền vẫn được gửi trước khi trừ số dư.
+7. Kết: chỉ vào biểu đồ F1 trên tập test ở cột trái (SS-GNN 0,5166 so với B2 0,5040 và các phương pháp khác) và hai khối "Mô hình trả lời câu hỏi gì?", "Hạn chế".
+
+**Lưu ý**
+
+- Không quay mẫu 5 nếu video đưa lên chỗ công khai: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép.
+- Giao diện không chạy được thì mở các trang đã sinh sẵn `implement/results/demo/*.html` (phương án dự phòng, `demo-guide.md` mục 6) và nói rõ trong video.
+- Video là tệp lớn, không đưa vào Git. Sau khi có video, ghi nơi lưu vào báo cáo R-06 rồi đóng R-06.
