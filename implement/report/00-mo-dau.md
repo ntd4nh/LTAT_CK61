@@ -26,12 +26,13 @@ Nhóm không tìm thấy mã nguồn công khai của SS-GNN; toàn văn có cô
 
 **Kết quả trên tập test** (lần chạy chính thức, lưới full, GPU; phần 4, mục 4.4):
 
-- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp so sánh (Bảng 4.2).
+- SS-GNN đạt F1 mức câu lệnh 0,5166 ± 0,0344 qua 3 seed, cao nhất trong các phương pháp của E-04 (Bảng 4.2).
 - **Q1, Tree-LSTM:** chưa thấy khác biệt rõ so với B2, mô hình bỏ Tree-LSTM. Hiệu F1 là 0,0122, khoảng bootstrap 95% [−0,0581; 0,0827].
 - **Q2, ngữ cảnh đồ thị:** có giúp. SS-GNN hơn B3 0,0863 F1, khoảng [0,0079; 0,1620], dù cận dưới sát 0.
 - **Q3, so với luật:** hơn rõ hai luật đơn giản: 0,3177 F1 so với B0a và 0,3389 so với B0b.
 - **Q4, so với Slither:** hơn Slither 0,4028 F1 trên nhãn SBP. Nhưng Slither đo một điều khác nhãn, và theo nhãn chấm tay thì Slither lại đứng đầu.
 - **Q5, nhiễu nhãn:** trên 150 câu lệnh chấm tay, F1 của SS-GNN giảm từ 0,6239 theo nhãn tự động xuống 0,0803 theo nhãn tay. Phân tích lỗi (người phân loại là tác tử AI) xếp 82/120 lỗi vào nhóm thông tin quyết định nằm ngoài thân hàm.
+- **Kịch bản RQ3 (X-01):** bốn GNN phổ biến (GCN, GGNN, GAT, GATv2) đạt F1 0,4861–0,5165, GGNN ngang SS-GNN. Cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ, nên kết luận RQ3 của bài báo chưa được tái hiện (phần 4, mục 4.9).
 - Huấn luyện trên GPU không tất định: 5 lần chạy lại cùng cấu hình cho F1 validation 0,5855–0,6134. Lần tái lập trên bản clone sạch nằm trong dung sai đo được (phần 4, mục 4.7).
 
 ## Cách đọc báo cáo

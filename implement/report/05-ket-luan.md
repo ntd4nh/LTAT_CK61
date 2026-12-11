@@ -30,8 +30,11 @@ Kết luận theo luật đã chốt trước khi chạy (phần 4, mục 4.4). 
 - **Q5, ảnh hưởng của nhiễu nhãn:** rất lớn.
   - Trên 150 câu lệnh của D-07, F1 của SS-GNN là 0,6239 ± 0,0775 theo nhãn tự động và 0,0803 ± 0,0099 theo nhãn chấm tay, vì nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.
   - Phân tích lỗi E-05 xếp 25/30 cảnh báo nhầm và 24/30 bỏ sót của SS-GNN vào nhóm "thiếu ngữ cảnh ngoài hàm" (`implement/docs/reports/error-analysis.md`).
+- **Kịch bản RQ3 (X-01), attention theo loại câu lệnh có hơn GNN phổ biến không:** chưa thấy khác biệt rõ.
+  - Trên test, GCN, GGNN, GAT, GATv2 đạt F1 câu lệnh 0,4983, 0,5165, 0,5052, 0,4861 (3 seed, lưới thu gọn); B2 đạt 0,5040, SS-GNN 0,5166.
+  - Cả 8 hiệu B2 − rq3-\* và SS-GNN − rq3-\* có khoảng 95% chứa 0 (`implement/results/x01/bootstrap.json`).
 
-Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đặt khóa tốt hơn rõ so với luật và Slither, và phần học trên đồ thị có giúp. Nhưng thí nghiệm chưa cho thấy Tree-LSTM giúp ích. Phần lớn lỗi còn lại cần thông tin nằm ngoài thân hàm.
+Tóm lại, SS-GNN do nhóm hiện thực tìm lại chỗ lập trình viên đặt khóa tốt hơn rõ so với luật và Slither, và phần học trên đồ thị có giúp. Nhưng thí nghiệm chưa cho thấy Tree-LSTM giúp ích, cũng chưa cho thấy attention theo loại câu lệnh hơn các GNN phổ biến (X-01). Phần lớn lỗi còn lại cần thông tin nằm ngoài thân hàm.
 
 ## 5.3. Hạn chế chính và hướng tiếp
 

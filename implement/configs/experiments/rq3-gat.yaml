@@ -1,0 +1,36 @@
+# Cấu hình final của rq3-gat, do run_full (I-04) sinh sau E4-tune trên validation.
+# Chỉ cấu hình có final: true mới được chạy trên test (P-04 mục 5.2). Không sửa tay.
+final: true
+method: rq3-gat
+grid: reduced
+selected_from: x01-tune-rq3-gat-02-7056d17e
+selected_by: F1 mức câu lệnh trên validation cao nhất; hòa thì ít tham số hơn (P-04
+  mục 6)
+val_statement_f1: 0.540933899332929
+params: 234005
+config_hash: 7056d17e7ca0a5e9
+candidates: 6
+config:
+  model:
+    arch: paper
+    variant: b2
+    d_x: 100
+    d_h: 64
+    tree_readout: root
+    gnn_type: gat
+    num_layers: 2
+    heads: 4
+    edge_direction: both
+    virtual_nodes: true
+    self_loops: true
+    dropout: 0.1
+  train:
+    lr: 0.002
+    batch_size: 1024
+    max_epochs: 100
+    patience: 10
+    pos_weight_cap: 50
+    grad_clip: 1.0
+    seed: 0
+    optimizer: adamax
+    warmup_epochs: 1

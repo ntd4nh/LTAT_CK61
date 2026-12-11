@@ -1,4 +1,4 @@
-# Bàn giao: sau đêm 10/12
+# Bàn giao: sau đêm 10/12, cập nhật khi đóng X-01 (11/12)
 
 Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc sau huấn luyện được đóng, để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
 
@@ -6,9 +6,10 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 
 **Phần triển khai đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅. Còn hai việc cốt lõi về trình bày, R-05 và R-06, đều 🟩 và cần người thật (mục 4).
 
-- Lần chạy chính thức của E-04: lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry hiện có 76 dòng, trong đó 12 dòng test. `run_full --verify` đạt.
+- Lần chạy chính thức của E-04: lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry sau E-04 có 76 dòng (12 dòng test); sau X-01 có 120 dòng (24 dòng test). `run_full --verify` đạt.
 - **Tái lập (E-04 tiêu chí 3, I-04):** 5 lần chạy lặp `main-ssgnn-s1-5bb645af` cho F1 val 0,5964, 0,5923, 0,5982, 0,6134, 0,5855; dung sai đo được P 0,109, R 0,067, F1 0,044. Lần tái lập trên bản clone sạch (clone mới từ GitHub, cài đúng `implement/docs/reproduce.md`, không sửa tay bước nào): `trong_dung_sai`, mọi hiệu nằm trong dung sai đo được của chỉ số tương ứng.
-- **X-01 (so 4 loại GNN, việc mở rộng):** đang chạy trên GPU (`.\run-full.ps1 -X01 -Grid reduced`); kết quả sẽ ở `implement/results/x01/`.
+- **X-01 (so 4 loại GNN, việc mở rộng):** ✅ xong ngày 11/12. Bốn GNN phổ biến đạt F1 test 0,4861–0,5165; cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ (báo cáo phần 4, mục 4.9; `implement/results/x01/`).
+- **Phạm vi việc mở rộng (Danh chốt ngày 11/12):** đồ án chỉ cần vừa đủ phạm vi một đồ án môn học. Việc mở rộng dừng ở X-01 và X-06; không làm X-02, X-03, X-04, X-05, X-07. Kế hoạch không sửa.
 - **Giao diện web cho demo (X-06):** ở gốc repo chạy `.\run-demo.ps1`; cần checkpoint final (mục 3).
 
 **Kết quả chính trên test** (`implement/results/tables/main.md`; báo cáo phần 4, mục 4.4):
@@ -34,16 +35,16 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 | --- | --- | --- | --- |
 | E-04 | ✅ | Số liệu, nhận xét, tái lập trong dung sai đo được | — |
 | E-05 | ✅ | 120 mẫu lỗi đã phân loại; `docs/reports/error-analysis.md` | — |
-| R-03 | ✅ | Báo cáo và slide phần 4 | Thêm kết quả X-01 khi biên tập |
+| R-03 | ✅ | Báo cáo và slide phần 4, có kết quả X-01 (mục 4.9) | — |
 | I-04 | ✅ | Một lệnh chạy lại; `docs/reproduce.md`; dung sai GPU đo được | — |
 | R-02 | ✅ | Báo cáo và slide phần 3 | — |
 | X-06 | ✅ | Giao diện web cho demo | — |
-| X-01 | 🟦 | Đang chạy trên GPU | Đóng theo mục 2 của `AGENTS.md` khi chạy xong |
+| X-01 | ✅ | So 4 loại GNN như RQ3; `results/x01/`, báo cáo mục 4.9 | — |
 | R-05 | 🟩 | `report/bao-cao.md` ghép xong, `build_report --check` 0 chỗ chờ | **Bản PDF** (người thật) |
 | R-06 | 🟩 | Ngân hàng câu hỏi có số liệu; slide bốn phần đủ số | **Video demo** (người thật) |
-| X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Chưa làm; việc mở rộng, không bắt buộc |
+| X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Không làm: Danh chốt phạm vi ngày 11/12 (mục 1) |
 
-- **Test:** `python -m pytest` trong `implement/` trên `main` sạch, không có `runs/`: 1648 passed, 4 skipped. Test so trang web với CLI tự bỏ qua khi thiếu checkpoint; trên máy có checkpoint, `tests/test_demo_webapp.py` 14 passed.
+- **Test:** `python -m pytest` trong `implement/` trên `main` sạch, không có `runs/`: 1648 passed, 4 skipped. Khi đóng X-01, trong thư mục làm việc có `runs/` thật: 1649 passed, 3 skipped. Test so trang web với CLI tự bỏ qua khi thiếu checkpoint; trên máy có checkpoint, `tests/test_demo_webapp.py` 14 passed.
 
 ## 2. Tái lập trên GPU đã đóng thế nào
 
@@ -65,10 +66,10 @@ Cần người thật:
 
 - **R-06:** quay video demo theo kịch bản ở mục 4 của `implement/slides/README.md` (thay buổi diễn tập, theo yêu cầu của Danh ngày 11/12). Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
 - **R-05:** xuất `implement/report/bao-cao.md` sang PDF (kế hoạch dự án vẫn ghi bản PDF là sản phẩm của R-05), rồi đóng R-05 theo mục 2 của `AGENTS.md`.
-- **Thông tin định danh** cho slide và báo cáo: số nhóm, MSSV, giảng viên hướng dẫn, lớp, ngày trình bày.
-- **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide), mở đầu, kết luận và đối chiếu rubric.
+- **Thông tin định danh còn thiếu:** giảng viên hướng dẫn và ngày trình bày. Nhóm G05, mã môn học, mã đề tài, họ tên và MSSV đã có ở trang đầu báo cáo; bộ slide PPTX (`implement/slides/pptx/bao-cao-cuoi-ky.pptx`) vẫn còn ô giữ chỗ cho các thông tin này và chưa có trang X-01.
+- **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide, cả mục 4.9 của X-01), mở đầu, kết luận và đối chiếu rubric.
 
-Biên tập (agent làm được khi được giao): thêm kết quả X-01 vào báo cáo phần 4 và slide; sinh lại `implement/report/bao-cao.md` bằng `python -m sbpvd.scripts.build_report`.
+Kết quả X-01 đã vào báo cáo (phần 4 mục 4.9, mở đầu, kết luận, rubric), slide markdown phần 4 và `implement/docs/qa-bank.md` Q18; `implement/report/bao-cao.md` đã sinh lại.
 
 ## 5. Không được làm
 

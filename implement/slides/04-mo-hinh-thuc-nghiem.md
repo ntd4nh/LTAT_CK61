@@ -183,17 +183,22 @@ Nếu bị hỏi "vậy mô hình của nhóm tốt hay kém hơn bài báo": kh
 
 ---
 
-## Điểm cộng: so lớp GNN như RQ3 (X-01, kế hoạch đã chốt)
+## Điểm cộng: so lớp GNN như RQ3 (X-01)
 
-| Phép so | Đổi gì | Câu hỏi |
-| --- | --- | --- |
-| B2 − rq3-* | Chỉ lớp GNN (attention theo loại ↔ GCN, GGNN, GAT, GATv2) | Attention theo loại câu lệnh có giúp không? |
-| SS-GNN − rq3-* | Cả biểu diễn nút lẫn lớp GNN, như Table 7 | Mô hình đầy đủ có hơn GNN phổ biến không? |
+| Phương pháp | F1 câu lệnh trên test (3 seed) |
+| --- | --- |
+| SS-GNN | 0,5166 ± 0,0344 |
+| GGNN | 0,5165 ± 0,0201 |
+| GAT | 0,5052 ± 0,0211 |
+| B2 (attention theo loại, túi token) | 0,5040 ± 0,0066 |
+| GCN | 0,4983 ± 0,0200 |
+| GATv2 | 0,4861 ± 0,0171 |
 
-- Cùng `data-v1`, lưới thu gọn, 3 seed, khóa test và bootstrap như E-04
-- Đã chạy thông trên dữ liệu giả; trên `data-v1` chạy sau E-04: `run_full --x01 --grid reduced`
+- 8 phép so (B2 − GNN: chỉ đổi lớp GNN; SS-GNN − GNN: như Table 7): khoảng bootstrap 95% đều chứa 0, **chưa thấy khác biệt rõ**
+- Bài báo kết luận mô hình hơn cả bốn GNN; trên dữ liệu của nhóm chưa tái hiện được
+- Bốn GNN chỉ dò 6 cấu hình (SS-GNN, B2: 24) mà vẫn ngang
 - Không so với số của Table 7
 
 <!--
-Chỉ nói "đã thực nghiệm" khi registry có dòng X1-main. Bảng sinh vào results/x01/ và experiments.md mục 8.
+Nguồn: implement/results/x01/tables/x01-main.md và x01-bootstrap.md (sinh từ registry, X1-main); báo cáo phần 4, mục 4.9.
 -->

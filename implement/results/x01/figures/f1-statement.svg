@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="246" viewBox="0 0 640 246" role="img" aria-label="X-01: F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)">
+<style>
+  .bg { fill: #ffffff; } .ink { fill: #191919; } .ink2 { fill: #666666; } .grid { stroke: #e5e5e5; }
+  .mark { fill: #257de0; } .line { stroke: #257de0; } .axis { stroke: #b3b3b3; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; } .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; } .grid { stroke: #333333; }
+    .mark { fill: #338ced; } .line { stroke: #338ced; } .axis { stroke: #555555; }
+  }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
+</style>
+<rect class="bg" width="640" height="246"/>
+<text class="ink" x="12" y="22" font-weight="600">X-01: F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)</text>
+<line class="grid" x1="210.0" x2="210.0" y1="30" y2="222"/>
+<text class="ink2" x="210.0" y="238" text-anchor="middle">0,00</text>
+<line class="grid" x1="300.0" x2="300.0" y1="30" y2="222"/>
+<text class="ink2" x="300.0" y="238" text-anchor="middle">0,25</text>
+<line class="grid" x1="390.0" x2="390.0" y1="30" y2="222"/>
+<text class="ink2" x="390.0" y="238" text-anchor="middle">0,50</text>
+<line class="grid" x1="480.0" x2="480.0" y1="30" y2="222"/>
+<text class="ink2" x="480.0" y="238" text-anchor="middle">0,75</text>
+<line class="grid" x1="570.0" x2="570.0" y1="30" y2="222"/>
+<text class="ink2" x="570.0" y="238" text-anchor="middle">1,00</text>
+<text class="ink" x="200" y="53" text-anchor="end">SS-GNN</text>
+<g><title>SS-GNN: 0,5166 ± 0,0344</title><rect class="mark" x="210" y="42" width="186.0" height="16" rx="4"/></g>
+<line class="axis" x1="383.6" x2="408.4" y1="50" y2="50" stroke-width="2"/>
+<text class="ink" x="414.4" y="54">0,517</text>
+<text class="ink" x="200" y="83" text-anchor="end">B2 (không Tree-LSTM)</text>
+<g><title>B2 (không Tree-LSTM): 0,5040 ± 0,0066</title><rect class="mark" x="210" y="72" width="181.4" height="16" rx="4"/></g>
+<line class="axis" x1="389.1" x2="393.8" y1="80" y2="80" stroke-width="2"/>
+<text class="ink" x="399.8" y="84">0,504</text>
+<text class="ink" x="200" y="113" text-anchor="end">RQ3 GCN</text>
+<g><title>RQ3 GCN: 0,4983 ± 0,0200</title><rect class="mark" x="210" y="102" width="179.4" height="16" rx="4"/></g>
+<line class="axis" x1="382.2" x2="396.6" y1="110" y2="110" stroke-width="2"/>
+<text class="ink" x="402.6" y="114">0,498</text>
+<text class="ink" x="200" y="143" text-anchor="end">RQ3 GGNN</text>
+<g><title>RQ3 GGNN: 0,5165 ± 0,0201</title><rect class="mark" x="210" y="132" width="185.9" height="16" rx="4"/></g>
+<line class="axis" x1="388.7" x2="403.2" y1="140" y2="140" stroke-width="2"/>
+<text class="ink" x="409.2" y="144">0,516</text>
+<text class="ink" x="200" y="173" text-anchor="end">RQ3 GAT</text>
+<g><title>RQ3 GAT: 0,5052 ± 0,0211</title><rect class="mark" x="210" y="162" width="181.9" height="16" rx="4"/></g>
+<line class="axis" x1="384.3" x2="399.5" y1="170" y2="170" stroke-width="2"/>
+<text class="ink" x="405.5" y="174">0,505</text>
+<text class="ink" x="200" y="203" text-anchor="end">RQ3 GATv2</text>
+<g><title>RQ3 GATv2: 0,4861 ± 0,0171</title><rect class="mark" x="210" y="192" width="175.0" height="16" rx="4"/></g>
+<line class="axis" x1="378.8" x2="391.2" y1="200" y2="200" stroke-width="2"/>
+<text class="ink" x="397.2" y="204">0,486</text>
+<line class="axis" x1="210" x2="210" y1="30" y2="222"/>
+</svg>

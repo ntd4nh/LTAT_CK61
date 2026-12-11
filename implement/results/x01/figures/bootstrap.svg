@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="306" viewBox="0 0 640 306" role="img" aria-label="X-01: hiệu F1 mức câu lệnh, khoảng bootstrap 95%">
+<style>
+  .bg { fill: #ffffff; } .ink { fill: #191919; } .ink2 { fill: #666666; } .grid { stroke: #e5e5e5; }
+  .mark { fill: #257de0; } .line { stroke: #257de0; } .axis { stroke: #b3b3b3; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; } .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; } .grid { stroke: #333333; }
+    .mark { fill: #338ced; } .line { stroke: #338ced; } .axis { stroke: #555555; }
+  }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
+</style>
+<rect class="bg" width="640" height="306"/>
+<text class="ink" x="12" y="22" font-weight="600">X-01: hiệu F1 mức câu lệnh, khoảng bootstrap 95%</text>
+<line class="axis" x1="383.6" x2="383.6" y1="30" y2="282" stroke-width="1"/>
+<text class="ink2" x="383.6" y="298" text-anchor="middle">0</text>
+<text class="ink2" x="230" y="298">-0,09</text>
+<text class="ink2" x="600" y="298" text-anchor="end">0,13</text>
+<text class="ink" x="220" y="54" text-anchor="end">B2 (không Tree-LSTM) − RQ3 GCN</text>
+<g><title>B2 (không Tree-LSTM) − RQ3 GCN: 0,0057 [-0,0378; 0,0551]</title><line class="line" x1="320.2" x2="476.0" y1="50" y2="50" stroke-width="2"/><circle class="mark" cx="393.2" cy="50" r="5"/></g>
+<text class="ink" x="220" y="84" text-anchor="end">B2 (không Tree-LSTM) − RQ3 GGNN</text>
+<g><title>B2 (không Tree-LSTM) − RQ3 GGNN: -0,0128 [-0,0666; 0,0439]</title><line class="line" x1="271.9" x2="457.2" y1="80" y2="80" stroke-width="2"/><circle class="mark" cx="362.2" cy="80" r="5"/></g>
+<text class="ink" x="220" y="114" text-anchor="end">B2 (không Tree-LSTM) − RQ3 GAT</text>
+<g><title>B2 (không Tree-LSTM) − RQ3 GAT: -0,0013 [-0,0452; 0,0509]</title><line class="line" x1="307.7" x2="468.9" y1="110" y2="110" stroke-width="2"/><circle class="mark" cx="381.5" cy="110" r="5"/></g>
+<text class="ink" x="220" y="144" text-anchor="end">B2 (không Tree-LSTM) − RQ3 GATv2</text>
+<g><title>B2 (không Tree-LSTM) − RQ3 GATv2: 0,0177 [-0,0273; 0,0666]</title><line class="line" x1="337.8" x2="495.3" y1="140" y2="140" stroke-width="2"/><circle class="mark" cx="413.3" cy="140" r="5"/></g>
+<text class="ink" x="220" y="174" text-anchor="end">SS-GNN − RQ3 GCN</text>
+<g><title>SS-GNN − RQ3 GCN: 0,0179 [-0,0603; 0,1106]</title><line class="line" x1="282.5" x2="569.2" y1="170" y2="170" stroke-width="2"/><circle class="mark" cx="413.7" cy="170" r="5"/></g>
+<text class="ink" x="220" y="204" text-anchor="end">SS-GNN − RQ3 GGNN</text>
+<g><title>SS-GNN − RQ3 GGNN: -0,0006 [-0,0723; 0,1007]</title><line class="line" x1="262.3" x2="552.5" y1="200" y2="200" stroke-width="2"/><circle class="mark" cx="382.7" cy="200" r="5"/></g>
+<text class="ink" x="220" y="234" text-anchor="end">SS-GNN − RQ3 GAT</text>
+<g><title>SS-GNN − RQ3 GAT: 0,0109 [-0,0732; 0,1050]</title><line class="line" x1="260.8" x2="559.7" y1="230" y2="230" stroke-width="2"/><circle class="mark" cx="401.9" cy="230" r="5"/></g>
+<text class="ink" x="220" y="264" text-anchor="end">SS-GNN − RQ3 GATv2</text>
+<g><title>SS-GNN − RQ3 GATv2: 0,0299 [-0,0513; 0,1045]</title><line class="line" x1="297.6" x2="558.9" y1="260" y2="260" stroke-width="2"/><circle class="mark" cx="433.8" cy="260" r="5"/></g>
+</svg>

@@ -1,0 +1,130 @@
+{
+ "rq3-gcn": [
+  {
+   "run_id": "x01-tune-rq3-gcn-00-5cffe697",
+   "val_f1": 0.4478134110787172,
+   "config_hash": "5cffe697b6770565"
+  },
+  {
+   "run_id": "x01-tune-rq3-gcn-01-45c7d29d",
+   "val_f1": 0.407514450867052,
+   "config_hash": "45c7d29d0fb1b494"
+  },
+  {
+   "run_id": "x01-tune-rq3-gcn-02-96c44c90",
+   "val_f1": 0.4923413566739606,
+   "config_hash": "96c44c90e3681172"
+  },
+  {
+   "run_id": "x01-tune-rq3-gcn-03-00b3fbf2",
+   "val_f1": 0.47125140924464487,
+   "config_hash": "00b3fbf243602a23"
+  },
+  {
+   "run_id": "x01-tune-rq3-gcn-04-d0363df8",
+   "val_f1": 0.5320665083135392,
+   "config_hash": "d0363df8434b8b63"
+  },
+  {
+   "run_id": "x01-tune-rq3-gcn-05-383741d4",
+   "val_f1": 0.4626218851570964,
+   "config_hash": "383741d40a40e65a"
+  }
+ ],
+ "rq3-ggnn": [
+  {
+   "run_id": "x01-tune-rq3-ggnn-00-346448ec",
+   "val_f1": 0.4411590774689533,
+   "config_hash": "346448ec74556ad5"
+  },
+  {
+   "run_id": "x01-tune-rq3-ggnn-01-c2eaa63d",
+   "val_f1": 0.43404808317089016,
+   "config_hash": "c2eaa63d753db3d4"
+  },
+  {
+   "run_id": "x01-tune-rq3-ggnn-02-e84880d1",
+   "val_f1": 0.5171232876712328,
+   "config_hash": "e84880d177e04d77"
+  },
+  {
+   "run_id": "x01-tune-rq3-ggnn-03-f0678b6f",
+   "val_f1": 0.5142857142857142,
+   "config_hash": "f0678b6ff0d1abef"
+  },
+  {
+   "run_id": "x01-tune-rq3-ggnn-04-72c74dbf",
+   "val_f1": 0.5277777777777778,
+   "config_hash": "72c74dbf62c86840"
+  },
+  {
+   "run_id": "x01-tune-rq3-ggnn-05-7ad65b5d",
+   "val_f1": 0.5152838427947598,
+   "config_hash": "7ad65b5d4f8c828d"
+  }
+ ],
+ "rq3-gat": [
+  {
+   "run_id": "x01-tune-rq3-gat-00-c331e216",
+   "val_f1": 0.42144638403990026,
+   "config_hash": "c331e216887cf597"
+  },
+  {
+   "run_id": "x01-tune-rq3-gat-01-838b00e5",
+   "val_f1": 0.4331281477336318,
+   "config_hash": "838b00e5f3cae418"
+  },
+  {
+   "run_id": "x01-tune-rq3-gat-02-7056d17e",
+   "val_f1": 0.540933899332929,
+   "config_hash": "7056d17e7ca0a5e9"
+  },
+  {
+   "run_id": "x01-tune-rq3-gat-03-ecb5ae94",
+   "val_f1": 0.493006993006993,
+   "config_hash": "ecb5ae94c689911c"
+  },
+  {
+   "run_id": "x01-tune-rq3-gat-04-d61f475c",
+   "val_f1": 0.5349214943151056,
+   "config_hash": "d61f475c8b415c67"
+  },
+  {
+   "run_id": "x01-tune-rq3-gat-05-a1298fe1",
+   "val_f1": 0.4906043676993398,
+   "config_hash": "a1298fe13467ca99"
+  }
+ ],
+ "rq3-gatv2": [
+  {
+   "run_id": "x01-tune-rq3-gatv2-00-8703511c",
+   "val_f1": 0.4384909786768726,
+   "config_hash": "8703511c4294c0e3"
+  },
+  {
+   "run_id": "x01-tune-rq3-gatv2-01-c11a7ca8",
+   "val_f1": 0.4208118925100057,
+   "config_hash": "c11a7ca8e2a293a6"
+  },
+  {
+   "run_id": "x01-tune-rq3-gatv2-02-06c81a4c",
+   "val_f1": 0.5529899348727058,
+   "config_hash": "06c81a4cba110829"
+  },
+  {
+   "run_id": "x01-tune-rq3-gatv2-03-531b4f47",
+   "val_f1": 0.4902411021814007,
+   "config_hash": "531b4f4794c4a72d"
+  },
+  {
+   "run_id": "x01-tune-rq3-gatv2-04-9ad5edbf",
+   "val_f1": 0.5055066079295154,
+   "config_hash": "9ad5edbf49354eda"
+  },
+  {
+   "run_id": "x01-tune-rq3-gatv2-05-a6314b3e",
+   "val_f1": 0.48785638859556496,
+   "config_hash": "a6314b3e2ce30107"
+  }
+ ]
+}

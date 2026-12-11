@@ -77,7 +77,7 @@ Chuyển sang 🟩 khi mọi mã ở cột "Cần xong trước" đã ✅ (luôn
 | X-06 | Giao diện web cho demo | I-03 | sau 8 | ✅ Xong | [X-06](bao-cao-viec/X-06.md) |
 | X-03 | Thêm SBP checks-effects-interactions | E-04, G-03, D-04 | sau 8 | 🟩 Sẵn sàng | — |
 | X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | E-04, G-03, D-10 | sau 8 | 🟩 Sẵn sàng | — |
-| X-01 | So sánh 4 loại GNN | E-04 | sau 8 | 🟦 Đang làm | — |
+| X-01 | So sánh 4 loại GNN | E-04 | sau 8 | ✅ Xong | [X-01](bao-cao-viec/X-01.md) |
 | X-05 | Thêm cạnh phụ thuộc dữ liệu | E-04, G-03 | sau 8 | 🟩 Sẵn sàng | — |
 
 ## Nhật ký bàn giao
@@ -201,3 +201,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 113 | R-05 | 🟩 (thêm định danh nhóm) | Danh | nhánh `task/R-05-dinh-danh` | Trang đầu báo cáo (`report/00-mo-dau.md`): mã môn học NT521.R12.ANTT, nhóm G05, mã đề tài CK61, họ tên và MSSV ba thành viên; sinh lại `report/bao-cao.md`. Còn thiếu GVHD, ngày trình bày. Trạng thái giữ 🟩: còn bản PDF |
 | 114 | R-06 | 🟩 (bỏ buổi diễn tập, thay bằng video demo) | Danh | nhánh `task/R-06-video-demo` | Theo yêu cầu của Danh: kế hoạch (dòng R-06, chặng 7 và 10, bảng rubric, thứ tự đợt), trạng thái, báo cáo R-06, bàn giao và `90-doi-chieu-rubric.md` đổi "diễn tập" thành "video demo"; `slides/README.md` mục 4 thành kịch bản quay video (7 bước, số theo `results/demo/` và báo cáo phần 3, mục 3.9). Trạng thái giữ 🟩: còn video và bản PDF |
 | 115 | R-06 | 🟩 (đưa bộ slide PPTX lên Git) | Danh | nhánh `task/R-06-slide-pptx` | `implement/slides/pptx/build_bao_cao.py` và `bao-cao-cuoi-ky.pptx` (41 trang, dựng ngày 09/12 theo template UIT Lab), kèm `slide_template/` mà script cần (font Montserrat theo giấy phép OFL, ảnh, template PPTX và LaTeX). Bản này còn ô giữ chỗ: số nhóm, MSSV, môn học, lớp, GVHD, ngày, thời gian chạy, một câu cho mỗi Q1–Q5. Trạng thái giữ 🟩 |
+| 116 | X-01 | 🟦 → ✅ Xong | Danh | nhánh `task/X-01-so-sanh-gnn` | `run_full --x01 --grid reduced` trên GPU xong lúc 22:22 ngày 11/12 (ngắt ba lần, đều chạy tiếp từ trạng thái đã lưu): 24 run `X1-tune`, 12 dòng test `X1-main`; `--verify` 120 dòng (24 dòng test) đạt. F1 test: GCN 0,4983, GGNN 0,5165, GAT 0,5052, GATv2 0,4861 (SS-GNN 0,5166, B2 0,5040); cả 8 phép so bootstrap chưa thấy khác biệt rõ. Đưa vào báo cáo phần 4 mục 4.9, mở đầu, kết luận, rubric, slide phần 4, Q18; sinh lại `report/bao-cao.md`. Danh chốt phạm vi: việc mở rộng dừng ở X-01 và X-06, không làm X-02, X-03, X-04, X-05, X-07 (ghi ở `plan/ban-giao-tam-dung.md`). Không mở khóa việc nào |

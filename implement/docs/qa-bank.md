@@ -181,11 +181,11 @@
 ### Q18. Sao dùng GCN có attention theo loại câu lệnh? So với GGNN, GCN, GAT, GATv2 thì sao?
 
 - Đó là lớp của bài báo; lý do bài báo nêu: attention dựa trên loại câu lệnh, không dựa trên nội dung nút như GGNN, GAT, GATv2 [TLT-22, trang 12].
-- Kịch bản điểm cộng X-01 đã chốt và đã chạy thử trên dữ liệu giả: bốn cấu hình `rq3-*` giữ khung B2, chỉ đổi lớp GNN; chưa chạy trên dữ liệu thật.
+- Kịch bản điểm cộng X-01 đã chạy trên `data-v1` (lưới thu gọn, 3 seed): F1 câu lệnh trên test của GCN 0,4983, GGNN 0,5165, GAT 0,5052, GATv2 0,4861, so với B2 0,5040 và SS-GNN 0,5166. Cả 8 phép so bootstrap đều có khoảng chứa 0: chưa thấy attention theo loại câu lệnh hơn GNN phổ biến, nên lý do bài báo nêu chưa được ủng hộ trên dữ liệu của nhóm.
 - B2 so với `rq3-*` chỉ đổi lớp GNN; SS-GNN so với `rq3-*` đổi cả biểu diễn nút lẫn lớp GNN, giống Table 7 của bài báo [TLT-23].
 - Số của Table 7 chỉ làm bối cảnh: có chỗ không nhất quán, ví dụ tính lại F1 của GAT ra 78,53 thay vì 75,52 [TLT-21].
 
-**Nguồn:** báo cáo phần 4, mục 4.9; đặc tả P-04 mục 3.3.
+**Nguồn:** báo cáo phần 4, mục 4.9; đặc tả P-04 mục 3.3; `implement/results/x01/`.
 
 ### Q19. Làm sao chắc không có rò rỉ từ tập test?
 

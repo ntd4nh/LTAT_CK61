@@ -1,0 +1,22 @@
+{
+ "rq3-gcn": {
+  "selected_from": "x01-tune-rq3-gcn-04-d0363df8",
+  "val_statement_f1": 0.5320665083135392,
+  "config_hash": "d0363df8434b8b63"
+ },
+ "rq3-ggnn": {
+  "selected_from": "x01-tune-rq3-ggnn-04-72c74dbf",
+  "val_statement_f1": 0.5277777777777778,
+  "config_hash": "72c74dbf62c86840"
+ },
+ "rq3-gat": {
+  "selected_from": "x01-tune-rq3-gat-02-7056d17e",
+  "val_statement_f1": 0.540933899332929,
+  "config_hash": "7056d17e7ca0a5e9"
+ },
+ "rq3-gatv2": {
+  "selected_from": "x01-tune-rq3-gatv2-02-06c81a4c",
+  "val_statement_f1": 0.5529899348727058,
+  "config_hash": "06c81a4cba110829"
+ }
+}

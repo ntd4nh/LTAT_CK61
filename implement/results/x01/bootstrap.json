@@ -1,0 +1,90 @@
+[
+ {
+  "base": "b2",
+  "other": "rq3-gcn",
+  "mean": 0.0057254361212135466,
+  "low": -0.03781294892318567,
+  "high": 0.055079962266484275,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "chỉ lớp GNN"
+ },
+ {
+  "base": "b2",
+  "other": "rq3-ggnn",
+  "mean": -0.012760384027344859,
+  "low": -0.06659258558815674,
+  "high": 0.0439097624855795,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "chỉ lớp GNN"
+ },
+ {
+  "base": "b2",
+  "other": "rq3-gat",
+  "mean": -0.0012746198865536892,
+  "low": -0.04524929225227968,
+  "high": 0.05088375530406283,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "chỉ lớp GNN"
+ },
+ {
+  "base": "b2",
+  "other": "rq3-gatv2",
+  "mean": 0.017708913043814854,
+  "low": -0.027310896063169235,
+  "high": 0.06657837276583782,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "chỉ lớp GNN"
+ },
+ {
+  "base": "ssgnn",
+  "other": "rq3-gcn",
+  "mean": 0.017934923321354067,
+  "low": -0.06030701047240302,
+  "high": 0.1106434803411608,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "biểu diễn nút và lớp GNN"
+ },
+ {
+  "base": "ssgnn",
+  "other": "rq3-ggnn",
+  "mean": -0.0005508968272043393,
+  "low": -0.07233583789863882,
+  "high": 0.10073114576397352,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "biểu diễn nút và lớp GNN"
+ },
+ {
+  "base": "ssgnn",
+  "other": "rq3-gat",
+  "mean": 0.010934867313586831,
+  "low": -0.07319809217689491,
+  "high": 0.10498264118260875,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "biểu diễn nút và lớp GNN"
+ },
+ {
+  "base": "ssgnn",
+  "other": "rq3-gatv2",
+  "mean": 0.029918400243955375,
+  "low": -0.051287086494528455,
+  "high": 0.10453074070578779,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test",
+  "changes": "biểu diễn nút và lớp GNN"
+ }
+]

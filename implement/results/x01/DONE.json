@@ -1,0 +1,28 @@
+{
+ "format": "run-full-x01-done-v1",
+ "grid": "reduced",
+ "mock": false,
+ "device": "cuda",
+ "data_manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7",
+ "registry": "results/registry.csv",
+ "x01_test_rows": 12,
+ "finals": {
+  "rq3-gcn": "x01-tune-rq3-gcn-04-d0363df8",
+  "rq3-ggnn": "x01-tune-rq3-ggnn-04-72c74dbf",
+  "rq3-gat": "x01-tune-rq3-gat-02-7056d17e",
+  "rq3-gatv2": "x01-tune-rq3-gatv2-02-06c81a4c"
+ },
+ "compare": {
+  "B2 − rq3-*": "chỉ đổi lớp GNN (cùng biểu diễn túi token, đồ thị, đầu phân loại)",
+  "SS-GNN − rq3-*": "đổi biểu diễn nút (Tree-LSTM + loại câu lệnh) và lớp GNN, như Table 7"
+ },
+ "steps": [
+  "x01-bootstrap",
+  "x01-main",
+  "x01-preflight",
+  "x01-select",
+  "x01-tables",
+  "x01-tune"
+ ],
+ "seconds_this_session": 1426.4
+}
