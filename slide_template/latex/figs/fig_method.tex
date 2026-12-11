@@ -1,0 +1,26 @@
+% DRAW-SPEC
+% message: phương pháp gồm 5 bước nối tiếp; điểm mới của bài nằm ở "mô-đun đề xuất" (thẻ cam).
+% reading-order: trái -> phải theo luồng dữ liệu; ghi chú "điểm mới" ở dưới, mũi tên đứt chỉ lên mô-đun.
+% nodes: dữ liệu, tiền xử lý, mô-đun đề xuất, mô hình, đầu ra.
+% edges: bước i -> bước i+1 : luồng dữ liệu; ghi chú -> mô-đun : chỉ ra điểm mới.
+% encoding: các bước thường xanh nhạt; điểm mới cam đặc (kèm chữ "điểm mới", không chỉ dựa vào màu).
+% target: 144 mm x 40 mm; chữ >= 8 pt.
+% THAY các <...> bằng nội dung thật của bài.
+\documentclass[11pt,border=0pt]{standalone}
+\input{../uitlab-figstyle}
+\begin{document}
+\begin{tikzpicture}[lab canvas,
+    st/.style={card=#1,text width=22mm,minimum width=24mm,minimum height=14mm,font=\fsEight,inner sep=0.8mm}]
+  \FigCanvas{144}{40}
+  \node[st=lab-steel] (a) at (14,27) {\textbf{Dữ liệu}\\<tập dữ liệu>};
+  \node[st=lab-blue] (b) at (43,27) {\textbf{Tiền xử lý}\\<bước chính>};
+  \node[solid card=lab-orange,text width=22mm,minimum width=24mm,minimum height=14mm,font=\fsEight,inner sep=0.8mm] (c) at (72,27)
+    {\textbf{Mô-đun đề xuất}\\<ý tưởng cốt lõi>};
+  \node[st=lab-blue] (d) at (101,27) {\textbf{Mô hình}\\<bộ phân loại>};
+  \node[st=lab-green] (e) at (130,27) {\textbf{Đầu ra}\\<nhãn, điểm>};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e}{\draw[flow] (\x) -- (\y);}
+  \node[card=lab-orange,text width=60mm,font=\fsEight,inner sep=1mm] (n) at (72,6)
+    {\textbf{Điểm mới}: <một câu so với nghiên cứu trước>};
+  \draw[dflow=lab-orange] (n) -- (c);
+\end{tikzpicture}
+\end{document}

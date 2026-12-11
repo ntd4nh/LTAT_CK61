@@ -1,0 +1,260 @@
+% =====================================================================
+%  defense.tex -- MẪU bảo vệ khóa luận / luận văn / báo cáo hội nghị
+%  Khoảng 18-20 slide cho 15-20 phút, cộng slide dự phòng cho hỏi đáp.
+%  Biên dịch: python build.py defense   (hoặc xelatex defense.tex hai lần)
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{uitlab-preamble}
+\renewcommand{\talktype}{Bảo vệ khóa luận tốt nghiệp}   % hoặc: Báo cáo hội nghị <tên hội nghị>
+\renewcommand{\talkicon}{\faGraduationCap}
+\renewcommand{\talkvenue}{Hội đồng \ph{số}}
+\renewcommand{\talkshort}{\ph{Tên ngắn của đề tài}}
+
+\title{\ph{Tên đề tài: ngắn, nêu rõ bài toán và cách tiếp cận}}
+\subtitle{\ph{Phụ đề nếu cần, ví dụ: ứng dụng cho phát hiện xâm nhập mạng}}
+
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+\outlineframe
+
+% =====================================================================
+\partsection{01}{Đặt vấn đề}
+
+\begin{frame}{Bối cảnh: vì sao bài toán này quan trọng}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\statcard{lab-red}{\ph{con số 1}}{\ph{ý nghĩa của con số, có nguồn}}\end{column}
+    \begin{column}{0.31\textwidth}\statcard{lab-orange}{\ph{con số 2}}{\ph{ý nghĩa}}\end{column}
+    \begin{column}{0.31\textwidth}\statcard{lab-blue}{\ph{con số 3}}{\ph{ý nghĩa}}\end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{plainbox}[lab-orange]
+    \ph{Một câu nối các con số với bài toán của đề tài: điều gì đang thiếu, ai chịu ảnh hưởng.}
+  \end{plainbox}
+  \srcnote{\ph{Nguồn của từng con số: báo cáo, bài báo, năm}.}
+\end{frame}
+
+\begin{frame}{Bài toán và câu hỏi nghiên cứu}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{probbox}[Phát biểu bài toán]
+      \textbf{Đầu vào}: \ph{dữ liệu gì}.\\
+      \textbf{Đầu ra}: \ph{dự đoán hoặc quyết định gì}.\\
+      \textbf{Ràng buộc}: \ph{thời gian thực, ít nhãn, \ldots}.
+    \end{probbox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{rqbox}
+      \begin{enumerate}\setlength\itemsep{2pt}
+        \item \ph{RQ1}?
+        \item \ph{RQ2}?
+      \end{enumerate}
+    \end{rqbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Đóng góp chính của đề tài}
+  \begin{contribbox}[Đề tài đóng góp]
+    \begin{enumerate}\setlength\itemsep{4pt}
+      \item \textbf{\ph{Phương pháp}}: \ph{một câu, khác gì nghiên cứu trước}.
+      \item \textbf{\ph{Dữ liệu hoặc công cụ}}: \ph{một câu}.
+      \item \textbf{\ph{Đánh giá}}: \ph{kết quả chính, có con số}.
+    \end{enumerate}
+  \end{contribbox}
+  \vspace{1mm}
+  \muted{\footnotesize Mỗi đóng góp sẽ được chứng minh ở một slide sau; ghi số slide nếu hội đồng muốn xem lại.}
+\end{frame}
+
+% =====================================================================
+\partsection{02}{Nghiên cứu liên quan}
+
+\begin{frame}{So sánh với các nghiên cứu gần đây}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\linewidth}{@{}X c c c c@{}}
+    \toprule \textbf{Nghiên cứu} & \textbf{\ph{Tiêu chí 1}} & \textbf{\ph{Tiêu chí 2}} & \textbf{\ph{Tiêu chí 3}} & \textbf{\ph{Tiêu chí 4}} \\\midrule
+    \ph{Tác giả A} [1] & \cmark & \xmark & \xmark & \pmark \\
+    \ph{Tác giả B} [2] & \cmark & \cmark & \xmark & \xmark \\
+    \ph{Tác giả C} [3] & \xmark & \cmark & \pmark & \xmark \\
+    \rowcolor{lab-light}\textbf{Đề tài này} & \cmark & \cmark & \cmark & \cmark \\\bottomrule
+  \end{tabularx}
+  \vspace{1mm}
+  \muted{\footnotesize \cmark\ có \quad \pmark\ một phần \quad \xmark\ không. Chọn tiêu chí làm nổi bật khoảng trống mà đề tài lấp đầy.}
+\end{frame}
+
+% =====================================================================
+\partsection{03}{Phương pháp đề xuất}
+
+\begin{frame}{Kiến trúc tổng thể}
+  \centering\includegraphics{fig_method.pdf}\par\vspace{1mm}
+  \raggedright
+  \readfig{dữ liệu đi từ trái sang phải; thẻ cam là phần đề tài đề xuất, các thẻ xanh là thành phần kế thừa.}
+  \begin{keybox}[Vì sao thiết kế như vậy]
+    \ph{Một câu nối mô-đun đề xuất với câu hỏi nghiên cứu RQ1.}
+  \end{keybox}
+\end{frame}
+
+\begin{frame}{\ph{Mô-đun đề xuất}: hoạt động thế nào}
+  \begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \begin{stepbox}[\ph{Tên thuật toán}]
+      \textbf{Bước 1.} \ph{mô tả, có ký hiệu}.\\[2pt]
+      \textbf{Bước 2.} \ph{mô tả}.\\[2pt]
+      \textbf{Bước 3.} \ph{mô tả}.\\[3pt]
+      \textbf{Ví dụ số}: \ph{chạy tay thuật toán trên một đầu vào nhỏ}.
+    \end{stepbox}
+  \end{column}
+  \begin{column}{0.45\textwidth}
+    \begin{termbox}[Ký hiệu]
+      $x$: \ph{ý nghĩa}; $\theta$: \ph{ý nghĩa}; $k$: \ph{ý nghĩa}.
+    \end{termbox}
+    \begin{tipbox}[Độ phức tạp]
+      \ph{Thời gian và bộ nhớ, so với baseline.}
+    \end{tipbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partsection{04}{Thực nghiệm và đánh giá}
+
+\begin{frame}{Thiết lập thực nghiệm}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{@{}l X@{}}
+      \toprule \textbf{Tập dữ liệu} & \textbf{Mô tả} \\\midrule
+      \ph{Tập 1} & \ph{số mẫu, số lớp, thời gian} \\
+      \ph{Tập 2} & \ph{số mẫu, số lớp, thời gian} \\\bottomrule
+    \end{tabularx}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{keybox}[Giao thức đánh giá]
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item Chia dữ liệu: \ph{theo thời gian, theo nhóm; lý do}.
+        \item Thước đo: \ph{F1, PR-AUC, \ldots}.
+        \item Mỗi cấu hình chạy \ph{5} lần, báo trung bình và độ lệch chuẩn.
+        \item Phần cứng: \ph{GPU, RAM}.
+      \end{itemize}
+    \end{keybox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kết quả chính}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+    \includegraphics{fig_results.pdf}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{resultbox}[Trả lời RQ1]
+      \ph{Kết quả, có con số và so sánh với baseline mạnh nhất.}
+    \end{resultbox}
+    \begin{keybox}[Ý nghĩa thực tế]
+      \ph{Ví dụ: giảm bao nhiêu cảnh báo giả mỗi ngày.}
+    \end{keybox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Nghiên cứu loại bỏ (ablation)}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\linewidth}{@{}X c c c@{}}
+    \toprule \textbf{Cấu hình} & \textbf{F1} & \textbf{PR-AUC} & \textbf{Thay đổi} \\\midrule
+    Đầy đủ & \textbf{\ph{0,91}} & \textbf{\ph{0,94}} & -- \\
+    Bỏ \ph{thành phần A} & \ph{0,87} & \ph{0,90} & \hlr{$-$\ph{0,04}} \\
+    Bỏ \ph{thành phần B} & \ph{0,89} & \ph{0,92} & \hlr{$-$\ph{0,02}} \\\bottomrule
+  \end{tabularx}
+  \vspace{2mm}
+  \begin{resultbox}[Trả lời RQ2]
+    \ph{Thành phần nào đóng góp nhiều nhất, vì sao.}
+  \end{resultbox}
+\end{frame}
+
+\begin{frame}{Phân tích lỗi}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{exbox}[Một trường hợp mô hình sai]
+      \ph{Mô tả một mẫu bị dự đoán sai: đầu vào, dự đoán, nhãn thật.}
+    \end{exbox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{limitbox}[Nguyên nhân]
+      \ph{Giải thích vì sao sai và loại lỗi này chiếm bao nhiêu phần trăm.}
+    \end{limitbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partsection{05}{Kết luận}
+
+\begin{frame}{Kết luận và hạn chế}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{keybox}[Kết luận]
+      \begin{enumerate}\setlength\itemsep{2pt}
+        \item \ph{Trả lời RQ1, một câu}.
+        \item \ph{Trả lời RQ2, một câu}.
+      \end{enumerate}
+    \end{keybox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{limitbox}
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Hạn chế về dữ liệu}.
+        \item \ph{Hạn chế về phương pháp hoặc đánh giá}.
+      \end{itemize}
+    \end{limitbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Hướng phát triển và công bố liên quan}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{ideabox}[Hướng phát triển]
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item \ph{Hướng 1, gắn với một hạn chế ở slide trước}.
+        \item \ph{Hướng 2}.
+      \end{itemize}
+    \end{ideabox}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{contribbox}[Công bố]
+      \footnotesize
+      \ph{Tác giả}. \ph{Tên bài}. \ph{Hội nghị}, \ph{năm}. \tagpill[lab-green]{đã chấp nhận}
+    \end{contribbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\closingframe{Xin chân thành cảm ơn!}{Kính mong nhận được ý kiến của quý thầy cô}
+
+% =====================================================================
+\backupslides
+
+\begin{frame}{Dự phòng: siêu tham số}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+    \toprule \textbf{Tham số} & \textbf{Khoảng tìm} & \textbf{Giá trị chọn} \\\midrule
+    \ph{tốc độ học} & \ph{$10^{-4}$ đến $10^{-2}$} & \ph{$10^{-3}$} \\
+    \ph{số lớp} & \ph{1 đến 4} & \ph{2} \\\bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+  \footnotesize
+  \begin{enumerate}\setlength\itemsep{3pt}
+    \item[{[1]}] \ph{Tác giả A}. \ph{Tên bài}. \ph{Nơi công bố}, \ph{năm}.
+    \item[{[2]}] \ph{Tác giả B}. \ph{Tên bài}. \ph{Nơi công bố}, \ph{năm}.
+    \item[{[3]}] \ph{Tác giả C}. \ph{Tên bài}. \ph{Nơi công bố}, \ph{năm}.
+  \end{enumerate}
+\end{frame}
+
+\end{document}
