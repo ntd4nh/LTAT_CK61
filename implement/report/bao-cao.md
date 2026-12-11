@@ -1458,6 +1458,8 @@ Bảng nguồn chép từ sổ căn cứ (`implement/docs/evidence-log.md`, mụ
 | S13 | [Solidity 0.8.34, Security Considerations](https://docs.soliditylang.org/en/v0.8.34/security-considerations.html) | Tài liệu chính thức của Solidity |
 | S14 | [ethereum.org, Smart contract security](https://ethereum.org/en/developers/docs/smart-contracts/security/) | Tài liệu của cộng đồng Ethereum |
 | S15 | Toàn văn bài báo, JSS 209 (2024) 111919, 14 trang | Bài báo |
+| S16 | [Halborn, Month in Review: Top DeFi Hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025) | Blog của công ty bảo mật |
+| S17 | [OWASP Smart Contract Top 10, SC05:2025 - Reentrancy](https://owasp.github.io/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md) | Danh sách lỗ hổng phổ biến của OWASP |
 
 **Công trình được nhắc trong báo cáo.** Các công trình dưới đây được bài báo trích (mã TL tương ứng trong sổ căn cứ), hoặc là công cụ, dữ liệu nhóm dùng.
 

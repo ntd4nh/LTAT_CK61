@@ -1,6 +1,6 @@
 # Slide thuyết trình (R-06)
 
-> Đã có slide của cả bốn phần, có số liệu của lần chạy chính thức `run_full` (lưới full, GPU). Còn lại hai việc cần người thật: xuất PDF (mục 3) và quay video demo theo kịch bản ở mục 4.
+> **Bộ slide dùng khi trình bày cuối kỳ là bản PPTX** `pptx/bao-cao-cuoi-ky.pptx` (mục 5), có đủ số liệu của lần chạy chính thức `run_full` (lưới full, GPU) và kết quả X-01; chỉ còn ô giữ chỗ tên GVHD và ngày trình bày. Bốn tệp Marp ở mục 1 là bản nguồn theo từng phần. Còn lại hai việc cần người thật: xuất PDF (mục 3) và quay video demo theo kịch bản ở mục 4.
 
 ## 1. Thứ tự trình bày
 
@@ -39,7 +39,9 @@ Bốn phần ứng với tiêu chí của đồ án (`docs/Project.md`):
 
 ## 3. Xuất PDF
 
-Máy hiện tại chưa cài Marp. Người xuất cài một trong hai:
+**Bộ PPTX:** mở `pptx/bao-cao-cuoi-ky.pptx` bằng PowerPoint, chọn File → Export → Create PDF/XPS. Xuất sau khi đã điền GVHD và ngày (mục 5).
+
+**Bốn tệp Marp:** Máy hiện tại chưa cài Marp. Người xuất cài một trong hai:
 
 - tiện ích **Marp for VS Code**: mở từng tệp, chọn "Export Slide Deck…" → PDF;
 - **Marp CLI** (cần Node.js): `npx @marp-team/marp-cli implement/slides/01-boi-canh.md --pdf --allow-local-files`.
@@ -75,3 +77,17 @@ Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là
 - Không quay mẫu 5 nếu video đưa lên chỗ công khai: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép.
 - Giao diện không chạy được thì mở các trang đã sinh sẵn `implement/results/demo/*.html` (phương án dự phòng, `demo-guide.md` mục 6) và nói rõ trong video.
 - Video là tệp lớn, không đưa vào Git. Sau khi có video, ghi nơi lưu vào báo cáo R-06 rồi đóng R-06.
+
+## 5. Bộ slide PPTX cho buổi trình bày
+
+- Tệp: `implement/slides/pptx/bao-cao-cuoi-ky.pptx`, 42 trang: trang đầu, trang mục lục, 27 trang nội dung, 6 trang mở phần, trang cảm ơn, 5 trang dự phòng cho phần hỏi đáp và trang tài liệu tham khảo. Lời nói cho từng trang nằm trong ghi chú của trang (Notes).
+- Dựng bằng script `pptx/build_bao_cao.py` trên mẫu `slide_template/` (template UIT). **Không sửa tay tệp PPTX**: sửa script rồi dựng lại, nếu không lần dựng sau sẽ xóa mất phần sửa tay.
+- Mọi số liệu do script đọc thẳng từ `results/tables/`, `results/x01/tables/`, `results/demo/`, `docs/reports/error-analysis.md` và `configs/experiments/`, làm tròn 3 chữ số. Các câu kết luận Q1–Q5 được tính từ cột "Rõ?" của bảng bootstrap; nếu số đổi mà câu chữ không còn đúng, script dừng và báo lỗi.
+- Dựng lại, chạy ở gốc repo (cần `python-pptx`, `PyYAML`, `PyMuPDF`; môi trường `.venv` của `implement/` chưa có `python-pptx`):
+
+  ```bash
+  python implement/slides/pptx/build_bao_cao.py
+  ```
+
+  Kết quả mong đợi: `[OK ] bao-cao-cuoi-ky.pptx 42 slide`.
+- Ô giữ chỗ còn lại (chữ cam nghiêng ở trang đầu): tên GVHD và ngày trình bày. Điền trong hàm `opening` của script.

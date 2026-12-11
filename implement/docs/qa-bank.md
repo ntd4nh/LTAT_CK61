@@ -321,9 +321,9 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 ### Q32. Reentrancy là lỗi cũ. Bây giờ còn xảy ra không?
 
 - Dạng đơn giản (rút tiền rồi mới trừ số dư) giờ đã quen thuộc, có khóa dùng sẵn và công cụ quét.
-- Nhưng vẫn còn gây mất tiền: GMX mất khoảng 42 triệu USD vì reentrancy vào tháng 7/2025 [Halborn].
-- OWASP vẫn xếp reentrancy là SC05 trong Smart Contract Top 10 bản 2025 [OWASP].
+- Nhưng vẫn còn gây mất tiền: GMX mất khoảng 42 triệu USD vì reentrancy, một trong các vụ hack DeFi lớn nhất tháng 7/2025; lỗi sinh ra từ chính bản vá cho một lỗ hổng trước đó [NTC-18].
+- OWASP vẫn xếp reentrancy là SC05 trong Smart Contract Top 10 bản 2025 [NTC-19].
 - Giá trị của bài báo nằm ở phương pháp: tự gán nhãn mức câu lệnh từ chỗ đặt khóa, rồi chỉ ra đúng dòng. Reentrancy được chọn vì có khóa để gán nhãn tự động.
-- Nói thẳng hạn chế: mô hình của nhóm chỉ thấy thân một hàm, nên không bắt được kiểu gọi vòng qua hàm hoặc hợp đồng khác như vụ GMX; nó còn báo cả bản d2 đã sửa đúng thứ tự (Q14).
+- Nói thẳng hạn chế: mô hình của nhóm chỉ thấy thân một hàm, nên không bắt được reentrancy đi qua nhiều hàm hay nhiều hợp đồng; nó còn báo cả bản d2 đã sửa đúng thứ tự (Q14). Nguồn về GMX không mô tả chi tiết đường gọi lại, nên đừng nói vụ đó thuộc dạng nào.
 
-**Nguồn:** [Halborn, Month in review: top DeFi hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025); [OWASP SC05:2025 Reentrancy](https://owasp.org/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md). Bản xếp hạng sau 2025 nhóm chưa xác minh trên trang của OWASP.
+**Nguồn:** sổ căn cứ NTC-18 ([Halborn, Month in Review: Top DeFi Hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025)), NTC-19 ([OWASP SC05:2025 - Reentrancy](https://owasp.github.io/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md)). Bản xếp hạng sau 2025 nhóm chưa xác minh trên trang của OWASP.
