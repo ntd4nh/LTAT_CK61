@@ -39,7 +39,7 @@ C2 = 6.85                           # x của cột thứ hai (như template)
 
 SHORT = "Phát hiện reentrancy mức câu lệnh"
 GROUP = "Nhóm G05"
-NHI, TRUONG, DANH = "Nhi", "Trường", "Danh"
+MEMBERS = (("Nguyễn Thị Tuyết Nhi", "24521263"), ("Nguyễn Quốc Trường", "24521896"), ("Nguyễn Tấn Danh", "24520262"))
 
 
 # --------------------------------------------------------------- chữ: thêm `mã` vào cú pháp của template
@@ -216,11 +216,10 @@ def demo_score(name):
     return r3(f"{best['score']:.4f}".replace(".", ",")), best["start_line"], r3(f"{doc['threshold']:.4f}".replace(".", ","))
 
 
-# --------------------------------------------------------------- bộ slide: chân trang theo người trình bày
+# --------------------------------------------------------------- bộ slide: nhóm không chia người trình bày
 class Report(Deck):
     def __init__(self):
         super().__init__("", SHORT, GROUP)
-        self.who = {}
 
     def box(self, s, x, y, w, h, color, title, lines, size=18, icon="", spacing=7):
         """Như Deck.box của template, thêm khoảng cách giữa các ý."""
@@ -231,10 +230,9 @@ class Report(Deck):
                 bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, ph="white")
         textbox(s, x + 0.15, y + 0.27, w - 0.3, h - 0.35, lines, size=size, spacing=spacing)
 
-    def slide(self, title, who, notes=""):
+    def slide(self, title, notes=""):
         s = self.content(title)
-        self.who[id(s)] = who
-        note(s, f"[{who}] {notes}".strip())
+        note(s, notes)
         return s
 
     def footers(self):
@@ -249,7 +247,7 @@ class Report(Deck):
             textbox(s, 0.2, y + 0.04, 1.9, T.FOOT - 0.1, self.group_short, size=11, color="white", bold=True,
                     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, ph="white")
             rect(s, W - 7.4, y, 6.3, T.FOOT, fill=C["sky"], shape=ROUND).adjustments[0] = 0.5
-            textbox(s, W - 7.4, y, 6.3, T.FOOT, f"{self.who[id(s)]} · {self.short}", size=12, color="white",
+            textbox(s, W - 7.4, y, 6.3, T.FOOT, self.short, size=12, color="white",
                     bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, ph="white")
             rect(s, W - 1.1, y, 1.1, T.FOOT, fill=tint("line", 0.7))
             textbox(s, W - 1.1, y, 1.1, T.FOOT, f"{i}/{n_total}", size=13, color="navy", bold=True,
@@ -272,21 +270,17 @@ def opening(d):
          "Quy ước nhãn nguồn dùng suốt bài: [TL] theo bài báo kèm trang, [TLT] theo toàn văn, [NTC] nguồn thứ cấp hoặc "
          "mã của tác giả, [ĐX] nhóm đề xuất, [CXM] cần xác minh.")
 
-    s = d.slide("Nội dung trình bày", NHI, "Giới thiệu nhóm và thứ tự trình bày. Mỗi người trình bày trụ cột mình "
-                "hiện thực: Nhi phần dữ liệu, Trường phần đồ thị và demo, Danh phần mô hình và thực nghiệm.")
+    s = d.slide("Nội dung trình bày", "Giới thiệu nhóm và năm phần của bài trình bày.")
     for i, t in enumerate(["Đặt vấn đề", "Nghiên cứu liên quan", "Phương pháp", "Thực nghiệm và đánh giá", "Kết luận"]):
         rect(s, 1.0, 1.45 + i * 0.85, 0.5, 0.5, fill=C["blue"], shape=MSO_SHAPE.OVAL)
         textbox(s, 1.0, 1.45 + i * 0.85, 0.5, 0.5, str(i + 1), size=18, color="white", bold=True,
                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         textbox(s, 1.7, 1.45 + i * 0.85, 5.0, 0.5, t, size=22, bold=True, anchor=MSO_ANCHOR.MIDDLE)
-    textbox(s, 7.0, 1.3, 5.66, 0.45, "Phân công trình bày", size=18, color="steel", bold=True)
-    for i, (c, who, role, parts, mssv) in enumerate((
-            ("orange", NHI, "Dữ liệu SBP", "Phần 1, 2; xây dữ liệu ở phần 3", "24521263"),
-            ("teal", TRUONG, "Đồ thị mã, demo", "Biểu diễn mã ở phần 3; phân tích lỗi, demo", "24521896"),
-            ("purple", DANH, "Mô hình SS-GNN", "Mô hình ở phần 3; thực nghiệm, kết luận", "24520262"))):
+    textbox(s, 7.0, 1.3, 5.66, 0.45, f"Thành viên {GROUP.replace('Nhóm', 'nhóm')}", size=18, color="steel", bold=True)
+    for i, (name, mssv) in enumerate(MEMBERS):
         y = 1.9 + i * 1.45
-        rect(s, 7.0, y, 5.66, 1.25, fill=tint(c, 0.1), line=C[c], shape=ROUND, lw=1.25).adjustments[0] = 0.12
-        lines_box(s, 7.2, y + 0.08, 5.3, 1.1, [(f"**{who}** · {role}   {mssv}", 18, c, None), (parts, 15, "ink", None)],
+        rect(s, 7.0, y, 5.66, 1.25, fill=tint("blue", 0.1), line=C["blue"], shape=ROUND, lw=1.25).adjustments[0] = 0.12
+        lines_box(s, 7.2, y + 0.08, 5.3, 1.1, [(f"**{name}**", 18, "blue", None), (f"MSSV {mssv}", 15, "ink", None)],
                   align=PP_ALIGN.LEFT, spacing=3)
 
 
@@ -294,8 +288,7 @@ def opening(d):
 def part1(d):
     d.section("01", "Đặt vấn đề", FOOT_SEC)
 
-    s = d.slide("Bối cảnh: vì sao bài toán này quan trọng", NHI,
-                "Nhấn mạnh 'không sửa được': vì vậy phát hiện lỗi trước khi triển khai càng quan trọng (nhận định của "
+    s = d.slide("Bối cảnh: vì sao bài toán này quan trọng", "Nhấn mạnh 'không sửa được': vì vậy phát hiện lỗi trước khi triển khai càng quan trọng (nhận định của "
                 "nhóm, ĐX). Bản in không nói theDAO là lỗ hổng loại nào; ethereum.org nói đó là reentrancy (NTC).")
     for i, (c, big, lab) in enumerate((
             ("red", "≈ 70 triệu USD", "bị lấy trong vụ theDAO do một lỗ hổng của hợp đồng [TL, tr. 2]"),
@@ -308,8 +301,7 @@ def part1(d):
     caption(s, L, 5.2, CW, "Theo ethereum.org, vụ theDAO năm 2016 là một vụ tấn công reentrancy, làm mất 3,6 triệu ETH "
             "[NTC]. Bản in của bài báo không nêu loại lỗ hổng.", size=16, h=0.8)
 
-    s = d.slide("Lỗ hổng reentrancy: lỗi nằm ở một câu lệnh", NHI,
-                "Hàm lấy nguyên văn từ tệp demo d1 của nhóm. Kịch bản tấn công là nhóm suy ra từ cơ chế (ĐX). "
+    s = d.slide("Lỗ hổng reentrancy: lỗi nằm ở một câu lệnh", "Hàm lấy nguyên văn từ tệp demo d1 của nhóm. Kịch bản tấn công là nhóm suy ra từ cơ chế (ĐX). "
                 "Phần 4 sẽ chạy demo trên đúng hàm này.")
     code(s, L, 1.3, 7.75, 2.8, [
         "function withdraw(uint256 amount) external {",
@@ -329,8 +321,7 @@ def part1(d):
         "Cách phòng: Checks-Effects-Interactions, hoặc khóa chống gọi lại `nonReentrant`, một SBP (security "
         "best practice) [NTC]."], size=17)
 
-    s = d.slide("Hai thách thức và hướng giải của bài báo", NHI,
-                "Chỉ tóm lược. Mọi chi tiết cài đặt của nhóm ghi trong ba đặc tả P-02, P-03, P-04. "
+    s = d.slide("Hai thách thức và hướng giải của bài báo", "Chỉ tóm lược. Mọi chi tiết cài đặt của nhóm ghi trong ba đặc tả P-02, P-03, P-04. "
                 "Phần 3 trình bày lần lượt dữ liệu, đồ thị, mô hình.")
     for x, t1, b1, t2, b2 in (
             (L, "Thách thức 1: thiếu nhãn", [
@@ -350,8 +341,7 @@ def part1(d):
         arrow(s, x + 2.9, 3.52, x + 2.9, 3.93, color="grey", width=2.5)
         d.box(s, x, 4.2, 5.8, 2.45, "green", t2, b2, size=17)
 
-    s = d.slide("Bài toán và câu hỏi nghiên cứu", NHI,
-                "Ví dụ F02 ở báo cáo mục 1.6: hàm claim gỡ modifier noReentrancy, nút rewardToken.transfer nhận nhãn 1, "
+    s = d.slide("Bài toán và câu hỏi nghiên cứu", "Ví dụ F02 ở báo cáo mục 1.6: hàm claim gỡ modifier noReentrancy, nút rewardToken.transfer nhận nhãn 1, "
                 "hai câu lệnh còn lại nhận nhãn 0. Không dùng accuracy đứng một mình vì nhãn 1 rất ít.")
     d.box(s, L, 1.45, 6.6, 3.85, "steel", "Phát biểu bài toán", [
         "**Đầu vào:** đồ thị của một hàm Solidity; nút là câu lệnh mang cây AST con, cạnh là luồng điều khiển",
@@ -371,8 +361,7 @@ def part1(d):
             "Nhãn 1 nghĩa là “lập trình viên đã thấy câu lệnh này cần khóa”, **không** phải “chắc chắn khai thác "
             "được”.", size=18)
 
-    s = d.slide("Phạm vi, nhánh rubric và đóng góp", NHI,
-                "Bằng chứng ngược: một bài tổng hợp đánh dấu bài báo 'có mã' nhưng không chỉ ra repo; danh mục "
+    s = d.slide("Phạm vi, nhánh rubric và đóng góp", "Bằng chứng ngược: một bài tổng hợp đánh dấu bài báo 'có mã' nhưng không chỉ ra repo; danh mục "
                 "defect-datasets ghi 'available' nhưng trỏ tới dữ liệu. Không đủ để đổi quyết định (báo cáo mục 1.7).")
     d.box(s, L, 1.45, CW, 1.55, "blue", "Nhánh rubric: bài báo không có mã nguồn công khai [ĐX]", [
         "Không tìm thấy mã SS-GNN; repo BSP_SC của tác giả không có GNN trên CFG và thiếu module. Thứ công khai là "
@@ -389,8 +378,7 @@ def part1(d):
 # --------------------------------------------------------------- 2. nghiên cứu liên quan
 def part2(d):
     d.section("02", "Nghiên cứu liên quan", FOOT_SEC)
-    s = d.slide("So sánh với các hướng tiếp cận trước", NHI,
-                "Ba phương pháp học sâu là TMP, Peculiar, CBGRU; bài báo so với chúng ở RQ1 (toàn văn, TLT-16). "
+    s = d.slide("So sánh với các hướng tiếp cận trước", "Ba phương pháp học sâu là TMP, Peculiar, CBGRU; bài báo so với chúng ở RQ1 (toàn văn, TLT-16). "
                 "Lý do cần mức câu lệnh là lập luận của nhóm (ĐX), bản in không nêu trực tiếp.")
     d.table(s, L, 1.35, CW, [
         ["Hướng tiếp cận", "Cách làm", "Mức chỉ ra lỗi", "Hạn chế"],
@@ -411,22 +399,21 @@ def part2(d):
 # --------------------------------------------------------------- 3. phương pháp
 def overview(d):
     d.section("03", "Phương pháp", FOOT_SEC)
-    s = d.slide("Kiến trúc tổng thể: ba trụ cột", NHI,
-                "Mỗi trụ cột ứng với một thách thức: dữ liệu SBP cho thách thức 1; đồ thị và SS-GNN cho thách thức 2. "
+    s = d.slide("Kiến trúc tổng thể: ba trụ cột", "Mỗi trụ cột ứng với một thách thức: dữ liệu SBP cho thách thức 1; đồ thị và SS-GNN cho thách thức 2. "
                 "Sơ đồ do nhóm vẽ theo mô tả ở trang 2–3 của bài báo.")
     xs = [0.6, 2.62, 5.4, 8.18, 10.96]
     ws = [1.65, 2.4, 2.4, 2.4, 1.77]
     y, h = 1.45, 2.55
     node(s, xs[0], y, ws[0], h, "steel", "Hợp đồng Solidity", ["`sbp_dataset`", "SmartBugs-wild"], ssize=13)
     pillars = [
-        ("1. Xây dữ liệu SBP", ["Nhận khóa R1a, R1b", "Gỡ khóa", "Gán nhãn L1"], NHI),
-        ("2. Đồ thị mã", ["Cây AST trong nút CFG", "8 loại cạnh", "solc 0.4–0.8"], TRUONG),
-        ("3. SS-GNN", ["Tree-LSTM", "GCN + attention theo loại câu lệnh", "MLP"], DANH),
+        ("1. Xây dữ liệu SBP", ["Nhận khóa R1a, R1b", "Gỡ khóa", "Gán nhãn L1"], "Thách thức 1"),
+        ("2. Đồ thị mã", ["Cây AST trong nút CFG", "8 loại cạnh", "solc 0.4–0.8"], "Thách thức 2"),
+        ("3. SS-GNN", ["Tree-LSTM", "GCN + attention theo loại câu lệnh", "MLP"], "Thách thức 2"),
     ]
-    for (t, sub, who), x, w in zip(pillars, xs[1:4], ws[1:4]):
+    for (t, sub, ch), x, w in zip(pillars, xs[1:4], ws[1:4]):
         node(s, x, y, w, h - 0.55, "orange", t, sub, tsize=16, ssize=14)
         rect(s, x + 0.35, y + h - 0.42, w - 0.7, 0.38, fill=C["navy"], shape=ROUND).adjustments[0] = 0.5
-        textbox(s, x + 0.35, y + h - 0.42, w - 0.7, 0.38, who, size=13, color="white", bold=True,
+        textbox(s, x + 0.35, y + h - 0.42, w - 0.7, 0.38, ch, size=13, color="white", bold=True,
                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
     node(s, xs[4], y, ws[4], h, "teal", "Điểm p(v)", ["cho từng câu lệnh", "báo khi p(v) ≥ τ"], ssize=13)
     for i in range(4):
@@ -435,14 +422,14 @@ def overview(d):
                     (xs[3], ws[3], "`registry.csv`, checkpoint")):
         caption(s, x - 0.1, y + h + 0.08, w + 0.2, t, size=13)
     d.readfig(s, L, 4.5, CW, "đi từ trái sang phải; khối cam là trụ cột của bài báo mà nhóm tự hiện thực, ô tối ghi "
-              "người phụ trách, dòng xám là sản phẩm của bước đó.")
+              "thách thức mà trụ cột đó giải, dòng xám là sản phẩm của bước đó.")
     d.box(s, L, 5.65, CW, 0.95, "blue", "Vì sao chia như vậy",
-          ["Mỗi trụ cột trả lời một thách thức; mỗi người hiện thực, tự kiểm chứng và trình bày một trụ cột."], size=17)
+          ["Thiếu nhãn mức câu lệnh (thách thức 1) cần dữ liệu SBP; cú pháp và ngữ nghĩa khác loại (thách thức 2) cần "
+           "đồ thị giữ cây AST và SS-GNN học cả hai."], size=17)
 
 
 def data_part(d):
-    s = d.slide("Xây dữ liệu: lấy nhãn từ chỗ đặt khóa", NHI,
-                "Điểm hay: không cần ai đọc từng câu lệnh, nhãn lấy từ quyết định lập trình viên đã làm sẵn là đặt khóa. "
+    s = d.slide("Xây dữ liệu: lấy nhãn từ chỗ đặt khóa", "Điểm hay: không cần ai đọc từng câu lệnh, nhãn lấy từ quyết định lập trình viên đã làm sẵn là đặt khóa. "
                 "Vì sao nhận theo hành vi: có hàm tên nonReentrant nhưng không khóa gì, và có khóa thật mang tên lock "
                 "hay messageInProgressLocker.")
     d.box(s, L, 1.45, 5.8, 2.65, "blue", "Ý tưởng của bài báo", [
@@ -466,8 +453,7 @@ def data_part(d):
     caption(s, L, 6.05, CW, "Bản in không nêu danh sách SBP hay quy tắc gỡ, nên quy tắc cụ thể là của nhóm (đặc tả P-02). "
             "Ngoài phạm vi: khóa bằng assembly, transient storage.", size=14, h=0.6)
 
-    s = d.slide("Ví dụ thật: trước và sau khi gỡ khóa", NHI,
-                "Tệp thật của SmartBugs-wild. Modifier nonReentrant ở hợp đồng cha ReentrancyGuard là dạng cờ của R1a. "
+    s = d.slide("Ví dụ thật: trước và sau khi gỡ khóa", "Tệp thật của SmartBugs-wild. Modifier nonReentrant ở hợp đồng cha ReentrancyGuard là dạng cờ của R1a. "
                 "Bước gỡ chỉ xóa lời gọi modifier, giữ định nghĩa modifier và biến khóa để tệp biên dịch lại được; AST "
                 "của hàm chỉ khác ở danh sách modifier. RefundVault.refund đặt deposited về 0 trước khi chuyển tiền, "
                 "chuyển bằng transfer (2300 gas): khóa ở đây là khóa phòng xa.")
@@ -497,8 +483,7 @@ def data_part(d):
         "`RefundVault.refund` đã xóa số dư **trước** khi chuyển tiền bằng `transfer`. Nhãn 1 ở đây không có nghĩa "
         "là có lỗ hổng."], size=16)
 
-    s = d.slide("Pipeline dữ liệu và bộ data-v1", NHI,
-                "Hình đầy đủ ở báo cáo, Hình 2.1. Số mẫu giảm mạnh khi lọc trùng vì mã hợp đồng được sao chép rất nhiều: "
+    s = d.slide("Pipeline dữ liệu và bộ data-v1", "Hình đầy đủ ở báo cáo, Hình 2.1. Số mẫu giảm mạnh khi lọc trùng vì mã hợp đồng được sao chép rất nhiều: "
                 "D-06 bỏ 69.583 mẫu của hợp đồng trùng và 900.969 mẫu là hàm trùng. Không giữ hàm gốc có khóa vì đồ "
                 "thị không chứa modifier, nên bản gốc và bản đã gỡ trùng nhau. Bài báo có 21.183 / 103.585 dòng câu "
                 "lệnh [TL, tr. 4]; không so trực tiếp vì cách đếm, lọc trùng, luật nhãn khác.")
@@ -523,8 +508,7 @@ def data_part(d):
             "**Rất lệch lớp:** khoảng 1 câu lệnh nhãn 1 trên 134 câu. Luật “báo mọi lời gọi ra ngoài” (B0a, val): "
             "recall 1,000 nhưng precision chỉ 0,106, nên cần học ngữ cảnh.", size=17)
 
-    s = d.slide("Kiểm tra nhãn bằng tay: 150 câu lệnh", NHI,
-                "Kết quả không mâu thuẫn với bài báo: bài báo nói câu lệnh được bảo vệ là câu lệnh CÓ THỂ bị tấn công. "
+    s = d.slide("Kiểm tra nhãn bằng tay: 150 câu lệnh", "Kết quả không mâu thuẫn với bài báo: bài báo nói câu lệnh được bảo vệ là câu lệnh CÓ THỂ bị tấn công. "
                 "Phải nói rõ người chấm là mô hình ngôn ngữ; kappa chỉ là độ đồng thuận giữa hai lượt chấm của mô hình. "
                 "Mẫu: 75 câu nhãn 1 và 75 câu nhãn 0 có lời gọi, lấy từ tập test.")
     for i, (c, big, lab) in enumerate((
@@ -544,8 +528,7 @@ def data_part(d):
 
 
 def graph_part(d):
-    s = d.slide("Mỗi hàm thành một đồ thị", TRUONG,
-                "Ý của bài báo: giữ nguyên cấu trúc cây của từng câu lệnh thay vì trộn AST vào đồ thị. Corpus trải từ "
+    s = d.slide("Mỗi hàm thành một đồ thị", "Ý của bài báo: giữ nguyên cấu trúc cây của từng câu lệnh thay vì trộn AST vào đồ thị. Corpus trải từ "
                 "solc 0.4 tới 0.8 nên bước chuẩn hóa là bắt buộc. Nút, cạnh theo bài báo [TL, tr. 1, 3, 5]; định nghĩa "
                 "cụ thể là của nhóm (ĐX, đặc tả P-03).")
     d.table(s, L, 1.35, 6.3, [
@@ -575,8 +558,7 @@ def graph_part(d):
     caption(s, x, y0 + 6 * (h + gap) - 0.05, w, "CFG của `withdraw` (demo d1). Nút cam có lời gọi ra ngoài; "
             "mô hình chấm điểm từng nút.", size=13, h=0.7)
 
-    s = d.slide("Cây AST con của một câu lệnh", TRUONG,
-                "Hình 3.1 trong báo cáo là cây đầy đủ, sinh tự động từ đầu ra của bộ dựng đồ thị (fixture g14). "
+    s = d.slide("Cây AST con của một câu lệnh", "Hình 3.1 trong báo cáo là cây đầy đủ, sinh tự động từ đầu ra của bộ dựng đồ thị (fixture g14). "
                 "Mỗi nút cây có types (loại nút AST) và values (giá trị đã chuẩn hóa).")
     code(s, 7.25, 1.25, 5.41, 0.95, ["(bool ok, ) = to.call{value: amt}(\"\")"], size=15,
          caption="Câu lệnh của fixture g14, solc 0.8.34")
@@ -609,8 +591,7 @@ def graph_part(d):
     d.plain(s, L, 6.05, CW, 0.6, "orange",
             "Tree-LSTM đọc cây này từ lá lên gốc; vector ở gốc là biểu diễn cú pháp `h_syn` của câu lệnh.", size=16)
 
-    s = d.slide("Kiểm chứng bộ dựng đồ thị và hạn chế", TRUONG,
-                "Điểm muốn nhấn: đồ thị không chỉ 'chạy được' mà được so với đáp án viết tay và với một công cụ độc lập. "
+    s = d.slide("Kiểm chứng bộ dựng đồ thị và hạn chế", "Điểm muốn nhấn: đồ thị không chỉ 'chạy được' mà được so với đáp án viết tay và với một công cụ độc lập. "
                 "Hạn chế 1 là chủ ý: nhãn đặt ở hàm đã gỡ khóa, nếu mô hình thấy khóa thì bài toán trở nên tầm thường. "
                 "Đổi lại, ở demo hàm có khóa vẫn có thể bị báo.")
     for i, (c, big, lab) in enumerate((
@@ -632,8 +613,7 @@ def graph_part(d):
 
 
 def model_part(d):
-    s = d.slide("SS-GNN: bài báo nói gì, nhóm làm gì", DANH,
-                "Toàn văn lưu ngoài Git vì bản quyền; trang dẫn là trang của toàn văn (sổ căn cứ mục 13). Mô hình đã viết "
+    s = d.slide("SS-GNN: bài báo nói gì, nhóm làm gì", "Toàn văn lưu ngoài Git vì bản quyền; trang dẫn là trang của toàn văn (sổ căn cứ mục 13). Mô hình đã viết "
                 "lại theo pt. 1–6. Kiến trúc cũ (Tree-LSTM rồi GGNN) vẫn nạp được nhưng không dùng cho E-04. "
                 "Không mô tả Fig. 11.")
     d.box(s, L, 1.45, 5.8, 4.05, "blue", "Toàn văn bài báo [TLT, tr. 6–9]", [
@@ -656,8 +636,7 @@ def model_part(d):
             "Kết quả là của **SS-GNN do nhóm hiện thực**: còn 11 điểm khác bài báo, ghi kèm tác động ở sổ căn cứ mục 14.",
             size=17)
 
-    s = d.slide("Kiến trúc SS-GNN nhóm hiện thực", DANH,
-                "Sơ đồ vẽ theo pt. 1–6 ở toàn văn trang 7–8 và đặc tả P-04 mục 3.1, không dựa trên Fig. 11. "
+    s = d.slide("Kiến trúc SS-GNN nhóm hiện thực", "Sơ đồ vẽ theo pt. 1–6 ở toàn văn trang 7–8 và đặc tả P-04 mục 3.1, không dựa trên Fig. 11. "
                 "Tree-LSTM chạy một lần cho mỗi cây; h_syn vừa là đầu vào của GCN vừa đi thẳng tới đầu phân loại. "
                 "Attention: trọng số phi_ij là trung bình 4 đầu, mỗi đầu là softmax trên hàng xóm, chỉ phụ thuộc loại "
                 "câu lệnh của hai nút. B2, B3 khác SS-GNN đúng một thành phần, có test kiểm tra.")
@@ -696,8 +675,7 @@ def model_part(d):
             "**B2:** thay Tree-LSTM bằng trung bình embedding token.   **B3:** L = 0, bỏ GCN; MLP chỉ trên `h_syn`.",
             size=16)
 
-    s = d.slide("Ví dụ F02: mô hình đọc hàm claim", DANH,
-                "Hàm claim của fixture F02 sau khi gỡ khóa. Loại câu lệnh do stmt_types.virtual_layout tính trên đồ thị "
+    s = d.slide("Ví dụ F02: mô hình đọc hàm claim", "Hàm claim của fixture F02 sau khi gỡ khóa. Loại câu lệnh do stmt_types.virtual_layout tính trên đồ thị "
                 "mà demo dựng. Các tính chất (attention tính tay, phi chỉ đổi khi đổi loại câu lệnh, B3 không đổi điểm "
                 "khi đổi đồ thị, B2 không đổi điểm khi đổi hình cây) được kiểm trong tests/test_ssgnn_paper.py. "
                 "Hàm không có vòng lặp nên chỉ có một nút ảo v_fun, nhận cạnh từ cả 5 nút.")
@@ -726,8 +704,7 @@ def model_part(d):
 # --------------------------------------------------------------- 4. thực nghiệm
 def part4(d):
     d.section("04", "Thực nghiệm và đánh giá", FOOT_SEC)
-    s = d.slide("Mỗi phương pháp so sánh trả lời một câu hỏi", DANH,
-                "Bốn GNN của RQ3 (GGNN, GCN, GAT, GATv2) để ở kịch bản điểm cộng X-01. Ở RQ1 bài báo so với TMP, "
+    s = d.slide("Mỗi phương pháp so sánh trả lời một câu hỏi", "Bốn GNN của RQ3 (GGNN, GCN, GAT, GATv2) để ở kịch bản điểm cộng X-01. Ở RQ1 bài báo so với TMP, "
                 "Peculiar, CBGRU, Smartcheck, Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. "
                 "B0, B1 chỉ cho điểm 0 hoặc 1 nên không có PR-AUC.")
     d.table(s, L, 1.35, CW, [
@@ -743,8 +720,7 @@ def part4(d):
     d.box(s, C2, 5.15, 5.8, 1.45, "blue", "Không dùng TMP, Peculiar, CBGRU", [
         "Ba phương pháp này chỉ báo cấp hợp đồng [TL, tr. 2]."], size=16)
 
-    s = d.slide("Thiết lập thực nghiệm", DANH,
-                "Một epoch có 102 bước tối ưu với lô 1024 hàm; warmup kéo dài đúng 102 bước đầu. Trên GPU, phép scatter "
+    s = d.slide("Thiết lập thực nghiệm", "Một epoch có 102 bước tối ưu với lô 1024 hàm; warmup kéo dài đúng 102 bước đầu. Trên GPU, phép scatter "
                 "không tất định: 5 lần chạy lặp cùng cấu hình cho dung sai F1 đo được 0,044, lần tái lập trên bản clone sạch "
                 "nằm trong dung sai đó (I-04). Cả lệnh lưới full chạy 7 giờ 54 phút máy, bị ngắt ba lần và chạy tiếp từ "
                 "trạng thái đã lưu.")
@@ -766,8 +742,7 @@ def part4(d):
         "Chỉ cấu hình `final: true` được đọc test, mỗi (phương pháp, seed) một lần. Mọi số truy về `run_id`."],
           size=15)
 
-    s = d.slide("Kết quả chính trên tập test", DANH,
-                "Số từ results/tables/main.md và bootstrap.md (sinh từ registry; run_id ở báo cáo Bảng 4.2), làm tròn 3 chữ "
+    s = d.slide("Kết quả chính trên tập test", "Số từ results/tables/main.md và bootstrap.md (sinh từ registry; run_id ở báo cáo Bảng 4.2), làm tròn 3 chữ "
                 "số. Kết luận theo luật đã chốt trước: 'có' khi khoảng bootstrap 95% của hiệu F1 nằm hẳn trên 0; chứa 0 "
                 "thì nói 'chưa thấy khác biệt rõ'. Slither đo dạng 'gọi rồi mới ghi trạng thái', không đo chỗ đặt khóa; "
                 "theo nhãn chấm tay, Slither lại có F1 cao nhất (Bảng 4.5).")
@@ -794,8 +769,7 @@ def part4(d):
     d.box(s, C2, 5.6, 5.8, 1.1, "teal", "Trả lời Q4 (so Slither): có", [f"Hơn Slither {c}, trên tệp Slither chạy được"],
           size=14)
 
-    s = d.slide("Tree-LSTM và ngữ cảnh đồ thị có giúp không?", DANH,
-                "Số từ results/tables/main.md, bootstrap.md, audit.md (sinh từ registry), làm tròn 3 chữ số; hình ở "
+    s = d.slide("Tree-LSTM và ngữ cảnh đồ thị có giúp không?", "Số từ results/tables/main.md, bootstrap.md, audit.md (sinh từ registry), làm tròn 3 chữ số; hình ở "
                 "results/figures/bootstrap.svg. Q1 không ủng hộ vai trò của Tree-LSTM, trong khi Tree-LSTM làm mỗi epoch chậm "
                 "gấp khoảng 3,6 lần. Q2: cận dưới sát 0. Q5 đọc từ bảng E5-audit: F1 theo nhãn chấm tay và theo nhãn tự động "
                 "trên cùng 150 câu lệnh; nhãn chấm tay chỉ có 4 câu lệnh nhãn 1.")
@@ -817,8 +791,7 @@ def part4(d):
             f"**Q5, nhiễu nhãn:** trên 150 câu lệnh đã kiểm tra, F1 theo nhãn tay {r3(au[7])} so với nhãn tự động "
             f"{r3(au[4])}.", size=16)
 
-    s = d.slide("Điểm cộng X-01: so lớp GNN như RQ3", DANH,
-                "RQ3 của bài báo so SS-GNN với GGNN, GCN, GAT, GATv2 ở mức câu lệnh (TLT-14). Bốn phương pháp rq3-* là B2 "
+    s = d.slide("Điểm cộng X-01: so lớp GNN như RQ3", "RQ3 của bài báo so SS-GNN với GGNN, GCN, GAT, GATv2 ở mức câu lệnh (TLT-14). Bốn phương pháp rq3-* là B2 "
                 "với lớp attention theo loại câu lệnh thay bằng lớp GNN tương ứng của PyTorch Geometric; cùng data-v1, "
                 "khóa test, 3 seed, bootstrap như E-04. Số từ results/x01/tables (registry X1-main), làm tròn 3 chữ số. "
                 "B2 − rq3-* chỉ đổi lớp GNN; SS-GNN − rq3-* đổi cả biểu diễn nút lẫn lớp GNN, như Table 7. Bài báo kết luận "
@@ -858,8 +831,7 @@ def part4(d):
         return r[5].replace("(", "").replace(")", "").split()[1], r[1].split()[0], r[2].split()[0]
 
     ctx = cause("Thiếu ngữ cảnh ngoài hàm")
-    s = d.slide("Phân tích lỗi (E-05)", TRUONG,
-                "Số từ docs/reports/error-analysis.md (E-05). Mẫu: 30 FP và 30 FN của SS-GNN và của luật B0b trên test, "
+    s = d.slide("Phân tích lỗi (E-05)", "Số từ docs/reports/error-analysis.md (E-05). Mẫu: 30 FP và 30 FN của SS-GNN và của luật B0b trên test, "
                 "120 mẫu. Mỗi mẫu chỉ gán một nguyên nhân, xét theo thứ tự 1 đến 5. Người phân loại là tác tử AI theo "
                 "giao thức viết trước khi có kết quả. Ca E030: lời gọi kéo token từ chính người gọi, trong hàm chỉ "
                 f"operator gọi được (modifier ở dòng 438), nên nhãn 0 hợp lý; mô hình không thấy modifier. SS-GNN: "
@@ -885,8 +857,7 @@ def part4(d):
                                          ("d2", "d2_checks_effects_interactions"),
                                          ("d3", "d3_nonreentrant_guard"))}
     tau = dm["d1"][2]
-    s = d.slide("Demo: tìm câu lệnh nghi reentrancy", TRUONG,
-                "Kịch bản khoảng 3 phút (báo cáo mục 3.9); lời dẫn cho người quay video ở slides/kich-ban-demo.md. "
+    s = d.slide("Demo: tìm câu lệnh nghi reentrancy", "Kịch bản khoảng 3 phút (báo cáo mục 3.9); lời dẫn cho người quay video ở slides/kich-ban-demo.md. "
                 "Bản web: chạy .\\run-demo.ps1 ở gốc repo, mở http://127.0.0.1:8765 rồi bấm phím 1–4. Điểm lấy từ results/demo/*.json, "
                 f"checkpoint final, τ = {tau}. d2 đã sửa theo checks-effects-interactions vẫn bị báo: mô hình nhận ra "
                 "dạng lời gọi gửi tiền nhưng không phân biệt trừ số dư trước hay sau. d3 có nonReentrant vẫn bị báo vì "
@@ -926,8 +897,7 @@ def part5(d):
                                    if ln.startswith("**Chi phí tính toán.**")))
     q1 = diff("SS-GNN − B2 (không Tree-LSTM)")[1]
     q2 = diff("SS-GNN − B3 (không học trên đồ thị)")[1]
-    s = d.slide("Ưu và nhược điểm của phương pháp", DANH,
-                "Mỗi dòng là một nhận định đặt ra trước khi chạy; cột Kết quả lấy từ lần chạy chính thức (báo cáo mục "
+    s = d.slide("Ưu và nhược điểm của phương pháp", "Mỗi dòng là một nhận định đặt ra trước khi chạy; cột Kết quả lấy từ lần chạy chính thức (báo cáo mục "
                 "4.6). Điểm nào kết quả không ủng hộ thì nói thẳng, không bỏ đi: U2 không được ủng hộ vì SS-GNN − B2 "
                 "chưa thấy khác biệt rõ. U1 chỉ đạt một phần vì demo d2 đã sửa vẫn bị báo. N1 là giây mỗi epoch, "
                 "N2 là số FP/FN của SS-GNN thuộc nhóm thiếu ngữ cảnh. Báo cáo mục 4.6 có thêm N5 (kết quả trên GPU lệch "
@@ -958,8 +928,7 @@ def part5(d):
         "kết luận Q3/Q4 trên slide giả định SS-GNN hơn rõ B0a, B0b, B1"
     assert clear["B3 (không học trên đồ thị)"] and not clear["B2 (không Tree-LSTM)"] and not x1_any, \
         "kết luận Q1/Q2/X-01 trên slide giả định B3 rõ, B2 và X-01 không rõ"
-    s = d.slide("Kết luận và hạn chế", DANH,
-                "Mục 5.2 của báo cáo, theo luật đã chốt trước khi chạy. Q1: SS-GNN − B2 chưa thấy khác biệt rõ. "
+    s = d.slide("Kết luận và hạn chế", "Mục 5.2 của báo cáo, theo luật đã chốt trước khi chạy. Q1: SS-GNN − B2 chưa thấy khác biệt rõ. "
                 "Q2: SS-GNN − B3 có, cận dưới sát 0. Q3: hơn rõ B0a và B0b. Q4: hơn rõ Slither theo nhãn SBP. "
                 "Q5: F1 theo nhãn chấm tay rất thấp, nhiễu nhãn ảnh hưởng rất lớn. X-01: 8/8 phép so với 4 GNN phổ "
                 "biến chưa thấy khác biệt rõ. Tóm lại: hơn rõ luật và Slither, đồ thị có giúp; chưa thấy Tree-LSTM "
@@ -981,8 +950,7 @@ def part5(d):
             "**Thông điệp:** ý tưởng SBP cho rất nhiều nhãn mức câu lệnh mà không cần gán tay, nhưng nhãn đo **chỗ lập "
             "trình viên đặt khóa**, chưa phải lỗ hổng đã xác nhận.", size=17)
 
-    s = d.slide("Hướng phát triển và sản phẩm bàn giao", DANH,
-                "Mỗi hướng phát triển gắn với một hạn chế ở slide trước.")
+    s = d.slide("Hướng phát triển và sản phẩm bàn giao", "Mỗi hướng phát triển gắn với một hạn chế ở slide trước.")
     d.box(s, L, 1.45, 5.8, 3.75, "orange", "Hướng phát triển", [
         "• Chuyên gia kiểm tra nhãn; báo chỉ số trên nhãn đã kiểm tra",
         "• Thêm cạnh def-use (X-05), phân tích liên thủ tục",
@@ -1005,8 +973,7 @@ def closing(d):
               ["Nhi · Trường · Danh", GROUP])
     d.section("+", "Slide dự phòng cho phần hỏi đáp", FOOT_SEC)
 
-    s = d.slide("Dự phòng: lưới siêu tham số", DANH,
-                "Chọn cấu hình có F1 câu lệnh trên validation cao nhất; hòa thì chọn mô hình ít tham số hơn. "
+    s = d.slide("Dự phòng: lưới siêu tham số", "Chọn cấu hình có F1 câu lệnh trên validation cao nhất; hòa thì chọn mô hình ít tham số hơn. "
                 "Lưới thu gọn chỉ dùng khi thiếu tài nguyên; E-04 chạy lưới đầy đủ.")
     def pick(sec, key):
         """Giá trị đã chọn của ba phương pháp, đọc từ configs/experiments/*.yaml (final)."""
@@ -1024,8 +991,7 @@ def closing(d):
     d.plain(s, L, 5.0, CW, 1.0, "blue",
             "Mọi lần chọn chỉ dùng **validation**, seed 0. Tập test chỉ đọc với cấu hình final.", size=17)
 
-    s = d.slide("Dự phòng: reentrancy vẫn còn xảy ra", NHI,
-                "Dùng khi bị hỏi 'reentrancy là lỗi cũ, giờ còn ai mắc'. Ngân hàng câu hỏi Q32. Nguồn đọc trực tiếp ngày "
+    s = d.slide("Dự phòng: reentrancy vẫn còn xảy ra", "Dùng khi bị hỏi 'reentrancy là lỗi cũ, giờ còn ai mắc'. Ngân hàng câu hỏi Q32. Nguồn đọc trực tiếp ngày "
                 "11/12/2026, ghi ở sổ căn cứ NTC-18 (Halborn, các vụ hack DeFi lớn nhất tháng 7/2025) và NTC-19 (OWASP "
                 "Smart Contract Top 10, mục SC05:2025 - Reentrancy). Bản xếp hạng sau 2025 nhóm chưa kiểm tra. Halborn "
                 "không mô tả chi tiết đường gọi lại trong vụ GMX, nên không nói vụ này thuộc dạng nào.")
@@ -1040,8 +1006,7 @@ def closing(d):
         "• Hạn chế: mô hình chỉ thấy thân một hàm, nên không bắt được reentrancy đi qua nhiều hàm hay hợp đồng [ĐX]",
     ], size=16)
 
-    s = d.slide("Dự phòng: không so với 91,40% / 89,77%", DANH,
-                "Nếu bị hỏi 'mô hình của nhóm tốt hay kém hơn bài báo': không trả lời được bằng số, và nói rõ vì sao. "
+    s = d.slide("Dự phòng: không so với 91,40% / 89,77%", "Nếu bị hỏi 'mô hình của nhóm tốt hay kém hơn bài báo': không trả lời được bằng số, và nói rõ vì sao. "
                 "Table 7 còn chỗ không nhất quán: P và R của SS-GNN đảo chỗ so với Table 5, F1 của GAT tính lại là 78,53 "
                 "thay vì 75,52 (TLT-21).")
     d.box(s, L, 1.45, CW, 2.9, "orange", "Năm lý do", [
@@ -1054,8 +1019,7 @@ def closing(d):
     d.plain(s, L, 4.75, CW, 1.0, "green",
             "Phép so có ý nghĩa là **trong cùng dữ liệu, cùng nhãn, cùng cách đo**: SS-GNN với B0–B3.", size=18)
 
-    s = d.slide("Dự phòng: đối chiếu dữ liệu của tác giả", NHI,
-                "Dữ liệu của tác giả không có giấy phép: nhóm chỉ báo số tổng hợp, không chép mã. Vì đơn vị nhãn khác nhau, "
+    s = d.slide("Dự phòng: đối chiếu dữ liệu của tác giả", "Dữ liệu của tác giả không có giấy phép: nhóm chỉ báo số tổng hợp, không chép mã. Vì đơn vị nhãn khác nhau, "
                 "chỉ số của nhóm không so trực tiếp được với số của bài báo.")
     for i, (c, big, lab) in enumerate((
             ("blue", "12.013 hàm", "trong tệp nén của tác giả được gán `nonReentrant`"),
@@ -1069,8 +1033,7 @@ def closing(d):
         "• Trong 12.013 hàm: 58,9% có mẫu đã gỡ khóa; 37,5% không có lời gọi ra ngoài trong thân",
     ], size=16)
 
-    s = d.slide("Dự phòng: chuẩn hóa cú pháp solc", TRUONG,
-                "Chuẩn hóa làm ngay khi đọc AST, để cùng một câu lệnh ở solc 0.4 và 0.8 cho cùng hình dạng cây.")
+    s = d.slide("Dự phòng: chuẩn hóa cú pháp solc", "Chuẩn hóa làm ngay khi đọc AST, để cùng một câu lệnh ở solc 0.4 và 0.8 cho cùng hình dạng cây.")
     d.table(s, L, 1.35, CW, [
         ["Cú pháp cũ (0.4–0.6)", "Dạng mới"],
         ["`.call.value(v).gas(g)(…)`", "`call{value: v, gas: g}(…)`"],
@@ -1081,7 +1044,7 @@ def closing(d):
             "`msg.sender.call.value(x)()` (0.4.26) cho cùng hình dạng cây với cú pháp 0.8, chỉ thiếu đối số `\"\"` mà "
             "cú pháp cũ không có.", size=17)
 
-    s = d.slide("Tài liệu tham khảo", DANH, "Mã TL, TLT, NTC tra ở implement/docs/evidence-log.md.")
+    s = d.slide("Tài liệu tham khảo", "Mã TL, TLT, NTC tra ở implement/docs/evidence-log.md.")
     textbox(s, L, 1.3, CW, 5.4, [
         "[1] J. Cai, B. Li, T. Zhang, J. Zhang, X. Sun. Fine-grained smart contract vulnerability detection by "
         "heterogeneous code feature learning and automated dataset construction. Journal of Systems and Software 209, "
