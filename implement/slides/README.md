@@ -50,31 +50,24 @@ Xuất từng phần thành PDF riêng rồi ghép theo thứ tự ở mục 1, 
 
 ## 4. Video demo
 
-Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là tiêu chí hoàn thành còn lại của R-06. Video chỉ cần phần demo, không cần quay lại toàn bộ slide. Video quay **trang toàn trình** (`implement/docs/demo-guide.md` mục 10): một hợp đồng đi qua 8 bước, từ sinh nhãn tới kết quả, lỗi và tái lập, nên một video là thấy toàn bộ việc của nhóm.
+Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là tiêu chí hoàn thành còn lại của R-06. Video chỉ cần phần demo, không cần quay lại toàn bộ slide. Phần demo có khung 15 phút, nên video quay **trang demo mô hình** (`implement/docs/demo-guide.md` mục 10): bốn bước xoay quanh mô hình nhóm đã huấn luyện, nó làm được gì, tốt đến đâu và chưa làm được gì.
 
 **Chuẩn bị**
 
-- Quay trên máy có checkpoint final (máy của Danh, hoặc máy đã chép checkpoint theo `implement/docs/demo-guide.md` mục 8).
+- Quay trên máy có checkpoint final (máy của Danh, hoặc máy đã chép checkpoint và thư mục run theo `implement/docs/demo-guide.md` mục 8).
 - Đợi máy rảnh: không quay khi đang huấn luyện trên GPU, vì giao diện sẽ chậm.
-- Ở gốc repo chạy `.\run-demo.ps1`. Đợi cửa sổ dòng lệnh in "Trang toàn trình sẵn sàng (7 mô hình)", rồi mở `http://127.0.0.1:8765/toan-trinh` và bấm `F` để toàn màn hình.
+- Ở gốc repo chạy `.\run-demo.ps1`. Trình duyệt tự mở `http://127.0.0.1:8765/demo`; đợi cửa sổ dòng lệnh in "Trang demo sẵn sàng", rồi bấm `F` để toàn màn hình.
 - Chỉ quay cửa sổ trình duyệt. Cửa sổ dòng lệnh có đường dẫn chứa tên tài khoản máy, đừng để lọt vào hình.
 - Công cụ quay, chọn một: Snipping Tool của Windows 11 (chế độ Record, chọn vùng cửa sổ trình duyệt); Xbox Game Bar (`Win + Alt + R`, quay cửa sổ đang mở); hoặc OBS Studio. Bật micro để nói kèm.
 
-**Kịch bản chính** (khoảng 8 phút): [kich-ban-demo.md](kich-ban-demo.md), mỗi bước của trang một đoạn lời dẫn, số liệu lấy đúng từ trang. Chuyển bước bằng `→`.
+**Kịch bản** (khoảng 12 phút, còn dư khoảng 3 phút trong khung 15 phút): [kich-ban-demo.md](kich-ban-demo.md), mỗi bước một đoạn lời dẫn, số liệu lấy đúng từ trang. Chuyển bước bằng `→`; ở bước 2, chọn ví dụ bằng chuột và có một lần sửa mã tại chỗ.
 
-**Bản ngắn** (khoảng 3 phút, cho người xem không chuyên): phụ lục của cùng tệp, dùng hợp đồng `HeoDat` do nhóm tự viết và chỉ dùng công cụ phát hiện ở `http://127.0.0.1:8765`.
-
-**Nếu còn thời gian sau bước 4**, có thể bấm "Mở công cụ phát hiện" để chiếu các thao tác của công cụ (theo báo cáo phần 3, mục 3.9 và `demo-guide.md` mục 9):
-
-1. Mẫu 1 (phím `1`): mô hình báo dòng 14, lời gọi gửi tiền, điểm 0,991. Tiền được gửi trước khi trừ số dư.
-2. Mẫu 2 (phím `2`): trừ số dư trước khi gửi tiền mà mô hình vẫn báo dòng 15 (0,992): nó nhận ra dạng lời gọi gửi tiền nhưng không phân biệt trước hay sau. Nói thẳng đây là kết quả thật.
-3. Mẫu 4 (phím `4`): ở τ không có câu lệnh nào vượt ngưỡng. Kéo thanh ngưỡng xuống 0,86: câu lệnh trải dòng 20–23 được tô cả bốn dòng (điểm 0,861). Nói rõ là đã hạ ngưỡng.
-4. Sửa mã ở mẫu 1 (phím `E`): thay cả hai dòng 14 và 15 bằng `payable(msg.sender).transfer(amount);`, bấm `Ctrl+Enter`. Câu lệnh mới vẫn bị báo (0,986), vì tiền vẫn được gửi trước khi trừ số dư.
+**Khi bị hỏi thêm** về cách dựng dữ liệu, đồ thị hay tái lập: mở trang phụ `http://127.0.0.1:8765/toan-trinh` ở đúng bước được hỏi (bảng ở phụ lục của kịch bản). Không quay trang này trong video chính.
 
 **Lưu ý**
 
-- Không quay mẫu 5 nếu video đưa lên chỗ công khai: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép. Trang toàn trình không có mẫu này.
-- Máy không có checkpoint hoặc giao diện không chạy được: mở `implement/results/demo/toan-trinh.html` (bản tĩnh của trang toàn trình, kết quả chạy sẵn) và nói rõ trong video. Các trang `implement/results/demo/*.html` khác là dự phòng cho công cụ phát hiện (`demo-guide.md` mục 6).
+- Trang demo chỉ dùng hợp đồng `HeoDat` do nhóm tự viết, nên quay công khai được. Không quay mẫu 5 của công cụ phát hiện: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép.
+- Máy không có checkpoint hoặc giao diện không chạy được: mở `implement/results/demo/demo-mo-hinh.html` (bản tĩnh, kết quả chạy sẵn, không sửa mã được) và nói rõ trong video.
 - Video là tệp lớn, không đưa vào Git. Sau khi có video, ghi nơi lưu vào báo cáo R-06 rồi đóng R-06.
 
 ## 5. Bộ slide PPTX cho buổi trình bày

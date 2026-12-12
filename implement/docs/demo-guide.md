@@ -70,7 +70,7 @@ python -m sbpvd.demo data/variants/files/306d0619af2cfb64/KaliShareManager.sol
 
 Nếu máy trình bày không chạy được demo:
 
-1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/`. Thư mục này nằm trong Git, sinh bằng checkpoint final (mục 8), nên dùng được cả trên máy không có checkpoint. Bản tĩnh của trang toàn trình là `results/demo/toan-trinh.html` (mục 10).
+1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/`. Thư mục này nằm trong Git, sinh bằng checkpoint final (mục 8), nên dùng được cả trên máy không có checkpoint. Bản tĩnh của trang demo mô hình là `results/demo/demo-mo-hinh.html` (mục 10), của trang toàn trình là `results/demo/toan-trinh.html` (mục 11).
 2. Chỉ khi không có `results/demo/` mới sinh bản với checkpoint mock: `python -m sbpvd.demo.expected --checkpoint runs/smoke-mock/checkpoint.pt --out runs/demo-backup --all-formats`. Nói rõ khi trình bày rằng đây là checkpoint mock.
 
 ## 7. Hạn chế cần nói khi trình bày
@@ -92,7 +92,7 @@ Nếu máy trình bày không chạy được demo:
      ```
      PowerShell dùng được lệnh `Get-FileHash runs\tune-ssgnn-16-75f279ea\checkpoint.pt` (in chữ hoa).
   4. Chạy demo **không** kèm `--checkpoint`. Đầu ra JSON phải có `"run_id": "tune-ssgnn-16-75f279ea"` và `"mock": false`.
-- **Chỉ có tệp `checkpoint.pt` là đủ.** Demo đọc cấu hình, τ và bộ từ vựng từ chính checkpoint, không cần các tệp khác trong thư mục run.
+- **Chỉ có tệp `checkpoint.pt` là đủ** cho CLI và công cụ phát hiện: demo đọc cấu hình, τ và bộ từ vựng từ chính checkpoint. Trang demo mô hình (mục 10) cần thêm ba tệp nhỏ cùng thư mục run để vẽ biểu đồ huấn luyện và phễu trên test: `summary.json`, `train_log.jsonl`, `metrics-test.json`. Chép cả bốn tệp thì đủ; thiếu ba tệp đó thì trang vẫn chạy, chỉ ghi các phần ấy là không có trên máy này.
 - **Đầu ra mong đợi** với checkpoint final nằm ở `results/demo/`. Chạy lại phải ra cùng câu lệnh và cùng điểm.
 - **Mẫu 4 với checkpoint final** không có câu lệnh nào vượt τ. Câu lệnh trải dòng 20–23 của `pay` có điểm 0,861, nên muốn minh họa tô sáng nhiều dòng thì chạy kèm `--threshold 0.85` và nói rõ là đã hạ ngưỡng.
 - **Không lấy được checkpoint** (hoặc sha256 không khớp): dùng `results/demo/` làm phương án dự phòng (mục 6), đừng thay bằng checkpoint mock khi trình bày kết quả.
@@ -107,7 +107,7 @@ Giao diện web bọc đúng pipeline của CLI (mục 2), nên cùng một tệ
 .\run-demo.ps1
 ```
 
-hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự mở `http://127.0.0.1:8765`. Nếu cổng 8765 bận, chương trình tự thử 8766 đến 8775 và in địa chỉ thật. Dừng bằng Ctrl+C trong cửa sổ đã chạy lệnh.
+hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự mở trang demo mô hình `http://127.0.0.1:8765/demo` (mục 10); công cụ phát hiện ở `http://127.0.0.1:8765`. Nếu cổng 8765 bận, chương trình tự thử 8766 đến 8775 và in địa chỉ thật. Dừng bằng Ctrl+C trong cửa sổ đã chạy lệnh.
 
 | Tùy chọn | Ý nghĩa |
 | --- | --- |
@@ -139,9 +139,38 @@ hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự m�
 - Mặc định máy chủ chỉ nghe ở `127.0.0.1`, máy khác trong mạng không vào được.
 - Không chạy được giao diện thì dùng phương án dự phòng ở mục 6.
 
-## 10. Trang toàn trình (R-06)
+## 10. Trang demo mô hình (R-06)
 
-Demo trọng tâm khi trình bày. Trang `/toan-trinh` cho một hợp đồng đi qua mọi phần nhóm đã làm, theo 8 bước, mỗi bước một thông điệp và ghi mã các việc nó minh họa:
+Trang dùng cho phần demo khi trình bày (khung 15 phút; kịch bản ở `slides/kich-ban-demo.md`). Trang `/demo` xoay quanh mô hình nhóm đã huấn luyện, theo 4 bước:
+
+| Bước | Thông điệp | Trên màn hình |
+| --- | --- | --- |
+| 1. Mô hình | Nhóm huấn luyện ra mô hình gì, học từ đâu | sơ đồ đầu vào → SS-GNN → điểm từng câu lệnh; số hàm và nhãn để học, số tham số, số cấu hình đã thử, thời gian huấn luyện; biểu đồ F1 và loss qua từng epoch (rê chuột để xem từng epoch) |
+| 2. Thử trực tiếp | Mô hình chỉ ra câu lệnh nào cần xem lại | năm ví dụ `HeoDat` do nhóm tự viết (rút tiền có lỗi, không gửi tiền ra ngoài, đã sửa thứ tự, đã có khóa, gửi tiền qua hàm phụ); điểm của mọi câu lệnh; sửa mã và chấm lại tại chỗ |
+| 3. Tốt đến đâu | Trên tập test, thu hẹp chỗ cần xem từ hàng nghìn câu lệnh xuống vài trăm | phễu câu lệnh → lời gọi ra ngoài → câu lệnh mô hình báo → câu báo đúng; F1 so với B2, B3, hai luật, Slither; kết luận bootstrap |
+| 4. Chưa làm được | Công cụ khoanh vùng, chưa thay người kiểm tra | bốn giới hạn kèm bằng chứng (ví dụ ở bước 2, phân tích lỗi E-05, chấm nhãn tay); nút quay lại ví dụ tương ứng |
+
+**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo; trình duyệt tự mở `http://127.0.0.1:8765/demo`. Máy chủ chấm sẵn năm ví dụ lúc khởi động và in "Trang demo sẵn sàng" khi xong.
+
+**Điều khiển.** `←` `→` (hoặc `PageUp` `PageDown` của bút trình chiếu) chuyển bước; `1`–`4` nhảy tới bước; `F` toàn màn hình. Ở bước 2: bấm một ô để chọn ví dụ; `E` sửa mã, `Ctrl+Enter` chấm lại, `Esc` hủy; "Khôi phục mã gốc" quay về ví dụ ban đầu. Mở thẳng một ví dụ và một bước bằng địa chỉ, ví dụ `/demo?vd=hamphu#2` (mã ví dụ: `loi`, `binhthuong`, `dasua`, `cokhoa`, `hamphu`).
+
+**Dữ liệu của trang.**
+
+- Thẻ mô hình đọc từ thư mục run của checkpoint đang chạy (`summary.json`, `train_log.jsonl`, `metrics-test.json`; `runs/` nằm ngoài Git) và từ `configs/experiments/ssgnn.yaml`, `results/tolerance-gpu.json`. Máy thiếu thư mục run thì biểu đồ huấn luyện và phễu trên test ghi là không có trên máy này.
+- So sánh, kết luận bootstrap, câu chuyện dữ liệu và các giới hạn đọc từ `results/registry.csv`, `results/bootstrap.json`, `results/data-stats.json`, `docs/reports/*-stats.md`, `results/analysis/error-causes.csv`. Trang không chép tay số liệu nào.
+- Phễu ở bước 3 là số đếm của chính checkpoint đang chạy (seed 0); biểu đồ F1 là trung bình các lần huấn luyện, như bảng kết quả chính của báo cáo.
+- `python -m sbpvd.demo.showcase` in kết quả năm ví dụ ra dòng lệnh; `--json` in toàn bộ dữ liệu của trang.
+
+**Bản tĩnh dự phòng.** `results/demo/demo-mo-hinh.html` là một tệp tự chứa, kết quả năm ví dụ đã chạy sẵn bằng checkpoint final, mở thẳng bằng trình duyệt; chỉ không sửa mã được. Sinh lại sau khi đổi mô hình, kết quả hay mã của trang:
+
+```powershell
+cd implement
+python -m sbpvd.demo.showcase --snapshot
+```
+
+## 11. Trang toàn trình (R-06, trang phụ khi hỏi đáp)
+
+Trang `/toan-trinh` cho một hợp đồng đi qua mọi phần nhóm đã làm, theo 8 bước, mỗi bước một thông điệp và ghi mã các việc nó minh họa. Trang này dài, không dùng trong 15 phút demo; khi bị hỏi về cách dựng dữ liệu, đồ thị hay tái lập thì mở đúng bước đó (bảng ở phụ lục của `slides/kich-ban-demo.md`).
 
 | Bước | Thông điệp | Chạy trực tiếp | Việc |
 | --- | --- | --- | --- |
@@ -154,7 +183,7 @@ Demo trọng tâm khi trình bày. Trang `/toan-trinh` cho một hợp đồng �
 | 7. Tái lập | Mọi con số truy được về một run | `--verify`, dung sai GPU, tái lập trên bản clone sạch, lệnh chạy lại | P-05, I-01, I-02, I-04 |
 | 8. Tổng kết | Nhóm đã làm những việc gì | bảng mọi việc trong `plan/trang-thai-cong-viec.md`; bấm một việc để quay lại bước của nó | tất cả |
 
-**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo, rồi mở `http://127.0.0.1:8765/toan-trinh`. Lúc khởi động, máy chủ chạy sẵn mẫu 3 ở luồng nền: khi cửa sổ dòng lệnh in "Trang toàn trình sẵn sàng (7 mô hình)" thì trang mở ra là có ngay. Trong lúc đó, công cụ phát hiện phải chờ vài giây.
+**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo, rồi mở `http://127.0.0.1:8765/toan-trinh`. Lúc khởi động, sau khi chấm sẵn ví dụ của trang demo (mục 10), máy chủ chạy sẵn mẫu 3 ở luồng nền: khi cửa sổ dòng lệnh in "Trang toàn trình sẵn sàng (7 mô hình)" thì trang mở ra là có ngay. Trong lúc đó, công cụ phát hiện phải chờ vài giây.
 
 **Điều khiển.** `←` `→` (hoặc `PageUp` `PageDown` của bút trình chiếu) chuyển bước; `1`–`8` nhảy tới bước; `F` toàn màn hình; ở bước 2, `↑` `↓` chuyển nút. Ô "Mẫu" đổi giữa d3 (có khóa, đi qua đủ bước gỡ khóa), d1, d2, d4; mở thẳng một mẫu và một bước bằng địa chỉ, ví dụ `/toan-trinh?mau=d1#3`. Mẫu 5 (mã của tác giả) không bao giờ có ở trang này.
 

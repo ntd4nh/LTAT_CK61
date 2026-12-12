@@ -13,9 +13,12 @@
 
 API: ``GET /api/info``, ``GET /api/sample/<id>``, ``POST /api/analyze`` (JSON ``{"source", "filename", "sample"}``).
 
-Trang toàn trình ``/toan-trinh`` (R-06, ``sbpvd.demo.journey``): ``GET /api/overview`` (số liệu đọc từ repo) và
-``GET /api/journey/<id>`` (mẫu d1–d4 chạy qua dữ liệu, đồ thị và mọi checkpoint final; kết quả nhớ trong bộ nhớ).
-Lúc khởi động, máy chủ chạy sẵn mẫu 3 ở luồng nền để trang mở ra là có ngay.
+Trang demo mô hình ``/demo`` (R-06, ``sbpvd.demo.showcase``): ``GET /api/showcase`` (thẻ mô hình, kết quả trên test,
+năm ví dụ ``HeoDat`` đã chấm sẵn); sửa mã trên trang thì gọi ``/api/analyze``. Đây là trang mở mặc định khi khởi động.
+
+Trang toàn trình ``/toan-trinh`` (R-06, ``sbpvd.demo.journey``, trang phụ khi hỏi đáp): ``GET /api/overview`` (số
+liệu đọc từ repo) và ``GET /api/journey/<id>`` (mẫu d1–d4 chạy qua dữ liệu, đồ thị và mọi checkpoint final).
+Lúc khởi động, máy chủ chạy sẵn hai trang này ở luồng nền để mở ra là có ngay.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from sbpvd.demo import journey as J
+from sbpvd.demo import showcase as S
 from sbpvd.demo.pipeline import ROOT, Checkpoint, DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_scorer
 
 STATIC = Path(__file__).with_name("web_static")
@@ -194,6 +198,7 @@ class DemoApp:
         self.bank = J.ModelBank(root, device="cuda" if self.model["device"] == "GPU" else "cpu", primary=primary)
         self.journeys: dict[str, dict[str, Any]] = {}
         self._overview: dict[str, Any] | None = None
+        self._showcase: dict[str, Any] | None = None
 
     def info(self) -> dict[str, Any]:
         return {"model": self.model,
@@ -210,6 +215,17 @@ class DemoApp:
         if self._overview is None:
             self._overview = J.overview(self.root)
         return self._overview
+
+    def showcase(self) -> dict[str, Any]:
+        """Dữ liệu trang demo mô hình; năm ví dụ chấm một lần rồi nhớ."""
+        with self.lock:
+            if self._showcase is None:
+                data = S.build_showcase(self.root, checkpoint=self.model["checkpoint"], run_id=self.model["run_id"],
+                                        threshold=self.threshold, mock=self.model["mock"], scorer=self.scorer,
+                                        compiler=self.compiler)
+                data["model"]["device"] = self.model["device"]
+                self._showcase = data
+            return self._showcase
 
     def journey(self, sid: str) -> dict[str, Any] | None:
         """Kết quả trang toàn trình của một mẫu (d1–d4); None nếu không có mẫu. Tính một lần rồi nhớ."""
@@ -254,6 +270,9 @@ class Handler(BaseHTTPRequestHandler):
                     "/index.html": ("index.html", "text/html; charset=utf-8"),
                     "/app.css": ("app.css", "text/css; charset=utf-8"),
                     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                    "/demo": ("showcase.html", "text/html; charset=utf-8"),
+                    "/showcase.css": ("showcase.css", "text/css; charset=utf-8"),
+                    "/showcase.js": ("showcase.js", "text/javascript; charset=utf-8"),
                     "/toan-trinh": ("journey.html", "text/html; charset=utf-8"),
                     "/journey.css": ("journey.css", "text/css; charset=utf-8"),
                     "/journey.js": ("journey.js", "text/javascript; charset=utf-8")}
@@ -294,6 +313,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.OK, (STATIC / name).read_bytes(), ctype)
         elif path == "/api/info":
             self._json(HTTPStatus.OK, self.app.info())
+        elif path == "/api/showcase":
+            self._showcase()
         elif path == "/api/overview":
             self._json(HTTPStatus.OK, self.app.overview())
         elif path.startswith("/api/journey/"):
@@ -306,6 +327,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.OK, sample)
         else:
             self._error(HTTPStatus.NOT_FOUND, ExitCode.FILE_NOT_FOUND, "not_found", "không có đường dẫn này")
+
+    def _showcase(self) -> None:
+        try:
+            self._json(HTTPStatus.OK, self.app.showcase())
+        except Exception:  # noqa: BLE001 - lỗi ngoài dự kiến: ghi ra console, không lộ traceback cho trình duyệt
+            traceback.print_exc()
+            self._error(HTTPStatus.INTERNAL_SERVER_ERROR, 1, "internal",
+                        "lỗi ngoài dự kiến khi dựng trang demo; xem cửa sổ dòng lệnh đang chạy máy chủ")
 
     def _journey(self, sid: str) -> None:
         try:
@@ -432,10 +461,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     host, port = server.server_address[:2]
     url = f"http://{host}:{port}"
-    print(f"Đang chạy tại {url} — Ctrl+C để dừng · trang toàn trình: {url}/toan-trinh")
+    print(f"Đang chạy tại {url} — Ctrl+C để dừng")
+    print(f"Trang demo: {url}/demo · công cụ phát hiện: {url}/ · trang toàn trình: {url}/toan-trinh")
     print(f"Mô hình {ckpt.run_id} · τ = {ckpt.threshold:.4f} · {device}"
           + (" · CHECKPOINT THỬ NGHIỆM (điểm không có ý nghĩa)" if ckpt.is_mock else ""), flush=True)
-    def warm() -> None:                      # chạy sẵn mẫu 3 cho trang toàn trình (nạp mọi checkpoint final)
+    def warm() -> None:                      # chấm sẵn ví dụ của trang demo, rồi mẫu 3 của trang toàn trình
+        try:
+            server.app.showcase()  # type: ignore[attr-defined]
+            print(f"Trang demo sẵn sàng: {url}/demo", flush=True)
+        except Exception as exc:  # noqa: BLE001 - không chặn công cụ phát hiện
+            print(f"[CẢNH BÁO] chưa chạy sẵn được trang demo: {exc}", file=sys.stderr, flush=True)
         try:
             server.app.journey("d3")  # type: ignore[attr-defined]
             print(f"Trang toàn trình sẵn sàng ({len(server.app.bank.models)} mô hình).", flush=True)  # type: ignore[attr-defined]
@@ -444,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
 
     threading.Thread(target=warm, daemon=True).start()
     if not args.no_browser:
-        webbrowser.open(url)
+        webbrowser.open(f"{url}/demo")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

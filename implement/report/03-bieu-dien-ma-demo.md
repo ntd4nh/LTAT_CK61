@@ -205,7 +205,7 @@ python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|j
 - Đầu ra là danh sách câu lệnh nghi ngờ: hợp đồng, hàm, dòng–cột, đoạn mã, điểm. Bản HTML tô sáng dòng và mở được không cần mạng.
 - Mỗi loại lỗi có mã thoát riêng, ví dụ 4 khi phiên bản solc không được hỗ trợ, 5 khi lỗi biên dịch, 6 khi tệp không có hàm nào có thân.
 
-**Demo toàn trình.** Khi trình bày, nhóm dùng trang `/toan-trinh` của giao diện web (`docs/demo-guide.md` mục 10): mẫu d3 đi qua tám bước, từ nhận và gỡ khóa, gán nhãn (chạy đúng mã đã dựng `data-v1`), CFG và cây AST, điểm của bảy checkpoint final (SS-GNN, B2, B3, bốn lớp GNN của X-01), tới kết quả trên test, phân tích lỗi và tái lập. Số liệu của trang đọc từ các tệp sinh tự động trong repo; bản tĩnh `results/demo/toan-trinh.html` là phương án dự phòng. Kịch bản lời nói ở `slides/kich-ban-demo.md`.
+**Demo khi trình bày.** Nhóm dùng trang `/demo` của giao diện web (`docs/demo-guide.md` mục 10), bốn bước xoay quanh mô hình đã huấn luyện: mô hình là gì và học từ đâu (số hàm, số nhãn, số tham số, biểu đồ F1 và loss qua từng epoch của checkpoint final); thử trực tiếp trên năm hợp đồng `HeoDat` do nhóm tự viết, sửa mã và chấm lại tại chỗ; kết quả trên tập test so với B2, B3, hai luật và Slither; và bốn giới hạn kèm bằng chứng. Số liệu của trang đọc từ thư mục run của checkpoint và các tệp sinh tự động trong repo; bản tĩnh `results/demo/demo-mo-hinh.html` là phương án dự phòng. Kịch bản lời nói (khoảng 12 phút) ở `slides/kich-ban-demo.md`. Khi bị hỏi về cách dựng dữ liệu, đồ thị hay tái lập, nhóm mở trang phụ `/toan-trinh` (mục 11 của hướng dẫn): một hợp đồng đi qua tám bước của cả chuỗi xử lý.
 
 **Kịch bản demo trực tiếp bằng CLI** (khoảng 3 phút; chạy trong `implement/`):
 
@@ -219,7 +219,7 @@ python -m sbpvd.demo <tệp.sol> [--checkpoint <checkpoint.pt>] [--format text|j
 Mẫu thứ 5 là một hợp đồng thuộc tập test của `data-v1`. Mẫu này chỉ chạy được trên máy có `data/`, nên không nằm trong kịch bản trực tiếp.
 
 **Phương án dự phòng.** Nếu máy trình bày không chạy được demo:
-1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`), kể cả bản tĩnh của trang toàn trình `results/demo/toan-trinh.html`.
+1. Mở các trang HTML và tệp JSON đã sinh sẵn với checkpoint final trong `results/demo/` (bước 8 của `run_full`), kể cả bản tĩnh của trang demo `results/demo/demo-mo-hinh.html`.
 2. Nếu chưa có `results/demo/`, sinh bản với checkpoint mock theo `docs/demo-guide.md` mục 6, và nói rõ đó là checkpoint mock.
 
 **Đầu ra với checkpoint final** (`results/demo/`; run `tune-ssgnn-16-75f279ea`, τ = 0,9741):
