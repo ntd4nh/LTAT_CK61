@@ -4,7 +4,9 @@
 
 .DESCRIPTION
   Gọi `python -m sbpvd.demo.webapp` trong implement/. Trình duyệt tự mở http://127.0.0.1:8765.
-  Dừng bằng Ctrl+C trong cửa sổ này. Hướng dẫn: implement/docs/demo-guide.md, mục 9.
+  Trang toàn trình (8 bước, dùng khi trình bày): http://127.0.0.1:8765/toan-trinh, mở khi cửa sổ này in
+  "Trang toàn trình sẵn sàng". Dừng bằng Ctrl+C trong cửa sổ này.
+  Hướng dẫn: implement/docs/demo-guide.md, mục 9 và 10.
 
 .EXAMPLE
   .\run-demo.ps1                 # checkpoint final, mở trình duyệt
