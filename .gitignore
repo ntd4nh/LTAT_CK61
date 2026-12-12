@@ -1,0 +1,12 @@
+# Bộ dữ liệu chia riêng cho thành viên nhóm: không đưa lên Git hay chỗ công khai nào
+# (xem README.txt đi kèm bộ zip). Dữ liệu, run và checkpoint trong implement/ đã có
+# quy tắc riêng ở implement/.gitignore.
+/*.zip
+/README.txt
+/SHA256SUMS.txt
+
+# Tệp nháp và biên bản phiên AI ở gốc repo (có đường dẫn trên máy cá nhân)
+/Untitled*.txt
+/tmp/
+
+__pycache__/
