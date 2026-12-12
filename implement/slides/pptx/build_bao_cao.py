@@ -209,11 +209,16 @@ def diff(key):
     return f"{r3(r[1])} {r3(r[2])}", r[3] == "có"
 
 
-def demo_score(name):
-    """Điểm cao nhất trong các câu lệnh demo báo (results/demo, checkpoint final), 3 chữ số."""
-    doc = json.loads((RES / "demo" / f"{name}.json").read_text(encoding="utf-8"))
-    best = max(doc["findings"], key=lambda f: f["score"])
-    return r3(f"{best['score']:.4f}".replace(".", ",")), best["start_line"], r3(f"{doc['threshold']:.4f}".replace(".", ","))
+def showcase():
+    """Dữ liệu trang demo mô hình, đọc từ bản tĩnh results/demo/demo-mo-hinh.html (python -m sbpvd.demo.showcase --snapshot)."""
+    html = (RES / "demo" / "demo-mo-hinh.html").read_text(encoding="utf-8")
+    start = html.index("window.SNAPSHOT = ") + len("window.SNAPSHOT = ")
+    return json.loads(html[start:html.index(";</script>", start)].replace("<\\/", "</"))
+
+
+def vi(n):
+    """1234567 → '1.234.567'."""
+    return f"{n:,}".replace(",", ".")
 
 
 # --------------------------------------------------------------- bộ slide: nhóm không chia người trình bày
@@ -853,42 +858,44 @@ def part4(d):
             f"Riêng SS-GNN: **{ctx[1]}/30** cảnh báo nhầm và **{ctx[2]}/30** bỏ sót là do thiếu ngữ cảnh ngoài hàm "
             "(modifier, hàm nội bộ, khai báo). Đúng nhược điểm N2: mô hình chỉ thấy thân hàm.", size=17)
 
-    dm = {k: demo_score(n) for k, n in (("d1", "d1_classic_reentrancy"),
-                                         ("d2", "d2_checks_effects_interactions"),
-                                         ("d3", "d3_nonreentrant_guard"))}
-    tau = dm["d1"][2]
-    s = d.slide("Demo toàn trình: một hợp đồng qua 8 bước",
-                "Khoảng 8 phút; lời dẫn từng bước ở slides/kich-ban-demo.md (phụ lục có bản 3 phút cho người không chuyên). "
-                "Chạy .\\run-demo.ps1 ở gốc repo, đợi dòng 'Trang toàn trình sẵn sàng (7 mô hình)', mở "
-                "http://127.0.0.1:8765/toan-trinh, bấm F rồi chuyển bước bằng phím mũi tên phải. Trang chạy đúng mã của nhóm "
-                "trên mẫu d3: gỡ khóa, sinh nhãn, dựng đồ thị, cho 7 checkpoint final chấm; các số liệu kho mã, kết quả, lỗi và "
-                "tái lập đọc từ tệp kết quả. Mỗi bước ghi mã các việc nó minh họa. Điểm d1–d3 lấy từ results/demo/*.json, "
-                f"τ = {tau}. d2 đã sửa vẫn bị báo, d3 có nonReentrant vẫn bị báo vì mô hình không thấy modifier: nói thẳng "
-                "đây là kết quả thật. Máy không có checkpoint: mở results/demo/toan-trinh.html (bản tĩnh, kết quả chạy sẵn). "
-                "Không dùng mẫu d5 (mã của tác giả) khi quay video.")
+    sc = showcase()
+    sm, st = sc["model"], sc["test"]
+    tau = r3(f"{sm['threshold']:.4f}".replace(".", ","))
+    def ex(i):
+        """(tiêu đề, dòng bị báo, điểm cao nhất) của ví dụ thứ i trên trang demo."""
+        e = sc["examples"][i]
+        ss = e["result"]["statements"]
+        top = max(ss, key=lambda x: x["score"])
+        hits = [x["start_line"] for x in ss if x["score"] >= sm["threshold"]]
+        return e["title"], hits, r3(f"{top['score']:.4f}".replace(".", ","))
+    exs = [ex(i) for i in range(5)]
+    assert [bool(h) for _, h, _ in exs] == [True, False, True, True, False], "kết quả ví dụ đổi: sửa chữ trên trang Demo"
+    s = d.slide("Demo: mô hình nhóm huấn luyện làm được gì",
+                "Khung 15 phút, kịch bản khoảng 12 phút ở slides/kich-ban-demo.md. Chạy .\\run-demo.ps1 ở gốc repo: trình "
+                "duyệt tự mở http://127.0.0.1:8765/demo; đợi dòng 'Trang demo sẵn sàng', bấm F, chuyển bước bằng phím mũi "
+                "tên phải. Bước 2 chọn ví dụ bằng chuột; có một lần sửa mã tại chỗ (ví dụ 1, xóa dòng 13–14 rồi Ctrl+Enter: "
+                "không còn câu lệnh nào bị báo). Ví dụ 3 và 4 vẫn bị báo, ví dụ 5 bị bỏ sót: nói thẳng đây là kết quả thật. "
+                "Phễu ở bước 3 là số đếm của chính checkpoint trong demo (seed 0); biểu đồ F1 là trung bình 3 lần huấn luyện. "
+                "Máy không có checkpoint: mở results/demo/demo-mo-hinh.html (bản tĩnh, kết quả chạy sẵn). Khi bị hỏi về dữ "
+                "liệu hay đồ thị: mở trang phụ /toan-trinh ở đúng bước được hỏi.")
     code(s, L, 1.3, 7.45, 1.4, [
-        ".\\run-demo.ps1                          # ở gốc repo",
-        "#   rồi mở http://127.0.0.1:8765/toan-trinh",
-        "python -m sbpvd.demo.journey --snapshot  # trong implement/",
-        "#   bản tĩnh: results/demo/toan-trinh.html",
+        ".\\run-demo.ps1                     # ở gốc repo, tự mở /demo",
+        "#   bản tĩnh: results/demo/demo-mo-hinh.html",
+        "python -m sbpvd.demo.showcase --snapshot   # sinh lại",
     ], size=13)
-    d.box(s, L, 3.2, 7.45, 3.4, "blue", "8 bước trên trang, kèm mã việc", [
-        "**1. Dữ liệu:** gỡ khóa, sinh nhãn, phễu cả kho mã (D-01…D-10)",
-        "**2. Đồ thị mã:** CFG, nút ảo, cây AST từng câu lệnh (G-01…G-05)",
-        "**3. Mô hình:** 7 checkpoint final chấm cùng một hàm (M-01…M-04, X-01)",
-        "**4. Phát hiện:** câu lệnh vượt ngưỡng τ (I-03, X-06)",
-        "**5. Kết quả:** F1, bootstrap trên tập test (E-01…E-04)",
-        "**6. Lỗi và nhãn:** 120 lỗi, chấm nhãn tay (D-09, E-05)",
-        "**7. Tái lập:** registry, clone sạch, dung sai (I-01…I-04)",
-        "**8. Tổng kết:** mọi việc đã xong, bấm để quay lại bước",
-    ], size=14, spacing=10)
-    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Mẫu trên trang", [
-        f"**d3.** Có `nonReentrant`: dòng {dm['d3'][1]} vẫn bị báo, **{dm['d3'][0]}**, vì mô hình không thấy modifier",
-        "Cả 7 mô hình đều cho dòng này vượt ngưỡng của mình",
-        f"**d1.** Gửi tiền rồi mới trừ số dư: dòng {dm['d1'][1]}, **{dm['d1'][0]}**",
-        f"**d2.** Đã sửa (trừ trước, gửi sau): vẫn bị báo, **{dm['d2'][0]}**",
-        "**d4.** Câu lệnh nhiều dòng, có chữ tiếng Việt",
-        f"Ngưỡng τ = {tau}",
+    d.box(s, L, 3.2, 7.45, 3.4, "blue", "4 bước trên trang", [
+        f"**1. Mô hình:** học trên {vi(sm['train_graphs'])} hàm, {vi(sm['params'])} tham số; F1 và loss qua từng epoch",
+        "**2. Thử trực tiếp:** 5 hợp đồng HeoDat nhóm tự viết; sửa mã, chấm lại tại chỗ",
+        f"**3. Tốt đến đâu:** trên test, {vi(st['candidates'])} lời gọi ra ngoài → mô hình báo "
+        f"{vi(st['flagged'])} → đúng {vi(st['tp'])}; so với B2, B3, luật, Slither",
+        "**4. Chưa làm được:** thứ tự trước sau, khóa ở modifier, hàm khác, nhãn chưa xác nhận",
+    ], size=15, spacing=12)
+    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", f"Năm ví dụ (τ = {tau})", [
+        f"**1. {exs[0][0]}:** báo dòng {exs[0][1][0]}, **{exs[0][2]}**",
+        f"**2. {exs[1][0]}:** không báo câu lệnh nào",
+        f"**3. {exs[2][0]}:** vẫn bị báo, **{exs[2][2]}**: chưa xét thứ tự",
+        f"**4. {exs[3][0]}:** vẫn bị báo, **{exs[3][2]}**: không thấy modifier",
+        f"**5. {exs[4][0]}:** không báo (cao nhất {exs[4][2]}): bỏ sót",
     ], size=15)
 
 
