@@ -12,6 +12,10 @@
   chép vào bất kỳ tệp nào.
 
 API: ``GET /api/info``, ``GET /api/sample/<id>``, ``POST /api/analyze`` (JSON ``{"source", "filename", "sample"}``).
+
+Trang toàn trình ``/toan-trinh`` (R-06, ``sbpvd.demo.journey``): ``GET /api/overview`` (số liệu đọc từ repo) và
+``GET /api/journey/<id>`` (mẫu d1–d4 chạy qua dữ liệu, đồ thị và mọi checkpoint final; kết quả nhớ trong bộ nhớ).
+Lúc khởi động, máy chủ chạy sẵn mẫu 3 ở luồng nền để trang mở ra là có ngay.
 """
 
 from __future__ import annotations
@@ -35,7 +39,8 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from sbpvd.demo.pipeline import ROOT, DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_scorer
+from sbpvd.demo import journey as J
+from sbpvd.demo.pipeline import ROOT, Checkpoint, DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_scorer
 
 STATIC = Path(__file__).with_name("web_static")
 MAX_BODY = 1024 * 1024                     # 1 MB
@@ -184,6 +189,11 @@ class DemoApp:
         self.metrics = read_metrics(root)
         self.bootstrap = read_bootstrap(root)
         self.lock = threading.Lock()                 # torch và solc không chạy song song
+        primary = Checkpoint(Path(self.model["checkpoint"] or "."), scorer, threshold, self.model["run_id"],
+                             self.model["mock"])
+        self.bank = J.ModelBank(root, device="cuda" if self.model["device"] == "GPU" else "cpu", primary=primary)
+        self.journeys: dict[str, dict[str, Any]] = {}
+        self._overview: dict[str, Any] | None = None
 
     def info(self) -> dict[str, Any]:
         return {"model": self.model,
@@ -195,6 +205,22 @@ class DemoApp:
         if not s or s["path"] is None:
             return None
         return {"id": sid, "file": s["file"], "source": s["path"].read_bytes().decode("utf-8", errors="replace")}
+
+    def overview(self) -> dict[str, Any]:
+        if self._overview is None:
+            self._overview = J.overview(self.root)
+        return self._overview
+
+    def journey(self, sid: str) -> dict[str, Any] | None:
+        """Kết quả trang toàn trình của một mẫu (d1–d4); None nếu không có mẫu. Tính một lần rồi nhớ."""
+        s = self.samples.get(sid)
+        if sid not in J.JOURNEY_SAMPLES or not s or s["path"] is None:
+            return None
+        with self.lock:
+            if sid not in self.journeys:
+                self.journeys[sid] = J.build_journey(s["path"].read_bytes(), s["file"], self.bank,
+                                                     compiler=self.compiler)
+            return self.journeys[sid]
 
     def analyze(self, payload: dict[str, Any]) -> dict[str, Any]:
         source = payload.get("source")
@@ -227,7 +253,10 @@ class Handler(BaseHTTPRequestHandler):
     STATIC_FILES = {"/": ("index.html", "text/html; charset=utf-8"),
                     "/index.html": ("index.html", "text/html; charset=utf-8"),
                     "/app.css": ("app.css", "text/css; charset=utf-8"),
-                    "/app.js": ("app.js", "text/javascript; charset=utf-8")}
+                    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+                    "/toan-trinh": ("journey.html", "text/html; charset=utf-8"),
+                    "/journey.css": ("journey.css", "text/css; charset=utf-8"),
+                    "/journey.js": ("journey.js", "text/javascript; charset=utf-8")}
 
     @property
     def app(self) -> DemoApp:
@@ -265,6 +294,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(HTTPStatus.OK, (STATIC / name).read_bytes(), ctype)
         elif path == "/api/info":
             self._json(HTTPStatus.OK, self.app.info())
+        elif path == "/api/overview":
+            self._json(HTTPStatus.OK, self.app.overview())
+        elif path.startswith("/api/journey/"):
+            self._journey(path.rsplit("/", 1)[-1])
         elif path.startswith("/api/sample/"):
             sample = self.app.sample(path.rsplit("/", 1)[-1])
             if sample is None:
@@ -273,6 +306,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.OK, sample)
         else:
             self._error(HTTPStatus.NOT_FOUND, ExitCode.FILE_NOT_FOUND, "not_found", "không có đường dẫn này")
+
+    def _journey(self, sid: str) -> None:
+        try:
+            data = self.app.journey(sid)
+        except DemoError as exc:
+            status = HTTPStatus.INTERNAL_SERVER_ERROR if exc.code == ExitCode.NO_SCORER else HTTPStatus.BAD_REQUEST
+            self._error(status, exc.code, ERROR_KINDS.get(exc.code, "internal"), exc.message)
+            return
+        except Exception:  # noqa: BLE001 - lỗi ngoài dự kiến: ghi ra console, không lộ traceback cho trình duyệt
+            traceback.print_exc()
+            self._error(HTTPStatus.INTERNAL_SERVER_ERROR, 1, "internal",
+                        "lỗi ngoài dự kiến khi chạy trang toàn trình; xem cửa sổ dòng lệnh đang chạy máy chủ")
+            return
+        if data is None:
+            self._error(HTTPStatus.NOT_FOUND, ExitCode.FILE_NOT_FOUND, "not_found", "không có mẫu này cho trang toàn trình")
+        else:
+            self._json(HTTPStatus.OK, data)
 
     def do_HEAD(self) -> None:  # noqa: N802
         self.do_GET()
@@ -382,9 +432,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     host, port = server.server_address[:2]
     url = f"http://{host}:{port}"
-    print(f"Đang chạy tại {url} — Ctrl+C để dừng")
+    print(f"Đang chạy tại {url} — Ctrl+C để dừng · trang toàn trình: {url}/toan-trinh")
     print(f"Mô hình {ckpt.run_id} · τ = {ckpt.threshold:.4f} · {device}"
           + (" · CHECKPOINT THỬ NGHIỆM (điểm không có ý nghĩa)" if ckpt.is_mock else ""), flush=True)
+    def warm() -> None:                      # chạy sẵn mẫu 3 cho trang toàn trình (nạp mọi checkpoint final)
+        try:
+            server.app.journey("d3")  # type: ignore[attr-defined]
+            print(f"Trang toàn trình sẵn sàng ({len(server.app.bank.models)} mô hình).", flush=True)  # type: ignore[attr-defined]
+        except Exception as exc:  # noqa: BLE001 - không chặn công cụ phát hiện
+            print(f"[CẢNH BÁO] chưa chạy sẵn được trang toàn trình: {exc}", file=sys.stderr, flush=True)
+
+    threading.Thread(target=warm, daemon=True).start()
     if not args.no_browser:
         webbrowser.open(url)
     try:

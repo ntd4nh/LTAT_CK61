@@ -70,7 +70,7 @@ python -m sbpvd.demo data/variants/files/306d0619af2cfb64/KaliShareManager.sol
 
 Nếu máy trình bày không chạy được demo:
 
-1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/`. Thư mục này nằm trong Git, sinh bằng checkpoint final (mục 8), nên dùng được cả trên máy không có checkpoint.
+1. Mở các trang HTML và tệp JSON đã sinh sẵn trong `results/demo/`. Thư mục này nằm trong Git, sinh bằng checkpoint final (mục 8), nên dùng được cả trên máy không có checkpoint. Bản tĩnh của trang toàn trình là `results/demo/toan-trinh.html` (mục 10).
 2. Chỉ khi không có `results/demo/` mới sinh bản với checkpoint mock: `python -m sbpvd.demo.expected --checkpoint runs/smoke-mock/checkpoint.pt --out runs/demo-backup --all-formats`. Nói rõ khi trình bày rằng đây là checkpoint mock.
 
 ## 7. Hạn chế cần nói khi trình bày
@@ -138,3 +138,36 @@ hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự m�
 - Chỉ nhận một tệp `.sol`, tối đa 1 MB. Tệp có `import` tệp khác sẽ báo lỗi biên dịch: chạy bằng CLI trong thư mục có đủ tệp.
 - Mặc định máy chủ chỉ nghe ở `127.0.0.1`, máy khác trong mạng không vào được.
 - Không chạy được giao diện thì dùng phương án dự phòng ở mục 6.
+
+## 10. Trang toàn trình (R-06)
+
+Demo trọng tâm khi trình bày. Trang `/toan-trinh` cho một hợp đồng đi qua mọi phần nhóm đã làm, theo 8 bước, mỗi bước một thông điệp và ghi mã các việc nó minh họa:
+
+| Bước | Thông điệp | Chạy trực tiếp | Việc |
+| --- | --- | --- | --- |
+| 1. Dữ liệu | Nhãn tự sinh từ chỗ lập trình viên đã đặt khóa | nhận khóa, gỡ khóa, biên dịch lại và so AST, gán nhãn L1, xuất đồ thị, bằng đúng mã đã dựng `data-v1`; kèm phễu số liệu của cả kho mã | P-02, S-01, D-01…D-06, D-08, D-10 |
+| 2. Đồ thị mã | Nút là câu lệnh, trong nút là cây AST | CFG của từng hàm, nút ảo `v_fun`/`v_loop`, loại câu lệnh, cây AST con | P-03, S-02, G-01…G-05 |
+| 3. Mô hình | 7 mô hình cùng chấm một hàm | SS-GNN, B2, B3 và bốn lớp GNN của X-01, mỗi mô hình với checkpoint final và τ của nó | P-04, M-01…M-04, X-01 |
+| 4. Phát hiện | Công cụ chỉ ra câu lệnh cần xem lại | kết quả của công cụ phát hiện trên mã gốc; nút mở công cụ đầy đủ (mục 9) | I-03, X-06 |
+| 5. Kết quả | SS-GNN hơn rõ ai, chưa hơn rõ ai | F1 trên test, hiệu F1 và khoảng bootstrap Q1–Q4, 8 phép so của X-01 | S-03, E-01…E-04, X-01 |
+| 6. Lỗi và nhãn | Lỗi nằm ngoài thân hàm; nhãn là "chỗ đặt khóa" | nguyên nhân lỗi E-05, nhãn tự động so với chấm tay | D-07, D-09, E-05 |
+| 7. Tái lập | Mọi con số truy được về một run | `--verify`, dung sai GPU, tái lập trên bản clone sạch, lệnh chạy lại | P-05, I-01, I-02, I-04 |
+| 8. Tổng kết | Nhóm đã làm những việc gì | bảng mọi việc trong `plan/trang-thai-cong-viec.md`; bấm một việc để quay lại bước của nó | tất cả |
+
+**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo, rồi mở `http://127.0.0.1:8765/toan-trinh`. Lúc khởi động, máy chủ chạy sẵn mẫu 3 ở luồng nền: khi cửa sổ dòng lệnh in "Trang toàn trình sẵn sàng (7 mô hình)" thì trang mở ra là có ngay. Trong lúc đó, công cụ phát hiện phải chờ vài giây.
+
+**Điều khiển.** `←` `→` (hoặc `PageUp` `PageDown` của bút trình chiếu) chuyển bước; `1`–`8` nhảy tới bước; `F` toàn màn hình; ở bước 2, `↑` `↓` chuyển nút. Ô "Mẫu" đổi giữa d3 (có khóa, đi qua đủ bước gỡ khóa), d1, d2, d4; mở thẳng một mẫu và một bước bằng địa chỉ, ví dụ `/toan-trinh?mau=d1#3`. Mẫu 5 (mã của tác giả) không bao giờ có ở trang này.
+
+**Dữ liệu của trang.**
+
+- Bước 1–4 chạy trực tiếp trên mẫu (`python -m sbpvd.demo.journey --sample d3` in cùng kết quả ra dòng lệnh). Bước dữ liệu làm việc trong một thư mục tạm, không đọc hay ghi `data/`, và cần solc 0.8.34 (`python -m sbpvd.env_check --install`).
+- Bước 3 dùng checkpoint final seed 0 của mọi phương pháp học trong `results/registry.csv` mà còn trên máy (`runs/`, ngoài Git). Thiếu checkpoint nào thì cột của nó không hiện; không có checkpoint nào thì trang chỉ dùng checkpoint của công cụ phát hiện.
+- Bước 5–8 chỉ đọc các tệp sinh tự động đã có trong repo: `docs/reports/*-stats.md`, `results/data-stats.json`, `results/registry.csv`, `results/bootstrap.json`, `results/x01/bootstrap.json`, `results/analysis/error-causes.csv`, `results/verify.json`, `results/tolerance-gpu.json`, `results/reproduce/`, `plan/trang-thai-cong-viec.md`. Trang không chép tay số liệu nào.
+
+**Bản tĩnh dự phòng.** `results/demo/toan-trinh.html` là một tệp tự chứa (CSS, JS và kết quả của 4 mẫu đã chạy sẵn bằng checkpoint final), mở thẳng bằng trình duyệt, không cần máy chủ, checkpoint hay mạng. Đầu trang có dải vàng ghi rõ đây là bản tĩnh. Sinh lại sau khi đổi mô hình, kết quả hay mã của trang:
+
+```powershell
+cd implement
+python -m sbpvd.demo.journey --snapshot
+```
+

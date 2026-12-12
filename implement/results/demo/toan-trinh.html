@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toàn trình: từ dữ liệu tới cảnh báo</title>
+<link rel="icon" href="data:,">
+<style>
+/* Trang toàn trình của demo (R-06). Cùng bảng màu với công cụ phát hiện (app.css): nền sáng, màu trung tính,
+   hổ phách cho câu lệnh vượt ngưỡng, đỏ gạch cho nhãn 1. Không tải gì từ mạng. */
+
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efeee9;
+  --border: #e2e0d9;
+  --border-strong: #cfccc3;
+  --ink: #1a1a1a;
+  --ink-2: #4f4f4f;
+  --ink-3: #6b6b6b;
+  --accent: #1b64be;
+  --accent-wash: #e8f1fc;
+  --flag: #fbb315;
+  --flag-wash: #fff4d6;
+  --flag-edge: #e09a00;
+  --label: #b3361f;
+  --label-wash: #fbe9e4;
+  --ok-ink: #006c10;
+  --ok-wash: #e9f6ea;
+  --warn-ink: #8a5300;
+  --warn-wash: #fff1d6;
+  --bar: #257de0;
+  --bar-2: #8fb8ea;
+  --bar-3: #b9b6ad;
+  --grid: #e7e7e7;
+  --ui: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.45 var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ol, ul { margin: 0; }
+.mono, code, kbd, pre { font-family: var(--mono); }
+.mono-num, .num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd {
+  display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid var(--border-strong);
+  border-bottom-width: 2px; border-radius: 4px; background: var(--surface); font-size: 12px; text-align: center;
+}
+
+/* --- thanh trên --- */
+.jbar {
+  display: flex; align-items: center; gap: 20px; padding: 10px 24px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.jbrand h1 { font-size: 20px; line-height: 1.2; }
+.jsub { color: var(--ink-3); font-size: 13px; }
+.steps { display: flex; gap: 4px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.step-btn {
+  display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid transparent; border-radius: 999px;
+  background: none; color: var(--ink-2); font: 600 14px var(--ui); cursor: pointer;
+}
+.step-btn .n {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-2); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.step-btn:hover { background: var(--surface-2); }
+.step-btn[aria-current="step"] { background: var(--accent-wash); border-color: #b9d3f3; color: var(--accent); }
+.step-btn[aria-current="step"] .n { background: var(--accent); color: #fff; }
+.jactions { display: flex; align-items: center; gap: 10px; }
+.sample-pick { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); }
+select, .btn {
+  height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface);
+  color: var(--ink); font: 500 14px var(--ui); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+}
+.btn:hover, select:hover { border-color: #a9a59a; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.snap-banner { padding: 6px 24px; background: var(--warn-wash); color: var(--warn-ink); font-size: 14px; font-weight: 600; }
+
+/* --- sân khấu --- */
+.stage { flex: 1; overflow: auto; padding: 22px 28px 16px; }
+.loading, .fail { color: var(--ink-3); font-size: 18px; padding: 40px; }
+.fail { color: var(--label); }
+.step-head { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; margin-bottom: 14px; }
+.step-head h2 { font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; }
+.step-head .lead { grid-column: 1; color: var(--ink-2); font-size: 18px; max-width: 1100px; }
+.codes { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start;
+  justify-content: flex-end; max-width: 360px; }
+.code-chip { padding: 2px 8px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2);
+  font: 600 12px var(--mono); }
+
+.grid { display: grid; gap: 18px; }
+.g3 { grid-template-columns: 1.3fr 0.72fr 1.18fr; }
+.gres { grid-template-columns: 0.8fr 1.3fr; }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g2w { grid-template-columns: 1.35fr 1fr; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; min-width: 0; }
+.card h3 { font-size: 15px; text-transform: none; color: var(--ink-2); margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; }
+.card h3 .k { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--ink); color: #fff; font-size: 12px; flex: none; }
+.muted { color: var(--ink-3); }
+.small { font-size: 14px; }
+.tiny { font-size: 12.5px; }
+.prose p + p { margin-top: 8px; }
+.note { margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); font-size: 15px; }
+.note b { color: var(--ink); }
+.row-gap { margin-top: 18px; }
+
+/* --- mã nguồn --- */
+.code { position: relative; font: 13px/20px var(--mono); background: #fbfaf7; border: 1px solid var(--border); border-radius: 6px;
+  overflow: auto; max-height: 300px; padding: 6px 0; }
+.detect .code { max-height: 560px; }
+.code .ln { display: grid; grid-template-columns: 38px 1fr auto; align-items: start; padding-right: 8px; white-space: pre; }
+.code .ln > .no { color: #9a978e; text-align: right; padding-right: 10px; user-select: none; }
+.code .ln > .tx { overflow: hidden; text-overflow: ellipsis; }
+.code .ln.hit { background: var(--flag-wash); box-shadow: inset 3px 0 0 var(--flag-edge); }
+.code .ln.lab { background: var(--label-wash); box-shadow: inset 3px 0 0 var(--label); }
+.code .ln.lock { background: #eef3fb; }
+.code del { color: var(--label); text-decoration: line-through 2px; background: var(--label-wash); }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font: 700 11.5px var(--ui); white-space: nowrap; }
+.tag.lab1 { background: var(--label); color: #fff; }
+.tag.lab0 { background: var(--surface-2); color: var(--ink-3); }
+.tag.flag { background: var(--flag); color: #111; }
+.tag.ok { background: var(--ok-wash); color: var(--ok-ink); }
+.tag.no { background: var(--label-wash); color: var(--label); }
+.tag.warn { background: var(--warn-wash); color: var(--warn-ink); }
+.tag.blue { background: var(--accent-wash); color: var(--accent); }
+
+/* --- danh sách kiểm --- */
+.checks { list-style: none; padding: 0; display: grid; gap: 10px; }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 15.5px; }
+.checks .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.checks .ic.ok { background: var(--ok-wash); color: var(--ok-ink); }
+.checks .ic.no { background: var(--label-wash); color: var(--label); }
+.checks .ic.mid { background: var(--surface-2); color: var(--ink-3); }
+.arrow-down { text-align: center; color: var(--ink-3); font-size: 20px; line-height: 1; margin: 6px 0; }
+
+/* --- phễu dữ liệu --- */
+.funnel { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.fstep { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.fstep .v { font: 700 21px/1.2 var(--ui); font-variant-numeric: tabular-nums; }
+.fstep .l { font-size: 13.5px; color: var(--ink-2); line-height: 1.3; margin-top: 2px; }
+.fstep .c { position: absolute; top: 8px; right: 10px; font: 600 11px var(--mono); color: var(--ink-3); }
+.fstep .d { font-size: 12px; color: var(--ink-3); margin-top: 4px; line-height: 1.3; }
+.splits { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.splits th, .splits td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+.splits th:first-child, .splits td:first-child { text-align: left; }
+.splits th { color: var(--ink-3); font-weight: 600; font-size: 13px; }
+
+/* --- đồ thị --- */
+.fn-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.fn-tab { padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
+  font: 600 13.5px var(--mono); cursor: pointer; }
+.fn-tab[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cfg-wrap { overflow: auto; max-height: 560px; }
+svg.cfg { display: block; }
+svg.cfg .nd rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.2; }
+svg.cfg .nd.virt rect { fill: var(--surface-2); stroke-dasharray: 4 3; }
+svg.cfg .nd.lab rect { stroke: var(--label); stroke-width: 2.2; }
+svg.cfg .nd.sel rect { fill: var(--accent-wash); stroke: var(--accent); stroke-width: 2.4; }
+svg.cfg .nd { cursor: pointer; }
+svg.cfg .nd text { font: 12.5px var(--ui); fill: var(--ink); }
+svg.cfg .nd text.code { font: 12px var(--mono); fill: var(--ink-2); }
+svg.cfg .nd text.ty { font-weight: 700; }
+svg.cfg .e { fill: none; stroke: #8d8a81; stroke-width: 1.4; }
+svg.cfg .e.alt { stroke-dasharray: 5 4; }
+svg.cfg .e.v { stroke: #c9c5bb; stroke-width: 1; stroke-dasharray: 2 3; }
+svg.cfg .el { font: 11px var(--ui); fill: var(--ink-3); }
+svg.cfg .vn rect { fill: #f3efe3; stroke: #b9b39f; stroke-dasharray: 4 3; }
+svg.cfg .vn text { font: 700 12px var(--mono); fill: #6f6a57; }
+.tree { font: 13px/1.6 var(--mono); max-height: 330px; overflow: auto; background: #fbfaf7; border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; }
+.tree .t { white-space: pre; }
+.tree .ty { color: var(--ink); font-weight: 600; }
+.tree .va { color: var(--accent); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 15px; margin-bottom: 10px; }
+.kv dt { color: var(--ink-3); }
+.kv dd { margin: 0; }
+
+/* --- mô hình --- */
+.arch { display: flex; align-items: stretch; gap: 0; margin-bottom: 14px; flex-wrap: wrap; }
+.arch .blk { flex: 1; min-width: 150px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 8px; }
+.arch .blk b { display: block; font-size: 15px; }
+.arch .blk span { font-size: 13px; color: var(--ink-3); }
+.arch .blk.hl { border-color: var(--accent); background: var(--accent-wash); }
+.arch .to { display: grid; place-items: center; width: 28px; color: var(--ink-3); font-size: 18px; }
+.heat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; }
+.heat th { font-size: 13px; color: var(--ink-2); font-weight: 600; padding: 4px 6px; text-align: center; vertical-align: bottom; }
+.heat th.l, .heat td.l { text-align: left; }
+.heat th .sub { display: block; font-weight: 400; color: var(--ink-3); font-size: 11.5px; }
+.heat td { padding: 6px 6px; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.heat td.code { font: 12.5px var(--mono); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.heat td.s { min-width: 66px; }
+.heat td.s.over { outline: 2px solid var(--flag-edge); outline-offset: -2px; font-weight: 700; }
+.heat tr.lab td.l:first-child { box-shadow: inset 3px 0 0 var(--label); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); margin-top: 8px; align-items: center; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+
+/* --- biểu đồ --- */
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: 205px 1fr 60px; gap: 10px; align-items: center; font-size: 14.5px; }
+.bar-row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { position: relative; height: 18px; }
+.bar-fill { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.bar-fill.g2 { background: var(--bar-3); }
+.bar-fill.g3 { background: var(--bar-2); }
+.bar-err { position: absolute; top: 8px; height: 2px; background: #333; }
+.bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+.bar-grp { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.forest { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.forest td { padding: 4px 6px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+.forest td.ci-cell { width: 24%; }
+.forest td:first-child { font-size: 14px; }
+.ci { position: relative; height: 18px; }
+.ci .zero { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #9a978e; }
+.ci .rng { position: absolute; top: 8px; height: 2px; background: #333; }
+.ci .pt { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--bar);
+  box-shadow: 0 0 0 2px #fff; }
+.ci .pt.clear { background: var(--ok-ink); }
+.forest td.v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ci-svg { display: block; width: 100%; height: 22px; }
+.ci-svg .zero { stroke: #9a978e; stroke-width: 1; stroke-dasharray: 3 3; }
+.ci-svg .rng { stroke: #333; stroke-width: 2; }
+.ci-svg .pt { fill: var(--bar); stroke: #fff; stroke-width: 2; }
+.ci-svg .pt.clear { fill: var(--ok-ink); }
+
+/* --- tổng kết --- */
+.task-groups { column-count: 4; column-gap: 14px; }
+.tg { break-inside: avoid; margin-bottom: 14px; padding: 12px 14px; }
+.tg h3 { margin-bottom: 6px; }
+.tasks { display: grid; gap: 1px; }
+.task { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 3px 4px; border-radius: 5px;
+  font-size: 13.5px; cursor: pointer; background: none; border: 0; text-align: left; color: inherit; font-family: var(--ui); width: 100%; }
+.task .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task:hover { background: var(--surface-2); }
+.task .c { font: 700 12.5px var(--mono); color: var(--ink-2); }
+.task .s { font-size: 12px; }
+
+/* --- số lớn --- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.stat .v { font: 700 30px/1.15 var(--ui); font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--ink-2); font-size: 14.5px; margin-top: 4px; }
+.cmd { font: 13.5px var(--mono); background: #1f2328; color: #e8e6e3; border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; }
+
+.jfoot { display: flex; justify-content: space-between; gap: 20px; padding: 6px 24px; font-size: 12.5px; color: var(--ink-3);
+  background: var(--surface); border-top: 1px solid var(--border); }
+
+@media (max-width: 1280px) {
+  .g3 { grid-template-columns: 1fr 1fr; }
+  .funnel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .task-groups { column-count: 3; }
+}
+
+</style>
+</head>
+<body>
+<header class="jbar">
+  <div class="jbrand">
+    <h1>Toàn trình</h1>
+    <p class="jsub">Một hợp đồng đi qua mọi phần nhóm đã làm</p>
+  </div>
+  <nav id="steps" class="steps" aria-label="Các bước"></nav>
+  <div class="jactions">
+    <label class="sample-pick" for="sample">Mẫu
+      <select id="sample"></select>
+    </label>
+    <a id="tool-link" class="btn" href="/">Công cụ phát hiện</a>
+    <button id="btn-full" class="btn" type="button" title="Toàn màn hình (F)">Toàn màn hình</button>
+  </div>
+</header>
+
+<div id="snap-banner" class="snap-banner" hidden>Bản tĩnh dự phòng: kết quả đã chạy sẵn bằng checkpoint final, không chạy lại mô hình.</div>
+
+<main id="stage" class="stage" aria-live="polite">
+  <p class="loading">Đang nạp…</p>
+</main>
+
+<footer class="jfoot">
+  <span><kbd>←</kbd> <kbd>→</kbd> chuyển bước · <kbd>1</kbd>–<kbd>8</kbd> nhảy tới bước · <kbd>F</kbd> toàn màn hình</span>
+  <span id="foot-model" class="mono-num"></span>
+</footer>
+
+<script>window.SNAPSHOT = {"journeys":{"d3":{"file":"d3_nonreentrant_guard.sol","solc_version":"0.8.34","source":"// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\n// Demo 3: hàm đã có khóa nonReentrant. Đồ thị không chứa modifier (đặc tả P-03 mục 1), nên mô hình\r\n// vẫn có thể báo lời gọi ra ngoài — minh họa hạn chế \"mô hình không thấy modifier\".\r\ncontract GuardedBank {\r\n    mapping(address => uint256) public balances;\r\n    bool private locked;\r\n\r\n    modifier nonReentrant() {\r\n        require(!locked, \"reentrant\");\r\n        locked = true;\r\n        _;\r\n        locked = false;\r\n    }\r\n\r\n    function deposit() external payable {\r\n        balances[msg.sender] += msg.value;\r\n    }\r\n\r\n    function withdraw(uint256 amount) external nonReentrant {\r\n        require(balances[msg.sender] >= amount, \"insufficient\");\r\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\r\n        require(ok, \"send failed\");\r\n        balances[msg.sender] -= amount;\r\n    }\r\n}\r\n","models":[{"method":"ssgnn","label":"SS-GNN","note":"Tree-LSTM + attention theo loại câu lệnh","run_id":"tune-ssgnn-16-75f279ea","threshold":0.9740985035896301,"params":476389,"config":{"d_h":128,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"ssgnn"},"lr":0.002},{"method":"b2","label":"B2","note":"bỏ Tree-LSTM","run_id":"tune-b2-22-c0d5c451","threshold":0.9818763732910156,"params":440677,"config":{"d_h":128,"num_layers":3,"heads":4,"dropout":0.3,"gnn_type":"typeattn","variant":"b2"},"lr":0.002},{"method":"b3","label":"B3","note":"bỏ học trên đồ thị","run_id":"tune-b3-04-26a0cd62","threshold":0.9478569626808167,"params":319189,"config":{"d_h":128,"num_layers":0,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"b3"},"lr":0.002},{"method":"rq3-gcn","label":"GCN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gcn-04-d0363df8","threshold":0.9483535289764404,"params":212565,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"gcn","variant":"b2"},"lr":0.002},{"method":"rq3-ggnn","label":"GGNN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-ggnn-04-72c74dbf","threshold":0.9530585408210754,"params":237333,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"ggnn","variant":"b2"},"lr":0.002},{"method":"rq3-gat","label":"GAT","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gat-02-7056d17e","threshold":0.953213632106781,"params":234005,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gat","variant":"b2"},"lr":0.002},{"method":"rq3-gatv2","label":"GATv2","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gatv2-02-06c81a4c","threshold":0.9507275819778442,"params":267285,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gatv2","variant":"b2"},"lr":0.002}],"data":{"solc_version":"0.8.34","counts":{"files":1,"contracts":1,"functions":2},"hits":[{"contract":"GuardedBank","function":"withdraw","type":"R1a","name":"nonReentrant","pattern":"flag","accepted":true,"reject_reason":null,"line":21,"modifier_line":10,"lock_var":"locked"}],"variants":[{"variant":"strip-R1a","sbp_type":"R1a","status":"ok","reason":null,"removed_bytes":13,"functions":[{"contract":"GuardedBank","function":"withdraw","names":["nonReentrant"]}],"removed":[{"line":21,"text":" nonReentrant"}],"source":"// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\n// Demo 3: hàm đã có khóa nonReentrant. Đồ thị không chứa modifier (đặc tả P-03 mục 1), nên mô hình\r\n// vẫn có thể báo lời gọi ra ngoài — minh họa hạn chế \"mô hình không thấy modifier\".\r\ncontract GuardedBank {\r\n    mapping(address => uint256) public balances;\r\n    bool private locked;\r\n\r\n    modifier nonReentrant() {\r\n        require(!locked, \"reentrant\");\r\n        locked = true;\r\n        _;\r\n        locked = false;\r\n    }\r\n\r\n    function deposit() external payable {\r\n        balances[msg.sender] += msg.value;\r\n    }\r\n\r\n    function withdraw(uint256 amount) external {\r\n        require(balances[msg.sender] >= amount, \"insufficient\");\r\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\r\n        require(ok, \"send failed\");\r\n        balances[msg.sender] -= amount;\r\n    }\r\n}\r\n"}],"samples":[{"sample_id":"GuardedBank__deposit__orig","variant":"original_unguarded","contract":"GuardedBank","function":"deposit","neutral_source":"unguarded_in_sbp_contract","sbp":[],"positives":0,"calls":0,"graph_ok":true,"graph_skip":null},{"sample_id":"GuardedBank__withdraw__strip-R1a","variant":"stripped","contract":"GuardedBank","function":"withdraw","neutral_source":null,"sbp":["nonReentrant"],"positives":1,"calls":1,"graph_ok":true,"graph_skip":null}],"excluded":[]},"functions":[{"contract":"GuardedBank","function":"deposit","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":18,"start_col":9,"end_line":18,"end_col":41},"code":"balances[msg.sender] += msg.value","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","MemberAccess","Identifier"],"values":["","+=","","STATE_VAR","sender","msg","value","msg"],"parent":[-1,0,1,2,2,4,1,6]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"]],"loops":[]},{"contract":"GuardedBank","function":"withdraw","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":22,"start_col":9,"end_line":22,"end_col":63},"code":"require(balances[msg.sender] >= amount, \"insufficient\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","BinaryOperation","IndexAccess","Identifier","MemberAccess","Identifier","Identifier","Literal"],"values":["","functionCall","require",">=","","STATE_VAR","sender","msg","PARAM","STR"],"parent":[-1,0,1,1,3,4,4,6,3,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"VariableDeclarationStatement","virtual":false,"stmt_type":"VariableDeclarationStatement","span":{"start_line":23,"start_col":9,"end_line":23,"end_col":56},"code":"(bool ok, ) = msg.sender.call{value: amount}(\"\")","call_kind":"low-level-call-value","writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["VariableDeclarationStatement","VariableDeclaration","FunctionCall","FunctionCallOptions","MemberAccess","MemberAccess","Identifier","Identifier","Literal"],"values":["","bool","functionCall","value","call","sender","msg","PARAM","EMPTY_STR"],"parent":[-1,0,0,2,3,4,5,3,2]},"label":1,"scores":{"ssgnn":0.9906,"b2":0.9872,"b3":0.9924,"rq3-gcn":0.9756,"rq3-ggnn":0.9859,"rq3-gat":0.9838,"rq3-gatv2":0.9776}},{"id":3,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":24,"start_col":9,"end_line":24,"end_col":34},"code":"require(ok, \"send failed\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","Identifier","Literal"],"values":["","functionCall","require","LOCAL_VAR","STR"],"parent":[-1,0,1,1,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":4,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":25,"start_col":9,"end_line":25,"end_col":38},"code":"balances[msg.sender] -= amount","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","Identifier"],"values":["","-=","","STATE_VAR","sender","msg","PARAM"],"parent":[-1,0,1,2,2,4,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":5,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"],[2,3,"seq"],[3,4,"seq"],[4,5,"seq"]],"loops":[]}],"skipped":[]},"d1":{"file":"d1_classic_reentrancy.sol","solc_version":"0.8.34","source":"// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\n// Demo 1 (nhóm tự viết): reentrancy kinh điển — gửi tiền trước, trừ số dư sau.\r\ncontract ClassicBank {\r\n    mapping(address => uint256) public balances;\r\n\r\n    function deposit() external payable {\r\n        balances[msg.sender] += msg.value;\r\n    }\r\n\r\n    function withdraw(uint256 amount) external {\r\n        require(balances[msg.sender] >= amount, \"insufficient\");\r\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\r\n        require(ok, \"send failed\");\r\n        balances[msg.sender] -= amount;\r\n    }\r\n}\r\n","models":[{"method":"ssgnn","label":"SS-GNN","note":"Tree-LSTM + attention theo loại câu lệnh","run_id":"tune-ssgnn-16-75f279ea","threshold":0.9740985035896301,"params":476389,"config":{"d_h":128,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"ssgnn"},"lr":0.002},{"method":"b2","label":"B2","note":"bỏ Tree-LSTM","run_id":"tune-b2-22-c0d5c451","threshold":0.9818763732910156,"params":440677,"config":{"d_h":128,"num_layers":3,"heads":4,"dropout":0.3,"gnn_type":"typeattn","variant":"b2"},"lr":0.002},{"method":"b3","label":"B3","note":"bỏ học trên đồ thị","run_id":"tune-b3-04-26a0cd62","threshold":0.9478569626808167,"params":319189,"config":{"d_h":128,"num_layers":0,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"b3"},"lr":0.002},{"method":"rq3-gcn","label":"GCN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gcn-04-d0363df8","threshold":0.9483535289764404,"params":212565,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"gcn","variant":"b2"},"lr":0.002},{"method":"rq3-ggnn","label":"GGNN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-ggnn-04-72c74dbf","threshold":0.9530585408210754,"params":237333,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"ggnn","variant":"b2"},"lr":0.002},{"method":"rq3-gat","label":"GAT","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gat-02-7056d17e","threshold":0.953213632106781,"params":234005,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gat","variant":"b2"},"lr":0.002},{"method":"rq3-gatv2","label":"GATv2","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gatv2-02-06c81a4c","threshold":0.9507275819778442,"params":267285,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gatv2","variant":"b2"},"lr":0.002}],"data":{"solc_version":"0.8.34","counts":{"files":1,"contracts":1,"functions":2},"hits":[],"variants":[],"samples":[{"sample_id":"ClassicBank__deposit__orig","variant":"original_unguarded","contract":"ClassicBank","function":"deposit","neutral_source":"contract_without_sbp","sbp":[],"positives":0,"calls":0,"graph_ok":true,"graph_skip":null},{"sample_id":"ClassicBank__withdraw__orig","variant":"original_unguarded","contract":"ClassicBank","function":"withdraw","neutral_source":"contract_without_sbp","sbp":[],"positives":0,"calls":1,"graph_ok":true,"graph_skip":null}],"excluded":[]},"functions":[{"contract":"ClassicBank","function":"deposit","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":9,"start_col":9,"end_line":9,"end_col":41},"code":"balances[msg.sender] += msg.value","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","MemberAccess","Identifier"],"values":["","+=","","STATE_VAR","sender","msg","value","msg"],"parent":[-1,0,1,2,2,4,1,6]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"]],"loops":[]},{"contract":"ClassicBank","function":"withdraw","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":13,"start_col":9,"end_line":13,"end_col":63},"code":"require(balances[msg.sender] >= amount, \"insufficient\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","BinaryOperation","IndexAccess","Identifier","MemberAccess","Identifier","Identifier","Literal"],"values":["","functionCall","require",">=","","STATE_VAR","sender","msg","PARAM","STR"],"parent":[-1,0,1,1,3,4,4,6,3,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"VariableDeclarationStatement","virtual":false,"stmt_type":"VariableDeclarationStatement","span":{"start_line":14,"start_col":9,"end_line":14,"end_col":56},"code":"(bool ok, ) = msg.sender.call{value: amount}(\"\")","call_kind":"low-level-call-value","writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["VariableDeclarationStatement","VariableDeclaration","FunctionCall","FunctionCallOptions","MemberAccess","MemberAccess","Identifier","Identifier","Literal"],"values":["","bool","functionCall","value","call","sender","msg","PARAM","EMPTY_STR"],"parent":[-1,0,0,2,3,4,5,3,2]},"label":0,"scores":{"ssgnn":0.9906,"b2":0.9872,"b3":0.9924,"rq3-gcn":0.9756,"rq3-ggnn":0.9859,"rq3-gat":0.9838,"rq3-gatv2":0.9776}},{"id":3,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":15,"start_col":9,"end_line":15,"end_col":34},"code":"require(ok, \"send failed\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","Identifier","Literal"],"values":["","functionCall","require","LOCAL_VAR","STR"],"parent":[-1,0,1,1,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":4,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":16,"start_col":9,"end_line":16,"end_col":38},"code":"balances[msg.sender] -= amount","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","Identifier"],"values":["","-=","","STATE_VAR","sender","msg","PARAM"],"parent":[-1,0,1,2,2,4,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":5,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"],[2,3,"seq"],[3,4,"seq"],[4,5,"seq"]],"loops":[]}],"skipped":[]},"d2":{"file":"d2_checks_effects_interactions.sol","solc_version":"0.8.34","source":"// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\n// Demo 2: cùng hợp đồng với demo 1 nhưng sửa theo checks-effects-interactions (trừ số dư trước khi gửi).\r\ncontract SafeBank {\r\n    mapping(address => uint256) public balances;\r\n\r\n    function deposit() external payable {\r\n        balances[msg.sender] += msg.value;\r\n    }\r\n\r\n    function withdraw(uint256 amount) external {\r\n        require(balances[msg.sender] >= amount, \"insufficient\");\r\n        balances[msg.sender] -= amount;\r\n        (bool ok, ) = msg.sender.call{value: amount}(\"\");\r\n        require(ok, \"send failed\");\r\n    }\r\n}\r\n","models":[{"method":"ssgnn","label":"SS-GNN","note":"Tree-LSTM + attention theo loại câu lệnh","run_id":"tune-ssgnn-16-75f279ea","threshold":0.9740985035896301,"params":476389,"config":{"d_h":128,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"ssgnn"},"lr":0.002},{"method":"b2","label":"B2","note":"bỏ Tree-LSTM","run_id":"tune-b2-22-c0d5c451","threshold":0.9818763732910156,"params":440677,"config":{"d_h":128,"num_layers":3,"heads":4,"dropout":0.3,"gnn_type":"typeattn","variant":"b2"},"lr":0.002},{"method":"b3","label":"B3","note":"bỏ học trên đồ thị","run_id":"tune-b3-04-26a0cd62","threshold":0.9478569626808167,"params":319189,"config":{"d_h":128,"num_layers":0,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"b3"},"lr":0.002},{"method":"rq3-gcn","label":"GCN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gcn-04-d0363df8","threshold":0.9483535289764404,"params":212565,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"gcn","variant":"b2"},"lr":0.002},{"method":"rq3-ggnn","label":"GGNN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-ggnn-04-72c74dbf","threshold":0.9530585408210754,"params":237333,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"ggnn","variant":"b2"},"lr":0.002},{"method":"rq3-gat","label":"GAT","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gat-02-7056d17e","threshold":0.953213632106781,"params":234005,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gat","variant":"b2"},"lr":0.002},{"method":"rq3-gatv2","label":"GATv2","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gatv2-02-06c81a4c","threshold":0.9507275819778442,"params":267285,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gatv2","variant":"b2"},"lr":0.002}],"data":{"solc_version":"0.8.34","counts":{"files":1,"contracts":1,"functions":2},"hits":[],"variants":[],"samples":[{"sample_id":"SafeBank__deposit__orig","variant":"original_unguarded","contract":"SafeBank","function":"deposit","neutral_source":"contract_without_sbp","sbp":[],"positives":0,"calls":0,"graph_ok":true,"graph_skip":null},{"sample_id":"SafeBank__withdraw__orig","variant":"original_unguarded","contract":"SafeBank","function":"withdraw","neutral_source":"contract_without_sbp","sbp":[],"positives":0,"calls":1,"graph_ok":true,"graph_skip":null}],"excluded":[]},"functions":[{"contract":"SafeBank","function":"deposit","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":9,"start_col":9,"end_line":9,"end_col":41},"code":"balances[msg.sender] += msg.value","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","MemberAccess","Identifier"],"values":["","+=","","STATE_VAR","sender","msg","value","msg"],"parent":[-1,0,1,2,2,4,1,6]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"]],"loops":[]},{"contract":"SafeBank","function":"withdraw","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":13,"start_col":9,"end_line":13,"end_col":63},"code":"require(balances[msg.sender] >= amount, \"insufficient\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","BinaryOperation","IndexAccess","Identifier","MemberAccess","Identifier","Identifier","Literal"],"values":["","functionCall","require",">=","","STATE_VAR","sender","msg","PARAM","STR"],"parent":[-1,0,1,1,3,4,4,6,3,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":14,"start_col":9,"end_line":14,"end_col":38},"code":"balances[msg.sender] -= amount","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","MemberAccess","Identifier","Identifier"],"values":["","-=","","STATE_VAR","sender","msg","PARAM"],"parent":[-1,0,1,2,2,4,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":3,"kind":"VariableDeclarationStatement","virtual":false,"stmt_type":"VariableDeclarationStatement","span":{"start_line":15,"start_col":9,"end_line":15,"end_col":56},"code":"(bool ok, ) = msg.sender.call{value: amount}(\"\")","call_kind":"low-level-call-value","writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["VariableDeclarationStatement","VariableDeclaration","FunctionCall","FunctionCallOptions","MemberAccess","MemberAccess","Identifier","Identifier","Literal"],"values":["","bool","functionCall","value","call","sender","msg","PARAM","EMPTY_STR"],"parent":[-1,0,0,2,3,4,5,3,2]},"label":0,"scores":{"ssgnn":0.992,"b2":0.9888,"b3":0.9924,"rq3-gcn":0.9717,"rq3-ggnn":0.9774,"rq3-gat":0.9893,"rq3-gatv2":0.9957}},{"id":4,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":16,"start_col":9,"end_line":16,"end_col":34},"code":"require(ok, \"send failed\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","Identifier","Literal"],"values":["","functionCall","require","LOCAL_VAR","STR"],"parent":[-1,0,1,1,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":5,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"],[2,3,"seq"],[3,4,"seq"],[4,5,"seq"]],"loops":[]}],"skipped":[]},"d4":{"file":"d4_multiline_unicode.sol","solc_version":"0.8.34","source":"// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.0;\r\n\r\ninterface IToken {\r\n    function transfer(address to, uint256 amount) external returns (bool);\r\n}\r\n\r\n// Demo 4: câu lệnh trải nhiều dòng, chú thích tiếng Việt và emoji 🚀 — kiểm tra tô sáng đúng dòng.\r\ncontract Distributor {\r\n    IToken public token;\r\n    mapping(address => uint256) public owed;\r\n\r\n    constructor(IToken _token) {\r\n        token = _token;\r\n    }\r\n\r\n    // Trả phần thưởng — ghi chú có dấu: ă â đ ê ô ơ ư\r\n    function pay(address to) external {\r\n        uint256 amount = owed[to]; /* số tiền 🙂 */\r\n        bool ok = token.transfer(\r\n            to,\r\n            amount\r\n        );\r\n        require(ok, \"transfer failed\");\r\n        owed[to] = 0;\r\n    }\r\n}\r\n","models":[{"method":"ssgnn","label":"SS-GNN","note":"Tree-LSTM + attention theo loại câu lệnh","run_id":"tune-ssgnn-16-75f279ea","threshold":0.9740985035896301,"params":476389,"config":{"d_h":128,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"ssgnn"},"lr":0.002},{"method":"b2","label":"B2","note":"bỏ Tree-LSTM","run_id":"tune-b2-22-c0d5c451","threshold":0.9818763732910156,"params":440677,"config":{"d_h":128,"num_layers":3,"heads":4,"dropout":0.3,"gnn_type":"typeattn","variant":"b2"},"lr":0.002},{"method":"b3","label":"B3","note":"bỏ học trên đồ thị","run_id":"tune-b3-04-26a0cd62","threshold":0.9478569626808167,"params":319189,"config":{"d_h":128,"num_layers":0,"heads":4,"dropout":0.1,"gnn_type":"typeattn","variant":"b3"},"lr":0.002},{"method":"rq3-gcn","label":"GCN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gcn-04-d0363df8","threshold":0.9483535289764404,"params":212565,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"gcn","variant":"b2"},"lr":0.002},{"method":"rq3-ggnn","label":"GGNN","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-ggnn-04-72c74dbf","threshold":0.9530585408210754,"params":237333,"config":{"d_h":64,"num_layers":3,"heads":4,"dropout":0.1,"gnn_type":"ggnn","variant":"b2"},"lr":0.002},{"method":"rq3-gat","label":"GAT","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gat-02-7056d17e","threshold":0.953213632106781,"params":234005,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gat","variant":"b2"},"lr":0.002},{"method":"rq3-gatv2","label":"GATv2","note":"X-01: thay lớp GNN","run_id":"x01-tune-rq3-gatv2-02-06c81a4c","threshold":0.9507275819778442,"params":267285,"config":{"d_h":64,"num_layers":2,"heads":4,"dropout":0.1,"gnn_type":"gatv2","variant":"b2"},"lr":0.002}],"data":{"solc_version":"0.8.34","counts":{"files":1,"contracts":2,"functions":1},"hits":[],"variants":[],"samples":[{"sample_id":"Distributor__pay__orig","variant":"original_unguarded","contract":"Distributor","function":"pay","neutral_source":"contract_without_sbp","sbp":[],"positives":0,"calls":1,"graph_ok":true,"graph_skip":null}],"excluded":[]},"functions":[{"contract":"Distributor","function":"constructor","sample":null,"nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":14,"start_col":9,"end_line":14,"end_col":22},"code":"token = _token","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","Identifier","Identifier"],"values":["","=","STATE_VAR","PARAM"],"parent":[-1,0,1,1]},"label":null,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"]],"loops":[]},{"contract":"Distributor","function":"pay","sample":"có nhãn","nodes":[{"id":0,"kind":"ENTRY","virtual":true,"stmt_type":"ENTRY"},{"id":1,"kind":"VariableDeclarationStatement","virtual":false,"stmt_type":"VariableDeclarationStatement","span":{"start_line":19,"start_col":9,"end_line":19,"end_col":33},"code":"uint256 amount = owed[to]","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["VariableDeclarationStatement","VariableDeclaration","IndexAccess","Identifier","Identifier"],"values":["","uint","","STATE_VAR","PARAM"],"parent":[-1,0,0,2,2]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":2,"kind":"VariableDeclarationStatement","virtual":false,"stmt_type":"VariableDeclarationStatement","span":{"start_line":20,"start_col":9,"end_line":23,"end_col":9},"code":"bool ok = token.transfer( to, amount )","call_kind":"external-call","writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["VariableDeclarationStatement","VariableDeclaration","FunctionCall","MemberAccess","Identifier","Identifier","Identifier"],"values":["","bool","functionCall","transfer","STATE_VAR","PARAM","LOCAL_VAR"],"parent":[-1,0,0,2,3,2,2]},"label":0,"scores":{"ssgnn":0.8612,"b2":0.8477,"b3":0.6344,"rq3-gcn":0.6684,"rq3-ggnn":0.8521,"rq3-gat":0.6316,"rq3-gatv2":0.6928}},{"id":3,"kind":"ExpressionStatement","virtual":false,"stmt_type":"Internal FunctionCall","span":{"start_line":24,"start_col":9,"end_line":24,"end_col":38},"code":"require(ok, \"transfer failed\")","call_kind":null,"writes_state":false,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","FunctionCall","Identifier","Identifier","Literal"],"values":["","functionCall","require","LOCAL_VAR","STR"],"parent":[-1,0,1,1,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":4,"kind":"ExpressionStatement","virtual":false,"stmt_type":"State Assignment","span":{"start_line":25,"start_col":9,"end_line":25,"end_col":20},"code":"owed[to] = 0","call_kind":null,"writes_state":true,"unreachable":false,"truncated":false,"ast":{"types":["ExpressionStatement","Assignment","IndexAccess","Identifier","Identifier","Literal"],"values":["","=","","STATE_VAR","PARAM","0"],"parent":[-1,0,1,2,2,1]},"label":0,"scores":{"ssgnn":0.0,"b2":0.0,"b3":0.0,"rq3-gcn":0.0,"rq3-ggnn":0.0,"rq3-gat":0.0,"rq3-gatv2":0.0}},{"id":5,"kind":"EXIT","virtual":true,"stmt_type":"EXIT"}],"edges":[[0,1,"seq"],[1,2,"seq"],[2,3,"seq"],[3,4,"seq"],[4,5,"seq"]],"loops":[]}],"skipped":[{"contract":"IToken","function":"transfer","reason":"no_body"}]}},"overview":{"funnel":{"steps":[{"code":"D-01","label":"Tệp nguồn thu thập","value":111047,"note":"hai nguồn: sbp_dataset và smartbugs_wild"},{"code":"D-02","label":"Tệp biên dịch được","value":108082,"note":"chọn solc theo pragma"},{"code":"D-03","label":"Hàm được xét","value":1155708,"note":"tìm khóa SBP"},{"code":"D-03","label":"Hàm có khóa SBP được nhận","value":15640,"note":"R1a 15.574 · R1b 66"},{"code":"D-04","label":"Biến thể gỡ khóa hợp lệ","value":4673,"note":"trên 4.673 biến thể: biên dịch lại và so AST"},{"code":"D-05","label":"Mẫu hàm có nhãn","value":1101072,"note":"16.807 câu lệnh nhãn 1"},{"code":"G-04","label":"Đồ thị graph-v1","value":1101072,"note":"0 lỗi validator"},{"code":"D-06","label":"Sau lọc trùng (data-v1)","value":130520,"note":"21.479 hợp đồng, 16.684 nhóm"}],"splits":{"train":{"graphs":104283,"contracts":17157,"statements":774083,"positives":5775},"val":{"graphs":13100,"contracts":2147,"statements":97495,"positives":716},"test":{"graphs":13137,"contracts":2175,"statements":96032,"positives":717}},"audit":{"duong":{"n":75,"codes":{"dung":2,"khong_khai_thac":56,"khong_lien_quan":17},"dung":2,"wilson_95":[0.0073436890061313945,0.09211488187759151]},"neutral":{"n":75,"codes":{"dung":73,"nghi_lo_hong":2},"dung":73,"wilson_95":[0.9078851181224086,0.9926563109938686]}},"tag":"data-v1","manifest_sha256":"31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7"},"metrics":[{"method":"ssgnn","label":"SS-GNN (mô hình của nhóm)","group":"Mô hình học","n":3,"precision":{"mean":0.4796,"sd":0.0278},"recall":{"mean":0.5621,"sd":0.0589},"f1":{"mean":0.5166,"sd":0.0344},"pr_auc":{"mean":0.4611,"sd":0.038}},{"method":"b2","label":"B2: bỏ Tree-LSTM","group":"Mô hình học","n":3,"precision":{"mean":0.4496,"sd":0.0349},"recall":{"mean":0.5797,"sd":0.0555},"f1":{"mean":0.504,"sd":0.0066},"pr_auc":{"mean":0.4562,"sd":0.0203}},{"method":"b3","label":"B3: không học trên đồ thị","group":"Mô hình học","n":3,"precision":{"mean":0.3866,"sd":0.016},"recall":{"mean":0.4868,"sd":0.052},"f1":{"mean":0.4296,"sd":0.0139},"pr_auc":{"mean":0.3666,"sd":0.0157}},{"method":"b0a","label":"B0a: báo mọi lời gọi ra ngoài","group":"Luật và công cụ","n":1,"precision":{"mean":0.1088,"sd":null},"recall":{"mean":1.0,"sd":null},"f1":{"mean":0.1963,"sd":null},"pr_auc":null},{"method":"b0b","label":"B0b: gọi rồi ghi trạng thái","group":"Luật và công cụ","n":1,"precision":{"mean":0.1265,"sd":null},"recall":{"mean":0.2859,"sd":null},"f1":{"mean":0.1754,"sd":null},"pr_auc":null},{"method":"b1","label":"B1: Slither","group":"Luật và công cụ","n":1,"precision":{"mean":0.0722,"sd":null},"recall":{"mean":0.2391,"sd":null},"f1":{"mean":0.1109,"sd":null},"pr_auc":null},{"method":"rq3-gcn","label":"GCN","group":"Kịch bản RQ3 (X-01)","n":3,"precision":{"mean":0.4509,"sd":0.0312},"recall":{"mean":0.5579,"sd":0.0078},"f1":{"mean":0.4983,"sd":0.02},"pr_auc":{"mean":0.4633,"sd":0.0271}},{"method":"rq3-ggnn","label":"GGNN","group":"Kịch bản RQ3 (X-01)","n":3,"precision":{"mean":0.4812,"sd":0.0372},"recall":{"mean":0.5649,"sd":0.0723},"f1":{"mean":0.5165,"sd":0.0201},"pr_auc":{"mean":0.4945,"sd":0.0056}},{"method":"rq3-gat","label":"GAT","group":"Kịch bản RQ3 (X-01)","n":3,"precision":{"mean":0.4985,"sd":0.0101},"recall":{"mean":0.5146,"sd":0.0544},"f1":{"mean":0.5052,"sd":0.0211},"pr_auc":{"mean":0.478,"sd":0.0208}},{"method":"rq3-gatv2","label":"GATv2","group":"Kịch bản RQ3 (X-01)","n":3,"precision":{"mean":0.4584,"sd":0.0092},"recall":{"mean":0.5188,"sd":0.0406},"f1":{"mean":0.4861,"sd":0.0171},"pr_auc":{"mean":0.4585,"sd":0.0221}}],"bootstrap":[{"other":"b2","label":"B2: bỏ Tree-LSTM","mean":0.0122,"low":-0.0581,"high":0.0827,"subset":"toàn bộ test","verdict":"chưa đủ bằng chứng","question":"Q1","asks":"Tree-LSTM có giúp không?"},{"other":"b3","label":"B3: không học trên đồ thị","mean":0.0863,"low":0.0079,"high":0.162,"subset":"toàn bộ test","verdict":"SS-GNN tốt hơn","question":"Q2","asks":"Ngữ cảnh đồ thị có giúp không?"},{"other":"b0a","label":"B0a: báo mọi lời gọi ra ngoài","mean":0.3177,"low":0.2434,"high":0.394,"subset":"toàn bộ test","verdict":"SS-GNN tốt hơn","question":"Q3","asks":"Có hơn luật “báo mọi lời gọi” không?"},{"other":"b0b","label":"B0b: gọi rồi ghi trạng thái","mean":0.3389,"low":0.2488,"high":0.4254,"subset":"toàn bộ test","verdict":"SS-GNN tốt hơn","question":"Q3","asks":"Có hơn luật “gọi rồi ghi trạng thái” không?"},{"other":"b1","label":"B1: Slither","mean":0.4028,"low":0.3163,"high":0.49,"subset":"tệp Slither chạy được","verdict":"SS-GNN tốt hơn","question":"Q4","asks":"Có hơn Slither không?"}],"x01":[{"base":"b2","other":"rq3-gcn","label":"GCN","base_label":"B2","mean":0.0057,"low":-0.0378,"high":0.0551,"changes":"chỉ lớp GNN"},{"base":"b2","other":"rq3-ggnn","label":"GGNN","base_label":"B2","mean":-0.0128,"low":-0.0666,"high":0.0439,"changes":"chỉ lớp GNN"},{"base":"b2","other":"rq3-gat","label":"GAT","base_label":"B2","mean":-0.0013,"low":-0.0452,"high":0.0509,"changes":"chỉ lớp GNN"},{"base":"b2","other":"rq3-gatv2","label":"GATv2","base_label":"B2","mean":0.0177,"low":-0.0273,"high":0.0666,"changes":"chỉ lớp GNN"},{"base":"ssgnn","other":"rq3-gcn","label":"GCN","base_label":"SS-GNN","mean":0.0179,"low":-0.0603,"high":0.1106,"changes":"biểu diễn nút và lớp GNN"},{"base":"ssgnn","other":"rq3-ggnn","label":"GGNN","base_label":"SS-GNN","mean":-0.0006,"low":-0.0723,"high":0.1007,"changes":"biểu diễn nút và lớp GNN"},{"base":"ssgnn","other":"rq3-gat","label":"GAT","base_label":"SS-GNN","mean":0.0109,"low":-0.0732,"high":0.105,"changes":"biểu diễn nút và lớp GNN"},{"base":"ssgnn","other":"rq3-gatv2","label":"GATv2","base_label":"SS-GNN","mean":0.0299,"low":-0.0513,"high":0.1045,"changes":"biểu diễn nút và lớp GNN"}],"errors":{"n":120,"graders":["AI (Claude Opus 5.5)"],"causes":[{"cause":"thieu_ngu_canh","label":"Thiếu ngữ cảnh","n":82},{"cause":"nhieu_nhan","label":"Nhiễu nhãn","n":17},{"cause":"loi_mo_hinh","label":"Lỗi mô hình","n":21}],"by":[{"method":"ssgnn","kind":"FP","cause":"thieu_ngu_canh","n":25},{"method":"ssgnn","kind":"FP","cause":"nhieu_nhan","n":2},{"method":"ssgnn","kind":"FP","cause":"loi_mo_hinh","n":3},{"method":"ssgnn","kind":"FN","cause":"thieu_ngu_canh","n":24},{"method":"ssgnn","kind":"FN","cause":"nhieu_nhan","n":5},{"method":"ssgnn","kind":"FN","cause":"loi_mo_hinh","n":1},{"method":"b0b","kind":"FP","cause":"thieu_ngu_canh","n":11},{"method":"b0b","kind":"FP","cause":"nhieu_nhan","n":2},{"method":"b0b","kind":"FP","cause":"loi_mo_hinh","n":17},{"method":"b0b","kind":"FN","cause":"thieu_ngu_canh","n":22},{"method":"b0b","kind":"FN","cause":"nhieu_nhan","n":8}]},"repro":{"verify":{"registry":"results/registry.csv","rows":120,"test_rows":24,"issues":[],"ok":true},"tolerance":{"run_id":"main-ssgnn-s1-5bb645af","k":5,"device":"cuda","gpu":"NVIDIA GeForce RTX 5060 Laptop GPU","tolerance":{"statement_precision":0.109,"statement_recall":0.067,"statement_f1":0.044},"mean":{"statement_precision":0.5395844629462788,"statement_recall":0.6698324022346369,"statement_f1":0.597151216006756},"registry":{"statement_precision":0.5222584147665581,"statement_recall":0.6717877094972067,"statement_f1":0.5876603543066585}},"reproduce":{"run_id":"main-ssgnn-s1-5bb645af","device":"cuda","split":"val","verdict":"trong_dung_sai","compare":{"statement_precision":{"registry":0.5222584147665581,"reproduced":0.5307262569832403,"abs_diff":0.008467842216682175},"statement_recall":{"registry":0.6717877094972067,"reproduced":0.6634078212290503,"abs_diff":0.008379888268156388},"statement_f1":{"registry":0.5876603543066585,"reproduced":0.5896958410924892,"abs_diff":0.0020354867858306536}},"best_epoch":39}},"tasks":[{"code":"P-01","name":"Sổ căn cứ, căn cứ chọn nhánh rubric","status":"✅ Xong"},{"code":"P-02","name":"Đặc tả cơ chế bảo vệ (SBP) và luật gán nhãn, ≥12 tệp `.sol` mẫu","status":"✅ Xong"},{"code":"P-03","name":"Đặc tả đồ thị (nút, cạnh, cách chuẩn hóa token), ≥15 tệp `.sol` mẫu","status":"✅ Xong"},{"code":"P-04","name":"Đặc tả mô hình và cách làm thí nghiệm","status":"✅ Xong"},{"code":"P-05","name":"Khung repo và môi trường (làm đầu tiên)","status":"✅ Xong"},{"code":"D-01","name":"Thu thập hợp đồng (ưu tiên `sbp_dataset`), lập manifest, khảo sát đủ dữ liệu chưa","status":"✅ Xong"},{"code":"R-04","name":"Báo cáo và slide phần bối cảnh bài toán","status":"✅ Xong"},{"code":"S-01","name":"Schema `sample-v1` và bộ kiểm tra","status":"✅ Xong"},{"code":"G-01","name":"Đọc AST, chuẩn hóa giữa các phiên bản solc, đổi vị trí byte sang dòng–cột","status":"✅ Xong"},{"code":"S-02","name":"Schema `graph-v1`, bộ kiểm tra, ≥200 đồ thị giả cho C","status":"✅ Xong"},{"code":"M-01","name":"Child-sum Tree-LSTM xử lý theo tầng","status":"✅ Xong"},{"code":"S-03","name":"Schema `prediction-v1` và `metrics-v1`","status":"✅ Xong"},{"code":"D-02","name":"Biên dịch hàng loạt nhiều phiên bản solc, hàm `compile_file()` dùng chung","status":"✅ Xong"},{"code":"E-01","name":"Bộ tính Precision, Recall, F1, PR-AUC","status":"✅ Xong"},{"code":"G-02","name":"Tách nút câu lệnh và cây AST con; hàm `enclosing_statement`","status":"✅ Xong"},{"code":"G-05","name":"Từ vựng và chuyển đồ thị sang tensor PyG","status":"✅ Xong"},{"code":"D-03","name":"Tìm cơ chế khóa: modifier `nonReentrant` và khóa viết trong thân hàm","status":"✅ Xong"},{"code":"G-03","name":"Dựng CFG cấp câu lệnh — việc khó nhất của nhóm","status":"✅ Xong"},{"code":"M-02","name":"SS-GNN và hai biến thể so sánh B2, B3","status":"✅ Xong"},{"code":"M-03","name":"Huấn luyện, lưu và nạp checkpoint","status":"✅ Xong"},{"code":"M-04","name":"Xuất dự đoán","status":"✅ Xong"},{"code":"D-04","name":"Gỡ cơ chế khóa, biên dịch lại, so AST trước và sau","status":"✅ Xong"},{"code":"D-05","name":"Gán nhãn câu lệnh, xuất `samples`","status":"✅ Xong"},{"code":"I-01","name":"Chạy thông cả chuỗi trên dữ liệu giả","status":"✅ Xong"},{"code":"D-10","name":"Kiểm kê và đối chiếu bộ dữ liệu của tác giả","status":"✅ Xong"},{"code":"I-02","name":"Chạy thông cả chuỗi trên một ít dữ liệu thật","status":"✅ Xong"},{"code":"G-04","name":"Xuất đồ thị cho toàn bộ dữ liệu, gắn nhãn","status":"✅ Xong"},{"code":"D-06","name":"Lọc trùng, chia train/val/test theo nhóm, gắn tag `data-v1`","status":"✅ Xong"},{"code":"E-02","name":"Baseline B0 bằng luật (không học máy)","status":"✅ Xong"},{"code":"E-03","name":"Baseline Slither","status":"✅ Xong"},{"code":"I-03","name":"Demo CLI và 5 tệp mẫu","status":"✅ Xong"},{"code":"D-07","name":"Kiểm tra nhãn bằng tay lượt 1, tính kappa với lượt 2","status":"✅ Xong"},{"code":"D-08","name":"Thống kê dữ liệu, phân tích nhãn mâu thuẫn","status":"✅ Xong"},{"code":"R-01","name":"Báo cáo và slide phần dữ liệu SBP","status":"✅ Xong"},{"code":"D-09","name":"Chấm nhãn bằng tay lượt 2 (độc lập với lượt 1)","status":"✅ Xong"},{"code":"E-04","name":"Thực nghiệm chính: SS-GNN, B2, B3, B0, B1, ≥3 seed","status":"✅ Xong"},{"code":"E-05","name":"Phân tích cảnh báo nhầm và bỏ sót","status":"✅ Xong"},{"code":"R-03","name":"Báo cáo và slide phần mô hình và kết quả","status":"✅ Xong"},{"code":"R-05","name":"Biên tập báo cáo tổng, bảng đối chiếu rubric","status":"🟩 Sẵn sàng"},{"code":"R-02","name":"Báo cáo và slide phần đồ thị và demo","status":"✅ Xong"},{"code":"R-06","name":"Ghép slide, ngân hàng câu hỏi, video demo","status":"🟩 Sẵn sàng"},{"code":"I-04","name":"Lệnh chạy lại toàn bộ, hướng dẫn tái lập","status":"✅ Xong"},{"code":"X-02","name":"Tập kiểm thử có nhãn do người gán (SmartBugs-curated)","status":"🟩 Sẵn sàng"},{"code":"X-04","name":"Thêm lỗi tràn số (SafeMath)","status":"🟩 Sẵn sàng"},{"code":"X-06","name":"Giao diện web cho demo","status":"✅ Xong"},{"code":"X-03","name":"Thêm SBP checks-effects-interactions","status":"🟩 Sẵn sàng"},{"code":"X-07","name":"Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier)","status":"🟩 Sẵn sàng"},{"code":"X-01","name":"So sánh 4 loại GNN","status":"✅ Xong"},{"code":"X-05","name":"Thêm cạnh phụ thuộc dữ liệu","status":"🟩 Sẵn sàng"}]}};</script>
+<script>
+/* Trang toàn trình (R-06): một hợp đồng đi qua mọi phần nhóm đã làm. Dữ liệu lấy từ /api/journey/<mẫu> và
+   /api/overview của máy chủ demo, hoặc từ window.SNAPSHOT trong bản HTML tĩnh. Không tải gì từ mạng. */
+(() => {
+  "use strict";
+
+  const SNAP = window.SNAPSHOT || null;
+  const STEPS = [
+    { id: "data", title: "Dữ liệu", codes: ["P-02", "S-01", "D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-08", "D-10"] },
+    { id: "graph", title: "Đồ thị mã", codes: ["P-03", "S-02", "G-01", "G-02", "G-03", "G-04", "G-05"] },
+    { id: "model", title: "Mô hình", codes: ["P-04", "M-01", "M-02", "M-03", "M-04", "X-01"] },
+    { id: "detect", title: "Phát hiện", codes: ["I-03", "X-06"] },
+    { id: "results", title: "Kết quả", codes: ["S-03", "E-01", "E-02", "E-03", "E-04", "X-01"] },
+    { id: "errors", title: "Lỗi và nhãn", codes: ["D-07", "D-09", "E-05"] },
+    { id: "repro", title: "Tái lập", codes: ["P-05", "I-01", "I-02", "I-04"] },
+    { id: "summary", title: "Tổng kết", codes: [] },
+  ];
+  const SAMPLES = [
+    { id: "d3", name: "Mẫu 3 · có khóa nonReentrant" },
+    { id: "d1", name: "Mẫu 1 · reentrancy kinh điển" },
+    { id: "d2", name: "Mẫu 2 · đã sửa thứ tự" },
+    { id: "d4", name: "Mẫu 4 · câu lệnh nhiều dòng" },
+  ];
+  const EDGE_VI = { seq: "", true: "đúng", false: "sai", loop_back: "quay lại", break: "break", continue: "continue",
+    return: "return", revert: "revert" };
+  const NEUTRAL_VI = { contract_without_sbp: "hợp đồng không có khóa nào", unguarded_in_sbp_contract: "hàm không khóa trong hợp đồng có khóa" };
+  const EXCLUDED_VI = { no_external_call: "hàm có khóa nhưng không có lời gọi ra ngoài", sbp_helper: "hàm phụ của khóa",
+    reachable_from_guarded: "được gọi từ hàm có khóa", multiple_sbp_kinds: "có nhiều loại khóa",
+    assembly_external_call: "lời gọi trong assembly" };
+  const AUDIT_VI = { dung: "đúng", khong_khai_thac: "có lời gọi nhưng không khai thác được", khong_lien_quan: "không liên quan reentrancy",
+    nghi_lo_hong: "nghi có lỗ hổng" };
+  const METHOD_SHORT = { ssgnn: "SS-GNN", b2: "B2", b3: "B3", b0a: "B0a", b0b: "B0b", b1: "B1 (Slither)" };
+  const GROUPS = [
+    ["P", "Đặc tả và khung"], ["S", "Schema dữ liệu"], ["D", "Dữ liệu"], ["G", "Đồ thị mã"], ["M", "Mô hình"],
+    ["E", "Đánh giá"], ["I", "Tích hợp và tái lập"], ["R", "Báo cáo và trình bày"], ["X", "Mở rộng"],
+  ];
+
+  const state = { step: 0, sample: "d3", journey: null, overview: null, fn: null, node: null, cache: {} };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const int = (n) => (n == null ? "?" : Number(n).toLocaleString("vi-VN"));
+  const dec = (x, d = 4) => (x == null ? "—" : Number(x).toFixed(d).replace(".", ","));
+  const pct = (a, b) => (b ? (100 * a / b).toFixed(1).replace(".", ",") + "%" : "—");
+  const score = (s) => (s < 0.001 ? "<0,001" : dec(s, 3));
+
+  // ------------------------------------------------------------------ nạp dữ liệu
+  async function getJSON(url) {
+    const r = await fetch(url, { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) throw new Error(j.message || `lỗi ${r.status}`);
+    return j;
+  }
+  async function loadOverview() {
+    state.overview = SNAP ? SNAP.overview : await getJSON("/api/overview");
+  }
+  async function loadJourney(sid) {
+    if (state.cache[sid]) return state.cache[sid];
+    const j = SNAP ? SNAP.journeys[sid] : await getJSON(`/api/journey/${sid}`);
+    if (!j) throw new Error("bản tĩnh không có mẫu này");
+    state.cache[sid] = j;
+    return j;
+  }
+  async function selectSample(sid) {
+    state.sample = sid;
+    state.journey = null;
+    render();
+    try {
+      state.journey = await loadJourney(sid);
+      const fns = state.journey.functions;
+      const withLab = fns.findIndex((f) => f.nodes.some((n) => n.label === 1));
+      const withFlag = fns.findIndex((f) => f.nodes.some((n) => !n.virtual && maxScore(n) >= 0.5));
+      state.fn = withLab >= 0 ? withLab : withFlag >= 0 ? withFlag : 0;
+      state.node = pickNode(fns[state.fn]);
+      updateToolLink();
+      updateFoot();
+    } catch (e) {
+      state.journey = { error: e.message };
+    }
+    render();
+  }
+  const maxScore = (n) => Math.max(...Object.values(n.scores || { x: 0 }));
+  function pickNode(fn) {
+    if (!fn) return null;
+    const real = fn.nodes.filter((n) => !n.virtual);
+    const best = real.find((n) => n.label === 1) || real.slice().sort((a, b) => maxScore(b) - maxScore(a))[0];
+    return best ? best.id : null;
+  }
+  function updateToolLink() {
+    const a = $("tool-link");
+    if (SNAP && state.journey && state.journey.file) a.href = state.journey.file.replace(/\.sol$/, ".html");
+    else a.href = "/";
+  }
+  function updateFoot() {
+    const j = state.journey;
+    if (!j || !j.models || !j.models.length) return;
+    const m = j.models[0];
+    $("foot-model").textContent = `Mô hình chính ${m.run_id} · τ = ${dec(m.threshold, 3)} · ${j.models.length} mô hình đã nạp`;
+  }
+
+  // ------------------------------------------------------------------ khung
+  function renderSteps() {
+    $("steps").innerHTML = STEPS.map((s, i) =>
+      `<button class="step-btn" type="button" data-step="${i}" ${i === state.step ? 'aria-current="step"' : ""}><span class="n">${i + 1}</span>${esc(s.title)}</button>`).join("");
+  }
+  function head(step, title, lead) {
+    const codes = STEPS[step].codes.map((c) => `<span class="code-chip">${c}</span>`).join("");
+    return `<div class="step-head"><h2>${title}</h2><div class="codes">${codes}</div><p class="lead">${lead}</p></div>`;
+  }
+  function render() {
+    renderSteps();
+    const st = $("stage");
+    const id = STEPS[state.step].id;
+    const needsJourney = ["data", "graph", "model", "detect"].includes(id);
+    if (!state.overview) { st.innerHTML = `<p class="loading">Đang nạp số liệu…</p>`; return; }
+    if (needsJourney && !state.journey) { st.innerHTML = `<p class="loading">Đang chạy chuỗi xử lý trên ${esc(state.sample)}: biên dịch, nhận khóa, gỡ khóa, gán nhãn, dựng đồ thị, chấm điểm… (lần đầu khoảng 15 giây)</p>`; return; }
+    if (needsJourney && state.journey.error) { st.innerHTML = `<p class="fail">Không chạy được: ${esc(state.journey.error)}</p>`; return; }
+    const fn = { data: viewData, graph: viewGraph, model: viewModel, detect: viewDetect, results: viewResults,
+      errors: viewErrors, repro: viewRepro, summary: viewSummary }[id];
+    try { st.innerHTML = fn(); } catch (e) { st.innerHTML = `<p class="fail">Lỗi hiển thị: ${esc(e.message)}</p>`; console.error(e); }
+    st.scrollTop = 0;
+    st.querySelectorAll(".code").forEach((c) => {           // cuộn tới dòng đáng xem: dòng gỡ khóa, nhãn 1, vượt ngưỡng
+      const t = c.querySelector("del, .ln.lab, .ln.hit");
+      const ln = t && t.closest(".ln");
+      if (ln && ln.offsetTop + ln.offsetHeight > c.clientHeight) c.scrollTop = Math.max(0, ln.offsetTop - c.clientHeight / 3);
+    });
+  }
+  function go(i) {
+    state.step = Math.max(0, Math.min(STEPS.length - 1, i));
+    history.replaceState(null, "", `#${state.step + 1}`);
+    render();
+  }
+
+  // ------------------------------------------------------------------ mã nguồn
+  function linesOf(fn, pred) {
+    const s = new Set();
+    for (const f of fn) for (const n of f.nodes) if (!n.virtual && pred(n, f)) for (let l = n.span.start_line; l <= n.span.end_line; l++) s.add(l);
+    return s;
+  }
+  function codeView(text, o = {}) {
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length && lines[lines.length - 1] === "") lines.pop();
+    return `<div class="code">${lines.map((t, i) => {
+      const no = i + 1;
+      let cls = o.lab && o.lab.has(no) ? "lab" : o.hit && o.hit.has(no) ? "hit" : o.lock && o.lock.has(no) ? "lock" : "";
+      let tx = esc(t);
+      const del = o.del && o.del[no];
+      if (del) { const k = tx.indexOf(esc(del)); if (k >= 0) tx = tx.slice(0, k) + `<del>${esc(del)}</del>` + tx.slice(k + esc(del).length); }
+      const side = (o.side && o.side[no]) || "";
+      return `<div class="ln ${cls}"><span class="no">${no}</span><span class="tx">${tx || " "}</span><span>${side}</span></div>`;
+    }).join("")}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 1. dữ liệu
+  function viewData() {
+    const j = state.journey, d = j.data, ov = state.overview;
+    const acc = d.hits.filter((h) => h.accepted);
+    const v = d.variants.find((x) => x.source) || null;
+    const labLines = linesOf(j.functions, (n) => n.label === 1);
+    let colA, colB, colC;
+    const lockLines = new Set(acc.map((h) => h.modifier_line).filter(Boolean).flatMap((l) => [l, l + 1, l + 2, l + 3, l + 4]));
+    if (acc.length && v) {
+      const del = {};
+      v.removed.forEach((r) => { del[r.line] = r.text.trim(); });
+      const h = acc[0];
+      colA = `<div class="card"><h3><span class="k">1</span>Mã gốc: hàm có khóa</h3>
+        <p class="small" style="margin-bottom:8px"><span class="tag blue">${esc(h.type)}</span> <b class="mono">${esc(h.name)}</b> trên hàm <b class="mono">${esc(h.function)}</b>, khóa kiểu <b>${esc(h.pattern)}</b> trên biến <span class="mono">${esc(h.lock_var || "?")}</span></p>
+        ${codeView(j.source, { lock: lockLines, del })}</div>`;
+      const ok = v.status === "ok";
+      colB = `<div class="card"><h3><span class="k">2</span>Gỡ khóa và kiểm chứng</h3>
+        <ul class="checks">
+          <li><span class="ic ok">✓</span><span>Nhận khóa ${esc(h.type)} <span class="mono">${esc(h.name)}</span> (D-03): luật dựa trên cấu trúc AST, không dựa vào tên</span></li>
+          <li><span class="ic ok">✓</span><span>Xóa đúng ${int(v.removed_bytes)} byte của lời gọi modifier ở dòng ${v.removed.map((r) => r.line).join(", ")} (D-04)</span></li>
+          <li><span class="ic ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"}</span><span>Biên dịch lại bằng solc ${esc(d.solc_version)} và so AST: ${ok ? "chỉ khác đúng nút đã gỡ" : esc(v.reason || v.status)}</span></li>
+          <li><span class="ic ok">✓</span><span>Luật L1 (D-05): trong hàm đã gỡ khóa, mọi câu lệnh có lời gọi ra ngoài thành <span class="tag lab1">nhãn 1</span>; câu lệnh khác nhãn 0</span></li>
+        </ul>
+        <p class="note">Ý của bài báo: lập trình viên chỉ đặt khóa ở chỗ họ thấy nguy hiểm. Gỡ khóa đi, ta có một hàm “trông như có lỗi” kèm vị trí, mà không ai phải gán nhãn tay.</p></div>`;
+      const sideTags = {};
+      labLines.forEach((l) => { sideTags[l] = '<span class="tag lab1">nhãn 1</span>'; });
+      colC = `<div class="card"><h3><span class="k">3</span>Biến thể đã gỡ khóa và nhãn</h3>
+        ${codeView(v.source, { lab: labLines, side: sideTags })}
+        ${samplesList(d)}</div>`;
+    } else {
+      colA = `<div class="card"><h3><span class="k">1</span>Mã gốc</h3>${codeView(j.source, {})}</div>`;
+      colB = `<div class="card"><h3><span class="k">2</span>Không có khóa để gỡ</h3>
+        <ul class="checks"><li><span class="ic mid">–</span><span>Bộ nhận khóa (D-03) không thấy khóa chống reentrancy nào trong mẫu này${d.hits.length ? ` (có ${d.hits.length} ứng viên bị từ chối)` : ""}.</span></li>
+        <li><span class="ic mid">–</span><span>Mọi hàm đi theo ngả <b>original_unguarded</b>: mọi câu lệnh nhãn 0 (mẫu trung tính).</span></li></ul>
+        <p class="note">Chọn <b>Mẫu 3</b> để xem trọn bước gỡ khóa và gán nhãn.</p></div>`;
+      colC = `<div class="card"><h3><span class="k">3</span>Mẫu sinh ra</h3>${samplesList(d)}</div>`;
+    }
+    return head(0, "Nhãn tự sinh từ những chỗ lập trình viên đã đặt khóa",
+      "Đây là đúng mã nhóm đã dùng để dựng <b>data-v1</b> (D-02 → D-05 → G-04), chạy trực tiếp trên mẫu đang chọn. Hàng dưới là số liệu khi chạy trên cả kho mã.")
+      + `<div class="grid g3">${colA}${colB}${colC}</div>` + funnel(ov.funnel);
+  }
+  function samplesList(d) {
+    const rows = d.samples.map((s) => `<li><span class="ic ${s.variant === "stripped" ? "no" : "mid"}">${s.variant === "stripped" ? "1" : "0"}</span><span><b class="mono">${esc(s.contract)}.${esc(s.function)}</b>: ${s.variant === "stripped" ? `gỡ khóa, ${s.positives} câu lệnh nhãn 1` : `trung tính (${esc(NEUTRAL_VI[s.neutral_source] || s.neutral_source)})`}</span></li>`);
+    const ex = d.excluded.map((e) => `<li><span class="ic mid">×</span><span><b class="mono">${esc(e.contract)}.${esc(e.function)}</b>: bị loại, ${esc(EXCLUDED_VI[e.reason] || e.reason)}</span></li>`);
+    return `<p class="small muted" style="margin:12px 0 6px">Mẫu hàm sinh ra (sample-v1):</p><ul class="checks small">${rows.join("")}${ex.join("")}</ul>`;
+  }
+  function funnel(f) {
+    if (!f || !f.steps || !f.steps.length) return "";
+    const cards = f.steps.map((s) => `<div class="fstep"><span class="c">${s.code}</span><div class="v">${int(s.value)}</div><div class="l">${esc(s.label)}</div><div class="d">${esc(s.note)}</div></div>`).join("");
+    const sp = f.splits || {};
+    const order = ["train", "val", "test"].filter((k) => sp[k]);
+    const table = false && order.length ? `<table class="splits"><thead><tr><th>Tập</th><th>Đồ thị</th><th>Hợp đồng</th><th>Câu lệnh</th><th>Nhãn 1</th></tr></thead><tbody>${order.map((k) => `<tr><td>${k}</td><td>${int(sp[k].graphs)}</td><td>${int(sp[k].contracts)}</td><td>${int(sp[k].statements)}</td><td>${int(sp[k].positives)} (${pct(sp[k].positives, sp[k].statements)})</td></tr>`).join("")}</tbody></table>` : "";
+    const split = order.length ? `<p class="note small">Chia theo nhóm hợp đồng (D-06), để mã gần giống nhau không rơi vào cả train và test: ${order.map((k) => `<b>${k}</b> ${int(sp[k].graphs)} đồ thị`).join(" · ")}. Chỉ ${pct(sp.test.positives, sp.test.statements)} câu lệnh của test mang nhãn 1, nên nhóm đo bằng F1 và PR-AUC trên câu lệnh.</p>` : "";
+    return `<div class="row-gap"><h3 class="small muted" style="margin-bottom:8px">Trên cả kho mã (${esc(f.tag || "data-v1")}): mỗi ô là một bước, đơn vị ghi ở nhãn</h3><div class="funnel">${cards}</div>${split}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 2. đồ thị
+  function viewGraph() {
+    const j = state.journey, f = j.functions[state.fn];
+    const tabs = j.functions.map((x, i) => `<button class="fn-tab" type="button" data-fn="${i}" aria-pressed="${i === state.fn}">${esc(x.contract)}.${esc(x.function)}</button>`).join("");
+    const node = f.nodes.find((n) => n.id === state.node) || f.nodes.find((n) => !n.virtual);
+    const graphs = (state.overview.funnel.steps || []).find((s) => s.code === "G-04");
+    return head(1, "Mỗi hàm thành một đồ thị: nút là câu lệnh, trong nút là cây AST",
+      "CFG cấp câu lệnh (G-03) nối các câu lệnh theo luồng chạy; mỗi nút giữ cây AST con của câu lệnh (G-02). Nút ảo <span class=\"mono\">v_fun</span>, <span class=\"mono\">v_loop</span> theo bài báo gom ngữ cảnh cả hàm và vòng lặp. Bấm một nút để xem cây của nó; phím ↑ ↓ cũng chuyển nút.")
+      + `<div class="grid g2w"><div class="card"><div class="fn-tabs">${tabs}</div><div class="cfg-wrap">${cfgSvg(f)}</div>
+          <div class="legend"><span><span class="sw" style="border:2px solid var(--label)"></span>nhãn 1 (bước 1)</span><span><span class="sw" style="background:var(--accent-wash);border:2px solid var(--accent)"></span>nút đang xem</span><span>— cạnh tuần tự · - - nhánh sai, thoát · ⋯ tới nút ảo</span></div></div>
+        <div class="card">${nodeDetail(node, j)}</div></div>`
+      + (graphs ? `<p class="note">Trên cả kho mã: <b>${int(graphs.value)}</b> đồ thị <span class="mono">graph-v1</span>, kiểm tra lại bằng validator: 0 lỗi. Từ vựng và tensor (G-05) xây chỉ từ tập train.</p>` : "");
+  }
+  function cfgSvg(f) {
+    const nodes = f.nodes, W = 360, H = 48, G = 20, X = 120;
+    const idx = new Map(nodes.map((n, i) => [n.id, i]));
+    const y = (i) => 12 + i * (H + G);
+    const height = y(nodes.length) + 4;
+    let right = 0;
+    const edges = f.edges.map(([s, t, k]) => {
+      const a = idx.get(s), b = idx.get(t);
+      if (a == null || b == null) return "";
+      const alt = ["false", "break", "continue", "revert", "return"].includes(k);
+      if (b === a + 1 && (k === "seq" || k === "true")) {
+        return `<line class="e" x1="${X + W / 2}" y1="${y(a) + H}" x2="${X + W / 2}" y2="${y(b) - 2}" marker-end="url(#ar)"/>`
+          + (k === "true" ? `<text class="el" x="${X + W / 2 + 6}" y="${y(a) + H + 13}">${EDGE_VI[k]}</text>` : "");
+      }
+      const off = 30 + Math.min(150, Math.abs(b - a) * 14);
+      right = Math.max(right, off);
+      const ya = y(a) + H / 2, yb = y(b) + H / 2;
+      return `<path class="e ${alt ? "alt" : ""}" d="M${X + W} ${ya} C${X + W + off} ${ya}, ${X + W + off} ${yb}, ${X + W + 2} ${yb}" marker-end="url(#ar)"/>`
+        + `<text class="el" x="${X + W + off * 0.75 + 4}" y="${(ya + yb) / 2}">${EDGE_VI[k] || k}</text>`;
+    }).join("");
+    const mid = y(Math.floor(nodes.length / 2)) + H / 2;
+    const vlines = nodes.map((n, i) => `<path class="e v" d="M${X} ${y(i) + H / 2} C${X - 40} ${y(i) + H / 2}, 70 ${mid}, 60 ${mid}"/>`).join("");
+    const loops = (f.loops || []).map((blk, k) => {
+      const ids = blk.map((id) => idx.get(id)).filter((v) => v != null);
+      if (!ids.length) return "";
+      const my = (y(Math.min(...ids)) + y(Math.max(...ids)) + H) / 2;
+      return ids.map((i) => `<path class="e v" d="M${X} ${y(i) + H / 2} L${92} ${my}"/>`).join("")
+        + `<g class="vn"><rect x="62" y="${my - 13}" width="56" height="26" rx="5"/><text x="90" y="${my + 4}" text-anchor="middle">v_loop${(f.loops.length > 1 ? k + 1 : "")}</text></g>`;
+    }).join("");
+    const boxes = nodes.map((n, i) => {
+      const cls = ["nd", n.virtual ? "virt" : "", n.label === 1 ? "lab" : "", n.id === state.node ? "sel" : ""].join(" ");
+      const title = n.virtual ? n.kind : `dòng ${n.span.start_line}${n.span.end_line > n.span.start_line ? "–" + n.span.end_line : ""} · `;
+      const code = n.virtual ? "" : (n.code.length > 46 ? n.code.slice(0, 45) + "…" : n.code);
+      return `<g class="${cls}" data-node="${n.id}" tabindex="0"><rect x="${X}" y="${y(i)}" width="${W}" height="${H}" rx="7"/>`
+        + (n.virtual ? `<text x="${X + W / 2}" y="${y(i) + 29}" text-anchor="middle" class="ty">${esc(title)}</text>`
+          : `<text x="${X + 10}" y="${y(i) + 19}">${esc(title)}<tspan class="ty">${esc(n.stmt_type)}</tspan></text><text class="code" x="${X + 10}" y="${y(i) + 37}">${esc(code)}</text>`)
+        + (n.label === 1 ? `<g><rect x="${X + W - 54}" y="${y(i) + 6}" width="46" height="16" rx="3" style="fill:var(--label);stroke:none"/><text x="${X + W - 31}" y="${y(i) + 18}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:700">nhãn 1</text></g>` : "")
+        + `</g>`;
+    }).join("");
+    const width = X + W + right + 70;
+    return `<svg class="cfg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="CFG của ${esc(f.function)}">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8d8a81"/></marker></defs>
+      ${vlines}${loops}<g class="vn"><rect x="6" y="${mid - 14}" width="56" height="28" rx="5"/><text x="34" y="${mid + 4}" text-anchor="middle">v_fun</text></g>${edges}${boxes}</svg>`;
+  }
+  function treeText(ast) {
+    if (!ast || !ast.types) return "";
+    const kids = ast.types.map(() => []);
+    ast.parent.forEach((p, i) => { if (p >= 0) kids[p].push(i); });
+    const out = [];
+    const walk = (i, prefix, last, root) => {
+      const v = ast.values[i];
+      out.push(`<div class="t">${esc(root ? "" : prefix + (last ? "└─ " : "├─ "))}<span class="ty">${esc(ast.types[i])}</span>${v ? ` <span class="va">${esc(v)}</span>` : ""}</div>`);
+      kids[i].forEach((k, n) => walk(k, root ? "" : prefix + (last ? "   " : "│  "), n === kids[i].length - 1, false));
+    };
+    walk(0, "", true, true);
+    return out.join("");
+  }
+  function nodeDetail(n, j) {
+    if (!n) return "<p class='muted'>Chọn một nút.</p>";
+    if (n.virtual) return `<h3>Nút ${esc(n.kind)}</h3><p class="prose">Nút ảo của CFG: điểm vào và điểm ra của hàm. Không có cây AST, không được chấm điểm.</p>`;
+    const main = j.models[0];
+    const s = n.scores[main.method];
+    return `<h3>Nút đang xem: dòng ${n.span.start_line}</h3>
+      <dl class="kv"><dt>Câu lệnh</dt><dd class="mono small">${esc(n.code)}</dd>
+      <dt>Loại câu lệnh</dt><dd><b>${esc(n.stmt_type)}</b> <span class="muted small">(đầu vào của attention)</span></dd>
+      <dt>Lời gọi ra ngoài</dt><dd>${n.call_kind ? `<span class="tag warn">${esc(n.call_kind)}</span>` : "không"}</dd>
+      <dt>Ghi trạng thái</dt><dd>${n.writes_state ? "có" : "không"}</dd>
+      <dt>Nhãn (bước 1)</dt><dd>${n.label == null ? "—" : n.label === 1 ? '<span class="tag lab1">nhãn 1</span>' : '<span class="tag lab0">0</span>'}</dd>
+      <dt>Điểm ${esc(main.label)}</dt><dd class="mono-num">${score(s)} ${s >= main.threshold ? '<span class="tag flag">vượt τ</span>' : ""}</dd></dl>
+      <p class="small muted" style="margin-bottom:6px">Cây AST con (${n.ast.types.length} nút${n.truncated ? ", đã cắt theo giới hạn" : ""}). Tree-LSTM đọc cây từ lá lên gốc thành một vector:</p>
+      <div class="tree">${treeText(n.ast)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ 3. mô hình
+  function viewModel() {
+    const j = state.journey, f = j.functions[state.fn];
+    const ms = j.models, main = ms[0], c = main.config || {};
+    const tabs = j.functions.map((x, i) => `<button class="fn-tab" type="button" data-fn="${i}" aria-pressed="${i === state.fn}">${esc(x.contract)}.${esc(x.function)}</button>`).join("");
+    const rows = f.nodes.filter((n) => !n.virtual).sort((a, b) => a.span.start_line - b.span.start_line);
+    const th = ms.map((m) => `<th>${esc(m.label)}<span class="sub">${esc(m.note)}</span><span class="sub">τ ${dec(m.threshold, 3)}${m.params ? ` · ${int(m.params)} tham số` : ""}</span></th>`).join("");
+    const body = rows.map((n) => `<tr class="${n.label === 1 ? "lab" : ""}"><td class="l mono-num">${n.span.start_line}</td><td class="code" title="${esc(n.code)}">${esc(n.code)}</td><td class="l small">${esc(n.stmt_type)}</td><td>${n.label == null ? "—" : n.label === 1 ? '<span class="tag lab1">1</span>' : '<span class="tag lab0">0</span>'}</td>`
+      + ms.map((m) => { const s = n.scores[m.method] ?? 0; return `<td class="s ${s >= m.threshold ? "over" : ""}" style="background:rgba(251,179,21,${(0.08 + 0.75 * s).toFixed(2)})">${score(s)}</td>`; }).join("") + "</tr>").join("");
+    const arch = `<div class="arch">
+      <div class="blk"><b>Cây AST của câu lệnh</b><span>token: loại nút + giá trị (embedding d<sub>x</sub> = 100)</span></div><div class="to">→</div>
+      <div class="blk hl"><b>Tree-LSTM</b><span>h<sub>syn</sub>: nghĩa cú pháp của từng câu lệnh (M-01)</span></div><div class="to">→</div>
+      <div class="blk hl"><b>GNN, attention theo loại câu lệnh</b><span>${c.num_layers ?? "L"} lớp, ${c.heads ?? "K"} đầu: h<sub>sem</sub> từ hàng xóm trên CFG và nút ảo</span></div><div class="to">→</div>
+      <div class="blk"><b>MLP</b><span>[h<sub>syn</sub> | h<sub>sem</sub>] → điểm 0–1 cho từng câu lệnh</span></div></div>`;
+    return head(2, `${ms.length} mô hình nhóm đã huấn luyện cùng chấm một hàm`,
+      `SS-GNN theo bài báo (M-02), hai bản bỏ bớt để đo đóng góp từng phần (B2, B3), và bốn lớp GNN phổ biến của X-01. Cấu hình final của SS-GNN: d<sub>h</sub> = ${c.d_h ?? "?"}, L = ${c.num_layers ?? "?"}, K = ${c.heads ?? "?"}, dropout ${dec(c.dropout, 1)}, lr ${main.lr ?? "?"}, chọn trên validation.`)
+      + arch + `<div class="card"><div class="fn-tabs">${tabs}</div><div style="overflow:auto"><table class="heat"><thead><tr><th class="l">Dòng</th><th class="l">Câu lệnh</th><th class="l">Loại</th><th>Nhãn</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
+        <div class="legend"><span><span class="sw" style="background:rgba(251,179,21,.83)"></span>điểm cao</span><span><span class="sw" style="outline:2px solid var(--flag-edge);outline-offset:-2px;background:#fff"></span>vượt τ của mô hình đó</span><span>Mọi mô hình dùng cùng data-v1, cùng cách chọn cấu hình và ngưỡng trên validation (M-03); điểm xuất bằng M-04.</span></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 4. phát hiện
+  function viewDetect() {
+    const j = state.journey, m = j.models[0];
+    const flagged = [];
+    j.functions.forEach((f) => f.nodes.forEach((n) => { if (!n.virtual && n.scores[m.method] >= m.threshold) flagged.push({ f, n }); }));
+    const hit = linesOf(j.functions, (n) => n.scores[m.method] >= m.threshold);
+    const side = {};
+    flagged.forEach(({ n }) => { side[n.span.start_line] = `<span class="tag flag">${score(n.scores[m.method])}</span>`; });
+    const list = flagged.length ? `<ul class="checks">${flagged.map(({ f, n }) => `<li><span class="ic no">!</span><span><b>dòng ${n.span.start_line}</b> trong <span class="mono">${esc(f.contract)}.${esc(f.function)}</span>: <span class="mono small">${esc(n.code)}</span> · điểm ${score(n.scores[m.method])}</span></li>`).join("")}</ul>`
+      : `<p class="prose">Ở τ = ${dec(m.threshold, 3)} không câu lệnh nào vượt ngưỡng. Mở công cụ phát hiện và hạ ngưỡng để xem câu lệnh có điểm cao nhất.</p>`;
+    const notes = {
+      d3: flagged.length ? "Hàm đã có khóa <b>nonReentrant</b> mà vẫn bị báo: đồ thị chỉ lấy thân hàm nên mô hình không thấy modifier. Đây cũng chính là cách nhãn được sinh ở bước 1: gỡ khóa đi thì thân hàm y hệt, nên mô hình học “thân hàm kiểu này cần khóa”, không học “khóa đã có chưa”." : "",
+      d1: flagged.length ? "Gửi tiền trước, trừ số dư sau: mẫu reentrancy kinh điển. Mô hình chỉ đúng câu lệnh gửi tiền." : "",
+      d2: flagged.length ? "Đã sửa theo checks-effects-interactions (trừ số dư trước) mà vẫn bị báo: mô hình nhận ra dạng lời gọi gửi tiền nhưng chưa phân biệt thứ tự trước sau." : "",
+      d4: "Câu lệnh trải nhiều dòng, có chú thích tiếng Việt và emoji: vị trí dòng–cột vẫn khớp mã gốc.",
+    };
+    return head(3, "Đưa vào một tệp .sol, công cụ chỉ ra câu lệnh cần xem lại",
+      `Công cụ phát hiện (I-03, giao diện web X-06) dùng checkpoint final <span class="mono">${esc(m.run_id)}</span> và τ = ${dec(m.threshold, 3)} chọn trên validation. Điểm cao là chỗ nên xem lại, chưa phải bằng chứng có lỗ hổng.`)
+      + `<div class="grid g2w detect"><div class="card"><h3>${esc(j.file)} · solc ${esc(j.solc_version)}</h3>${codeView(j.source, { hit, side })}</div>
+        <div class="card"><h3>Câu lệnh vượt ngưỡng (${flagged.length})</h3>${list}${notes[state.sample] ? `<p class="note">${notes[state.sample]}</p>` : ""}
+          <p class="note"><b>Hạn chế đã thấy:</b> không thấy modifier (mẫu 3); không phân biệt thứ tự gửi tiền và trừ số dư (mẫu 2); nhãn huấn luyện là “chỗ người ta đặt khóa”, không phải lỗ hổng đã xác nhận (bước 6).</p>
+          <p style="margin-top:14px"><a class="btn btn-primary" href="${SNAP ? esc(j.file.replace(/\.sol$/, ".html")) : "/"}">${SNAP ? "Mở trang kết quả đã sinh sẵn" : "Mở công cụ phát hiện: sửa mã, kéo ngưỡng"}</a></p></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 5. kết quả
+  function viewResults() {
+    const ov = state.overview, ms = ov.metrics || [], bs = ov.bootstrap || [], x1 = ov.x01 || [];
+    const clear = bs.filter((b) => b.low > 0).map((b) => b.label.split(":")[0]);
+    const unclear = bs.filter((b) => !(b.low > 0)).map((b) => b.label.split(":")[0]);
+    const x1clear = x1.filter((r) => r.low > 0 || r.high < 0).length;
+    const max = Math.max(0.6, ...ms.map((m) => (m.f1 ? m.f1.mean + (m.f1.sd || 0) : 0)));
+    let grp = "";
+    const bars = ms.map((m) => {
+      if (!m.f1) return "";
+      const g = m.group !== grp ? `<div class="bar-grp">${esc(m.group)}</div>` : "";
+      grp = m.group;
+      const w = 100 * m.f1.mean / max, sd = m.f1.sd || 0;
+      const cls = m.group.startsWith("Luật") ? "g2" : m.group.includes("X-01") ? "g3" : "";
+      return g + `<div class="bar-row"><span class="nm" title="${esc(m.label)}">${esc(m.label)}</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${w}%"></span>${sd ? `<span class="bar-err" style="left:${100 * (m.f1.mean - sd) / max}%;width:${200 * sd / max}%"></span>` : ""}</span><span class="bar-val">${dec(m.f1.mean)}</span></div>`;
+    }).join("");
+    const all = [...bs, ...x1];
+    const lo = Math.min(0, ...all.map((r) => r.low)), hi = Math.max(0, ...all.map((r) => r.high));
+    const sx = (v) => 4 + 92 * (v - lo) / (hi - lo || 1);
+    const ci = (r) => { const c = r.low > 0 || r.high < 0; return `<div class="ci"><span class="zero" style="left:${sx(0)}%"></span><span class="rng" style="left:${sx(r.low)}%;width:${sx(r.high) - sx(r.low)}%"></span><span class="pt ${c ? "clear" : ""}" style="left:${sx(r.mean)}%"></span></div>`; };
+    const verdict = (r) => (r.low > 0 ? '<span class="tag ok">rõ</span>' : r.high < 0 ? '<span class="tag no">kém rõ</span>' : '<span class="tag lab0">chưa rõ</span>');
+    const short = (l) => esc(String(l).split(":")[0]);
+    const rowsQ = bs.map((b) => `<tr><td><b>${esc(b.question)}</b> ${esc(b.asks)}<span class="tiny muted"> SS-GNN − ${short(b.label)}${b.subset && b.subset !== "toàn bộ test" ? `, ${esc(b.subset)}` : ""}</span></td><td class="ci-cell">${ci(b)}</td><td class="v">${dec(b.mean)} <span class="tiny muted">[${dec(b.low)}; ${dec(b.high)}]</span></td><td>${verdict(b)}</td></tr>`).join("");
+    const rowsX = x1.map((r) => `<tr><td>${esc(r.base_label)} − ${esc(r.label)} <span class="tiny muted">${r.base === "b2" ? "chỉ đổi lớp GNN" : "đổi cả biểu diễn và lớp GNN"}</span></td><td class="ci-cell">${ci(r)}</td><td class="v">${dec(r.mean)} <span class="tiny muted">[${dec(r.low)}; ${dec(r.high)}]</span></td><td>${verdict(r)}</td></tr>`).join("");
+    return head(4, `SS-GNN hơn rõ ${clear.join(", ") || "—"}; chưa hơn rõ ${unclear.join(", ") || "—"}`,
+      `F1 trên câu lệnh của tập test, 3 seed cho mô hình học. Khoảng 95% bằng bootstrap theo hợp đồng (E-01, E-04); một phép so là “rõ” khi khoảng không chứa 0. X-01: ${x1clear}/${x1.length} phép so rõ.`)
+      + `<div class="grid gres"><div class="card"><h3>F1 cấp câu lệnh trên test (trung bình ± độ lệch chuẩn)</h3><div class="bars">${bars}</div>
+          <p class="note small">B0a, B0b là luật không học máy (E-02); B1 là Slither (E-03), chỉ tính trên tệp Slither chạy được và đo một điều khác nhãn SBP.</p></div>
+        <div class="card"><h3>Hiệu F1 và khoảng 95%</h3><table class="forest"><tbody>${rowsQ}<tr><td colspan="4" class="small muted" style="padding-top:10px"><b>X-01</b>: đổi lớp GNN như RQ3 của bài báo</td></tr>${rowsX}</tbody></table></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 6. lỗi và nhãn
+  function viewErrors() {
+    const ov = state.overview, er = ov.errors, au = (ov.funnel || {}).audit || {};
+    let left = "<p class='muted'>Chưa có kết quả phân tích lỗi.</p>";
+    if (er) {
+      const max = Math.max(...er.causes.map((c) => c.n));
+      left = `<div class="bars">${er.causes.map((c) => `<div class="bar-row"><span class="nm">${esc(c.label)}</span><span class="bar-track"><span class="bar-fill" style="width:${100 * c.n / max}%"></span></span><span class="bar-val">${pct(c.n, er.n)}</span></div>`).join("")}</div>`;
+      const methods = [...new Set(er.by.map((b) => b.method))];
+      const causeKeys = er.causes.map((c) => c.cause);
+      const cell = (m, k, c) => (er.by.find((b) => b.method === m && b.kind === k && b.cause === c) || { n: 0 }).n;
+      left += `<table class="splits row-gap"><thead><tr><th>Mô hình</th><th>Loại</th>${er.causes.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${methods.flatMap((m) => ["FP", "FN"].map((k) => `<tr><td>${esc(METHOD_SHORT[m] || m)}</td><td>${k === "FP" ? "báo nhầm" : "bỏ sót"}</td>${causeKeys.map((c) => `<td>${cell(m, k, c)}</td>`).join("")}</tr>`)).join("")}</tbody></table>
+        <p class="note small"><b>Thiếu ngữ cảnh:</b> điều quyết định nằm ngoài thân hàm (modifier, hợp đồng khác). <b>Nhiễu nhãn:</b> nhãn tự động sai. <b>Lỗi mô hình:</b> dấu hiệu có trong thân hàm mà mô hình vẫn sai. Người phân loại: ${esc((er.graders || []).join(", ") || "?")}.</p>`;
+    }
+    const strata = [["duong", "Câu lệnh nhãn 1", ["dung", "khong_khai_thac", "khong_lien_quan"]], ["neutral", "Câu lệnh nhãn 0 có lời gọi", ["dung", "nghi_lo_hong"]]];
+    const colors = { dung: "var(--ok-ink)", khong_khai_thac: "var(--flag)", khong_lien_quan: "var(--bar-3)", nghi_lo_hong: "var(--label)" };
+    const right = strata.filter(([k]) => au[k]).map(([k, name, keys]) => {
+      const s = au[k], n = s.n || 1;
+      const segs = keys.map((c) => { const v = (s.codes || {})[c] || 0; return v ? `<span title="${esc(AUDIT_VI[c])}: ${v}" style="display:inline-block;height:100%;width:${100 * v / n}%;background:${colors[c]}"></span>` : ""; }).join("");
+      const legend = keys.map((c) => `<span><span class="sw" style="background:${colors[c]}"></span>${esc(AUDIT_VI[c])}: <b>${(s.codes || {})[c] || 0}</b></span>`).join("");
+      return `<p class="small" style="margin:10px 0 4px"><b>${name}</b> · ${n} câu lệnh chấm tay</p><div style="height:22px;display:flex;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface)">${segs}</div><div class="legend">${legend}</div>`;
+    }).join("");
+    return head(5, "Phần lớn lỗi nằm ngoài thân hàm; nhãn tự động là “chỗ đặt khóa”, chưa phải lỗ hổng",
+      `E-05 phân loại ${er ? er.n : "?"} cảnh báo nhầm và bỏ sót từ dự đoán đã khóa trên test. D-07, D-09 chấm tay 150 câu lệnh để biết nhãn tự động đúng đến đâu.`)
+      + `<div class="grid g2"><div class="card"><h3>Nguyên nhân lỗi (E-05)</h3>${left}</div>
+        <div class="card"><h3>Nhãn tự động so với chấm tay (D-07, D-09)</h3>${right || "<p class='muted'>Chưa có kết quả chấm tay.</p>"}
+          <p class="note small">Trong 75 câu lệnh nhãn 1, chỉ ${(au.duong && au.duong.codes && au.duong.codes.dung) ?? "?"} câu lệnh khai thác được thật. Nhãn 1 nghĩa là “lập trình viên đã thấy cần khóa ở đây”; đọc điểm của mô hình theo đúng nghĩa đó. Người chấm: hai tác tử AI chấm độc lập và một tác tử AI phân xử (báo cáo D-07).</p></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 7. tái lập
+  function viewRepro() {
+    const r = state.overview.repro || {}, v = r.verify, t = r.tolerance, p = r.reproduce, f = state.overview.funnel || {};
+    const stats = [];
+    if (v) stats.push([v.ok ? "Đạt" : "Lỗi", `run_full --verify: ${int(v.rows)} dòng registry, ${int(v.test_rows)} dòng test, ${int((v.issues || []).length)} vấn đề`]);
+    if (t) stats.push([`±${dec(t.tolerance.statement_f1, 3)}`, `dung sai F1 đo bằng ${t.k} lần chạy lặp trên cùng GPU`]);
+    if (p) stats.push([p.verdict === "trong_dung_sai" ? "Trong dung sai" : esc(p.verdict), `chạy lại ${esc(p.run_id)} trên bản clone sạch`]);
+    if (f.manifest_sha256) stats.push([esc(f.tag || "data-v1"), `dữ liệu khóa bằng sha256 ${esc(f.manifest_sha256.slice(0, 12))}…`]);
+    const names = { statement_precision: "Precision", statement_recall: "Recall", statement_f1: "F1" };
+    const tbl = p && p.compare ? `<table class="splits"><thead><tr><th>Chỉ số (validation)</th><th>Registry</th><th>Chạy lại</th><th>|Δ|</th><th>Dung sai</th></tr></thead><tbody>${Object.entries(p.compare).map(([k, c]) => `<tr><td>${names[k] || k}</td><td>${dec(c.registry)}</td><td>${dec(c.reproduced)}</td><td>${dec(c.abs_diff)}</td><td>${t ? dec(t.tolerance[k], 3) : "—"}</td></tr>`).join("")}</tbody></table>` : "";
+    return head(6, "Mọi con số truy được về một run và chạy lại được",
+      "Registry ghi run ID, cấu hình, commit, hash dữ liệu và từ vựng, checkpoint, dự đoán của từng lần chạy. Bảng, hình, slide và trang này đều đọc từ đó, không chép tay số liệu.")
+      + `<div class="stats">${stats.map(([a, b]) => `<div class="stat"><div class="v">${a}</div><div class="l">${b}</div></div>`).join("")}</div>`
+      + `<div class="grid g2 row-gap"><div class="card"><h3>Tái lập trên bản clone sạch (I-04)</h3>${tbl || "<p class='muted'>Chưa có.</p>"}<p class="note small">Trên GPU, hai lần chạy cùng seed vẫn lệch nhẹ, nên nhóm đo dung sai bằng chạy lặp rồi mới so: dung sai = 3·√2·s.</p></div>
+        <div class="card"><h3>Chạy lại</h3><div class="cmd">.\\run-full.ps1                        # cả chuỗi: chọn cấu hình → test → bảng → demo
+python -m sbpvd.scripts.run_full --verify
+python -m sbpvd.scripts.run_full --reproduce main-ssgnn-s1-5bb645af
+python -m pytest                        # trong implement/
+python -m sbpvd.demo.journey --snapshot # bản tĩnh của trang này</div>
+        <p class="note small">I-01, I-02 chạy thông cả chuỗi trên dữ liệu giả và một lát dữ liệu thật trước khi huấn luyện chính thức.</p></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ 8. tổng kết
+  function viewSummary() {
+    const tasks = (state.overview.tasks || []).filter((t) => !(t.code.startsWith("X-") && !t.status.includes("✅")));
+    const done = tasks.filter((t) => t.status.includes("✅")).length;
+    const groups = GROUPS.map(([p, name]) => {
+      const ts = tasks.filter((t) => t.code.startsWith(p + "-")).sort((a, b) => a.code.localeCompare(b.code));
+      if (!ts.length) return "";
+      return `<div class="card tg"><h3>${esc(name)}</h3><div class="tasks">${ts.map((t) => `<button class="task" type="button" data-task="${t.code}"><span class="c">${t.code}</span><span class="nm" title="${esc(t.name.replace(/`/g, ""))}">${esc(t.name.replace(/`/g, ""))}</span><span class="s">${t.status.includes("✅") ? "✅" : '<span class="tag warn">đang làm</span>'}</span></button>`).join("")}</div></div>`;
+    }).join("");
+    return head(7, `Nhóm đã làm ${done}/${tasks.length} việc`,
+      "Bấm một việc để quay lại bước minh họa nó. Việc mở rộng nhóm chọn làm: X-01 (so sánh 4 lớp GNN) và X-06 (giao diện web). R-05, R-06 còn phần cần người thật: bản PDF và video demo.")
+      + `<div class="task-groups">${groups}</div>`;
+  }
+
+  // ------------------------------------------------------------------ sự kiện
+  function bind() {
+    $("steps").addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (b) go(+b.dataset.step); });
+    $("stage").addEventListener("click", (e) => {
+      const fn = e.target.closest("[data-fn]");
+      if (fn) { state.fn = +fn.dataset.fn; state.node = pickNode(state.journey.functions[state.fn]); render(); return; }
+      const nd = e.target.closest("[data-node]");
+      if (nd) { state.node = +nd.dataset.node; render(); return; }
+      const t = e.target.closest("[data-task]");
+      if (t) { const i = STEPS.findIndex((s) => s.codes.includes(t.dataset.task)); if (i >= 0) go(i); }
+    });
+    $("sample").innerHTML = SAMPLES.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+    $("sample").addEventListener("change", (e) => selectSample(e.target.value));
+    $("btn-full").addEventListener("click", toggleFull);
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest("select, input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); go(state.step + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(state.step - 1); }
+      else if (/^[1-8]$/.test(e.key)) go(+e.key - 1);
+      else if (e.key === "f" || e.key === "F") toggleFull();
+      else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && STEPS[state.step].id === "graph" && state.journey && !state.journey.error) {
+        e.preventDefault();
+        const nodes = state.journey.functions[state.fn].nodes;
+        const i = nodes.findIndex((n) => n.id === state.node);
+        const k = Math.max(0, Math.min(nodes.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+        state.node = nodes[k].id;
+        render();
+      }
+    });
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+  }
+
+  async function start() {
+    bind();
+    if (SNAP) $("snap-banner").hidden = false;
+    const m = /^#(\d)$/.exec(location.hash);
+    if (m) state.step = Math.max(0, Math.min(STEPS.length - 1, +m[1] - 1));
+    render();
+    loadOverview().then(render).catch((e) => {
+      state.overview = { funnel: {}, metrics: [], bootstrap: [], x01: [], errors: null, repro: {}, tasks: [], error: e.message };
+      render();
+    });
+    const q = new URLSearchParams(location.search).get("mau");   // ?mau=d1 mở thẳng một mẫu
+    const sid = SAMPLES.some((s) => s.id === q) ? q : "d3";
+    $("sample").value = sid;
+    selectSample(sid);
+  }
+  start();
+})();
+
+</script>
+</body>
+</html>

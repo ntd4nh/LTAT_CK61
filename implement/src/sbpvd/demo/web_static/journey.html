@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toàn trình: từ dữ liệu tới cảnh báo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/journey.css">
+</head>
+<body>
+<header class="jbar">
+  <div class="jbrand">
+    <h1>Toàn trình</h1>
+    <p class="jsub">Một hợp đồng đi qua mọi phần nhóm đã làm</p>
+  </div>
+  <nav id="steps" class="steps" aria-label="Các bước"></nav>
+  <div class="jactions">
+    <label class="sample-pick" for="sample">Mẫu
+      <select id="sample"></select>
+    </label>
+    <a id="tool-link" class="btn" href="/">Công cụ phát hiện</a>
+    <button id="btn-full" class="btn" type="button" title="Toàn màn hình (F)">Toàn màn hình</button>
+  </div>
+</header>
+
+<div id="snap-banner" class="snap-banner" hidden>Bản tĩnh dự phòng: kết quả đã chạy sẵn bằng checkpoint final, không chạy lại mô hình.</div>
+
+<main id="stage" class="stage" aria-live="polite">
+  <p class="loading">Đang nạp…</p>
+</main>
+
+<footer class="jfoot">
+  <span><kbd>←</kbd> <kbd>→</kbd> chuyển bước · <kbd>1</kbd>–<kbd>8</kbd> nhảy tới bước · <kbd>F</kbd> toàn màn hình</span>
+  <span id="foot-model" class="mono-num"></span>
+</footer>
+
+<script src="/journey.js"></script>
+</body>
+</html>

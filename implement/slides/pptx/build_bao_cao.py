@@ -857,29 +857,37 @@ def part4(d):
                                          ("d2", "d2_checks_effects_interactions"),
                                          ("d3", "d3_nonreentrant_guard"))}
     tau = dm["d1"][2]
-    s = d.slide("Demo: tìm câu lệnh nghi reentrancy", "Kịch bản khoảng 3 phút (báo cáo mục 3.9); lời dẫn cho người quay video ở slides/kich-ban-demo.md. "
-                "Bản web: chạy .\\run-demo.ps1 ở gốc repo, mở http://127.0.0.1:8765 rồi bấm phím 1–4. Điểm lấy từ results/demo/*.json, "
-                f"checkpoint final, τ = {tau}. d2 đã sửa theo checks-effects-interactions vẫn bị báo: mô hình nhận ra "
-                "dạng lời gọi gửi tiền nhưng không phân biệt trừ số dư trước hay sau. d3 có nonReentrant vẫn bị báo vì "
-                "mô hình không thấy modifier. Nói thẳng đây là kết quả thật. Không dùng mẫu d5 (mã của tác giả) khi quay video.")
-    code(s, L, 1.3, 7.45, 2.2, [
-        "python -m sbpvd.demo demo/samples/d1_classic_reentrancy.sol",
-        "python -m sbpvd.demo demo/samples/d2_checks_effects_interactions.sol",
-        "python -m sbpvd.demo demo/samples/d3_nonreentrant_guard.sol",
-        "python -m sbpvd.demo demo/samples/d4_multiline_unicode.sol \\",
-        "    --format html --out d4.html",
-    ], size=13, caption="Chạy trong implement/")
-    d.box(s, L, 3.95, 7.45, 2.65, "blue", "Demo làm gì", [
-        "• Chọn solc theo `pragma` → dựng đồ thị → dự đoán với τ",
-        "• In hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng",
-        "• Bản web: `.\\run-demo.ps1` ở gốc repo, bấm phím 1–4",
-        "• Dự phòng: phát video demo, hoặc mở `results/demo/*.html`",
-    ], size=15)
-    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Kịch bản", [
-        f"**d1.** Gửi tiền rồi mới trừ số dư: báo dòng {dm['d1'][1]}, điểm **{dm['d1'][0]}**",
+    s = d.slide("Demo toàn trình: một hợp đồng qua 8 bước",
+                "Khoảng 8 phút; lời dẫn từng bước ở slides/kich-ban-demo.md (phụ lục có bản 3 phút cho người không chuyên). "
+                "Chạy .\\run-demo.ps1 ở gốc repo, đợi dòng 'Trang toàn trình sẵn sàng (7 mô hình)', mở "
+                "http://127.0.0.1:8765/toan-trinh, bấm F rồi chuyển bước bằng phím mũi tên phải. Trang chạy đúng mã của nhóm "
+                "trên mẫu d3: gỡ khóa, sinh nhãn, dựng đồ thị, cho 7 checkpoint final chấm; các số liệu kho mã, kết quả, lỗi và "
+                "tái lập đọc từ tệp kết quả. Mỗi bước ghi mã các việc nó minh họa. Điểm d1–d3 lấy từ results/demo/*.json, "
+                f"τ = {tau}. d2 đã sửa vẫn bị báo, d3 có nonReentrant vẫn bị báo vì mô hình không thấy modifier: nói thẳng "
+                "đây là kết quả thật. Máy không có checkpoint: mở results/demo/toan-trinh.html (bản tĩnh, kết quả chạy sẵn). "
+                "Không dùng mẫu d5 (mã của tác giả) khi quay video.")
+    code(s, L, 1.3, 7.45, 1.4, [
+        ".\\run-demo.ps1                          # ở gốc repo",
+        "#   rồi mở http://127.0.0.1:8765/toan-trinh",
+        "python -m sbpvd.demo.journey --snapshot  # trong implement/",
+        "#   bản tĩnh: results/demo/toan-trinh.html",
+    ], size=13)
+    d.box(s, L, 3.2, 7.45, 3.4, "blue", "8 bước trên trang, kèm mã việc", [
+        "**1. Dữ liệu:** gỡ khóa, sinh nhãn, phễu cả kho mã (D-01…D-10)",
+        "**2. Đồ thị mã:** CFG, nút ảo, cây AST từng câu lệnh (G-01…G-05)",
+        "**3. Mô hình:** 7 checkpoint final chấm cùng một hàm (M-01…M-04, X-01)",
+        "**4. Phát hiện:** câu lệnh vượt ngưỡng τ (I-03, X-06)",
+        "**5. Kết quả:** F1, bootstrap trên tập test (E-01…E-04)",
+        "**6. Lỗi và nhãn:** 120 lỗi, chấm nhãn tay (D-09, E-05)",
+        "**7. Tái lập:** registry, clone sạch, dung sai (I-01…I-04)",
+        "**8. Tổng kết:** mọi việc đã xong, bấm để quay lại bước",
+    ], size=14, spacing=10)
+    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Mẫu trên trang", [
+        f"**d3.** Có `nonReentrant`: dòng {dm['d3'][1]} vẫn bị báo, **{dm['d3'][0]}**, vì mô hình không thấy modifier",
+        "Cả 7 mô hình đều cho dòng này vượt ngưỡng của mình",
+        f"**d1.** Gửi tiền rồi mới trừ số dư: dòng {dm['d1'][1]}, **{dm['d1'][0]}**",
         f"**d2.** Đã sửa (trừ trước, gửi sau): vẫn bị báo, **{dm['d2'][0]}**",
-        f"**d3.** Có `nonReentrant`: vẫn bị báo, **{dm['d3'][0]}**, vì mô hình không thấy modifier",
-        "**d4.** HTML tô đúng dòng cho câu lệnh nhiều dòng",
+        "**d4.** Câu lệnh nhiều dòng, có chữ tiếng Việt",
         f"Ngưỡng τ = {tau}",
     ], size=15)
 

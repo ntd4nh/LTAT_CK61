@@ -140,7 +140,8 @@ Checkpoint final (τ = 0,9741): d1 **0,9906** · d2 **0,9920**, bản đã sửa
 
 - Tự chọn solc theo `pragma` → đồ thị → dự đoán với τ chọn trên validation
 - In hợp đồng, hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng
-- Dự phòng: mở `results/demo/*.html` đã sinh với checkpoint final
+- Khi trình bày: trang toàn trình `http://127.0.0.1:8765/toan-trinh` (sau `.\run-demo.ps1`), mẫu d3 đi qua 8 bước từ sinh nhãn tới tái lập; kịch bản ở `slides/kich-ban-demo.md`
+- Dự phòng: mở `results/demo/toan-trinh.html` hoặc `results/demo/*.html` đã sinh với checkpoint final
 
 <!--
 Kịch bản khoảng 3 phút (báo cáo mục 3.9):
