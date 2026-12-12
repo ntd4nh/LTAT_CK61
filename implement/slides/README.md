@@ -81,6 +81,7 @@ Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là
 ## 5. Bộ slide PPTX cho buổi trình bày
 
 - Tệp: `implement/slides/pptx/bao-cao-cuoi-ky.pptx`, 42 trang: trang đầu, trang mục lục, 27 trang nội dung, 6 trang mở phần, trang cảm ơn, 5 trang dự phòng cho phần hỏi đáp và trang tài liệu tham khảo. Lời nói cho từng trang nằm trong ghi chú của trang (Notes).
+- Slide không ghi ai trình bày phần nào (nhóm không chia vai): chân trang chỉ có tên nhóm và tên đề tài; trang 2 liệt kê thành viên và MSSV.
 - Dựng bằng script `pptx/build_bao_cao.py` trên mẫu `slide_template/` (template UIT). **Không sửa tay tệp PPTX**: sửa script rồi dựng lại, nếu không lần dựng sau sẽ xóa mất phần sửa tay.
 - Mọi số liệu do script đọc thẳng từ `results/tables/`, `results/x01/tables/`, `results/demo/`, `docs/reports/error-analysis.md` và `configs/experiments/`, làm tròn 3 chữ số. Các câu kết luận Q1–Q5 được tính từ cột "Rõ?" của bảng bootstrap; nếu số đổi mà câu chữ không còn đúng, script dừng và báo lỗi.
 - Dựng lại, chạy ở gốc repo (cần `python-pptx`, `PyYAML`, `PyMuPDF`; môi trường `.venv` của `implement/` chưa có `python-pptx`):
