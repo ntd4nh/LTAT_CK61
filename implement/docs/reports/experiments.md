@@ -1,6 +1,6 @@
 # Báo cáo thí nghiệm (E-04, E-05, X-01)
 
-> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`, `results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 (X-01) chưa chạy; mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`). Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`). Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
