@@ -140,7 +140,7 @@ Checkpoint final (τ = 0,9741): d1 **0,9906** · d2 **0,9920**, bản đã sửa
 
 - Tự chọn solc theo `pragma` → đồ thị → dự đoán với τ chọn trên validation
 - In hợp đồng, hàm, dòng–cột, đoạn mã, điểm; HTML tô sáng dòng
-- Khi trình bày: trang demo mô hình `http://127.0.0.1:8765/demo` (sau `.\run-demo.ps1`), 4 bước: mô hình, thử trực tiếp, tốt đến đâu, chưa làm được; kịch bản ở `slides/kich-ban-demo.md`
+- Khi trình bày: trang demo `http://127.0.0.1:8765/demo` (sau `.\run-demo.ps1`), mô hình chạy trực tiếp trên 4 hợp đồng tự viết và chỉ ra câu lệnh có nguy cơ; kịch bản ở `slides/kich-ban-demo.md`
 - Dự phòng: mở `results/demo/demo-mo-hinh.html` hoặc `results/demo/*.html` đã sinh với checkpoint final
 
 <!--

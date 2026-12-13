@@ -3,33 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo: mô hình phát hiện reentrancy của nhóm</title>
+<title>Demo: phát hiện lỗ hổng reentrancy đến từng câu lệnh</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/showcase.css">
 </head>
 <body>
 <header class="bar">
   <div class="brand">
-    <h1>Mô hình phát hiện reentrancy</h1>
-    <p>Nhóm G05 · SS-GNN, chấm từng câu lệnh</p>
+    <h1>Phát hiện lỗ hổng reentrancy đến từng câu lệnh</h1>
+    <p>Sản phẩm của nhóm G05 · mô hình SS-GNN nhóm đã huấn luyện, chạy trực tiếp trên mã</p>
   </div>
-  <nav id="steps" class="steps" aria-label="Các bước"></nav>
-  <div class="actions">
-    <button id="btn-full" class="btn" type="button" title="Toàn màn hình (F)">Toàn màn hình</button>
-  </div>
+  <button id="btn-full" class="btn" type="button" title="Toàn màn hình (F)">Toàn màn hình</button>
 </header>
 
-<div id="snap-banner" class="snap-banner" hidden>Bản tĩnh dự phòng: kết quả đã chạy sẵn bằng checkpoint final, không sửa mã được.</div>
+<div id="snap-banner" class="snap-banner" hidden>Bản tĩnh dự phòng: kết quả do mô hình của nhóm chạy sẵn trên mã gốc; không sửa mã được.</div>
+
+<nav id="cases" class="cases" aria-label="Tình huống"></nav>
 
 <main id="stage" class="stage" aria-live="polite">
   <p class="loading">Đang nạp…</p>
 </main>
 
 <footer class="foot">
-  <span><kbd>←</kbd> <kbd>→</kbd> chuyển bước · <kbd>1</kbd>–<kbd>4</kbd> nhảy bước · <kbd>F</kbd> toàn màn hình</span>
+  <span id="foot-keys"><kbd>1</kbd>–<kbd>5</kbd> chọn tình huống · <kbd>Enter</kbd> kiểm tra · <kbd>E</kbd> sửa mã · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> kiểm tra mã đã sửa · <kbd>F</kbd> toàn màn hình</span>
   <span id="foot-model"></span>
 </footer>
-<div id="tip" class="tip" role="tooltip" hidden></div>
+<input id="file-input" type="file" accept=".sol" hidden>
 
 <script src="/showcase.js"></script>
 </body>

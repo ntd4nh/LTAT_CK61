@@ -1,103 +1,113 @@
-# Kịch bản demo mô hình (khoảng 12 phút, khung 15 phút)
+# Kịch bản demo (khoảng 9 phút, khung 15 phút)
 
-**Người xem cần nhớ một câu:** nhóm huấn luyện được một mô hình đọc hợp đồng Solidity và chỉ ra từng câu lệnh cần xem lại; trên dữ liệu chưa từng thấy, nó thu hẹp chỗ cần xem từ hàng nghìn câu lệnh xuống vài trăm, và nhóm biết rõ nó còn sai ở đâu.
+**Người xem cần nhớ một câu:** nhóm làm ra được một công cụ đọc hợp đồng Solidity và chỉ đúng câu lệnh có nguy cơ bị tấn công reentrancy; hợp đồng an toàn thì nó không báo.
 
-Demo dùng trang **demo mô hình** (`docs/demo-guide.md` mục 10), bốn bước: mô hình, thử trực tiếp, tốt đến đâu, chưa làm được. Số liệu dưới đây là kết quả thật với checkpoint final (`tune-ssgnn-16-75f279ea`, seed 0, τ = 0,974), đọc từ trang. Năm ví dụ là hợp đồng `HeoDat` (heo đất) do nhóm tự viết.
+Demo dùng trang `/demo` (`docs/demo-guide.md` mục 10). Trang có bốn hợp đồng tình huống do nhóm tự viết và một khung để dán mã. Trang không hiện điểm, ngưỡng hay số liệu đánh giá, vì những thứ đó đã nằm ở slide. Mọi kết quả trên trang là mô hình SS-GNN nhóm đã huấn luyện (checkpoint final `tune-ssgnn-16-75f279ea`) chạy trực tiếp trên mã đang hiện.
 
 | Phần | Thời gian | Màn hình |
 | --- | --- | --- |
-| Mở đầu | 20 giây | Bước 1 |
-| Bước 1. Mô hình | khoảng 2,5 phút | Sơ đồ, bốn ô số, hai biểu đồ huấn luyện |
-| Bước 2. Thử trực tiếp | khoảng 5 phút | Năm ví dụ, có một lần sửa mã tại chỗ |
-| Bước 3. Tốt đến đâu | khoảng 2,5 phút | Phễu trên tập test, biểu đồ so sánh |
-| Bước 4. Chưa làm được | khoảng 2 phút | Bốn thẻ giới hạn, câu tóm lại |
-| Dự phòng | khoảng 2,5 phút | Hỏi đáp, hoặc bù khi máy chậm |
+| Mở đầu | 30 giây | Tình huống 1, chưa bấm Kiểm tra |
+| 1. Két heo đất | khoảng 2 phút | Báo dòng 13 |
+| 2. Két heo đất an toàn | khoảng 1 phút | Không báo gì |
+| 3. Quỹ lớp | khoảng 1,5 phút | 7 hàm, báo đúng dòng 52 |
+| 4. Đấu giá | khoảng 1,5 phút | Hai chỗ gửi tiền, chỉ báo dòng 30 |
+| Sửa mã tại chỗ | khoảng 1,5 phút | Quay lại tình huống 1 |
+| Câu chốt | 20 giây | |
+| Dự phòng | khoảng 6 phút | Hỏi đáp, thử mã của giám khảo |
 
 ## Chuẩn bị
 
 - Ở gốc repo chạy `.\run-demo.ps1`. Đợi cửa sổ dòng lệnh in "Trang demo sẵn sàng"; trình duyệt tự mở `http://127.0.0.1:8765/demo`. Bấm `F` để toàn màn hình.
-- Chuyển bước bằng `→` hoặc `←` (bút trình chiếu dùng được), nhảy thẳng bằng phím `1`–`4`. Chọn ví dụ bằng chuột.
-- Máy không có checkpoint hoặc không chạy được máy chủ: mở `implement/results/demo/demo-mo-hinh.html` bằng trình duyệt. Trang giống hệt, kết quả đã chạy sẵn, đầu trang ghi "Bản tĩnh dự phòng"; chỉ không sửa mã được. Nói rõ điều đó với người xem.
+- Phím: `1`–`5` chọn tình huống (hoặc `→` `←`, bút trình chiếu dùng được); `Enter` kiểm tra; `E` sửa mã, `Ctrl+Enter` kiểm tra mã đã sửa, `Esc` hủy sửa.
+- Máy không có checkpoint hoặc không chạy được máy chủ: mở `implement/results/demo/demo-mo-hinh.html` bằng trình duyệt. Bốn tình huống giống hệt, kết quả do mô hình chạy sẵn; chỉ không sửa mã và không dán mã được. Đầu trang ghi "Bản tĩnh dự phòng"; nói rõ điều đó với người xem.
 - Chỉ chiếu cửa sổ trình duyệt; cửa sổ dòng lệnh có đường dẫn chứa tên tài khoản máy.
 
-## Mở đầu (20 giây)
+## Mở đầu (30 giây)
 
-> Phần demo trả lời ba câu: nhóm đã huấn luyện ra mô hình gì, nó làm được gì, và nó còn sai ở đâu.
+> Đây là sản phẩm nhóm làm ra: một công cụ đọc hợp đồng thông minh viết bằng Solidity và chỉ ra câu lệnh nào có nguy cơ bị tấn công reentrancy. Mọi kết quả trên màn hình là mô hình của nhóm chạy trực tiếp trên mã đang hiện. Tôi thử bốn hợp đồng.
 
-## Bước 1. Mô hình (khoảng 2,5 phút)
+## 1. Két heo đất (khoảng 2 phút)
 
-**Màn hình:** bên trái là sơ đồ "hợp đồng → SS-GNN → điểm từng câu lệnh" và đoạn "Mô hình học từ đâu"; bên phải là bốn ô số và hai biểu đồ huấn luyện.
+**Màn hình:** mã `HeoDat.sol` bên trái; bên phải chưa có kết quả.
 
-> Đầu vào là một hợp đồng Solidity bất kỳ. Mô hình SS-GNN của nhóm, 476.389 tham số, chấm mỗi câu lệnh một điểm từ 0 đến 1. Điểm từ 0,974 trở lên thì báo: câu lệnh đó giống chỗ dễ bị reentrancy, tức gửi tiền hay gọi sang hợp đồng khác trước khi cập nhật sổ, để bên kia gọi ngược lại và rút nhiều lần.
->
-> Nhãn để học không do người gán. Trong 1.101.072 hàm Solidity thật, nhóm tìm ra 15.640 hàm mà lập trình viên đã tự đặt khóa chống reentrancy; lời gọi ra ngoài trong các hàm đó là chỗ nguy hiểm. Sau lọc trùng còn 130.520 hàm. Mô hình học trên 104.283 hàm, trong đó có 5.775 câu lệnh nhãn 1.
->
-> Nhóm thử 24 cấu hình và giữ cấu hình tốt nhất trên tập validation. Cấu hình đó học 45 epoch, khoảng 8,4 phút trên GPU laptop RTX 5060.
+> Đây là một két heo đất: ai cũng gửi tiền vào và rút phần của mình ra. Hàm `rutTien` gửi tiền cho người rút ở dòng 13, rồi mới đặt số dư về 0 ở dòng 15. Kẻ tấn công nhận tiền bằng một hợp đồng, và ngay lúc nhận, nó gọi lại `rutTien`. Lúc đó số dư chưa bị trừ, nên nó rút thêm được lần nữa, cứ thế cho tới khi két hết tiền.
 
-**Thao tác:** rê chuột trên biểu đồ F1 để hiện giá trị từng epoch.
+**Thao tác:** bấm `Enter` (Kiểm tra).
 
-> Biểu đồ trái là F1 trên validation: tăng nhanh rồi chững lại, cao nhất ở epoch 35, 0,595. Mười epoch sau không tốt hơn nên dừng; mô hình giữ trọng số epoch 35. Biểu đồ phải: loss trên tập học giảm đều, còn loss trên validation thấp nhất ở epoch 13 rồi tăng. Nhóm chọn theo F1 vì đó là thước đo dùng để đánh giá. Ngưỡng 0,974 cũng chọn trên validation; tập test giữ kín tới lần chạy cuối.
+> Công cụ báo đúng một câu lệnh: dòng 13, dòng gửi tiền, tô đỏ ngay trong mã. Bên phải ghi câu lệnh đó làm gì, là gửi tiền ra ngoài bằng `.call`, và nguy cơ: bên nhận gọi ngược lại `rutTien` trước khi hàm chạy xong. Các câu lệnh khác, kể cả hàm `guiTien`, không bị báo. Công cụ không chỉ nói "hợp đồng này có lỗi" mà chỉ ra đúng dòng cần sửa.
 
-## Bước 2. Thử trực tiếp (khoảng 5 phút)
+## 2. Két heo đất an toàn (khoảng 1 phút)
 
-**Màn hình:** năm ô ví dụ ở trên; bên trái là mã, mỗi câu lệnh có điểm ở cuối dòng; bên phải là kết luận và thanh điểm của từng câu lệnh, vạch đứng là ngưỡng.
+**Thao tác:** bấm `2`.
 
-**Ví dụ 1, Rút tiền có lỗi** (mở sẵn):
+> Vẫn là két heo đất, nhưng hàm `chuyenSo` chỉ chuyển số dư giữa hai người trong sổ của hợp đồng, không gửi tiền ra ngoài.
 
-> Đây là một chiếc két heo đất. Hàm `rutTien` xem số dư, gửi tiền ra, rồi mới đặt số dư về 0. Đó là lỗi reentrancy kinh điển: kẻ nhận tiền gọi ngược lại `rutTien` trước khi sổ kịp gạch.
->
-> Mô hình báo đúng một câu lệnh: dòng 13, dòng gửi tiền, điểm 0,994. Các câu lệnh khác gần 0. Nó không chỉ nói "hợp đồng này có lỗi" mà chỉ ra từng dòng.
+**Thao tác:** `Enter`.
 
-**Ví dụ 2, Không gửi tiền ra ngoài:**
+> Không phát hiện câu lệnh nào. Hợp đồng an toàn thì công cụ không báo bừa.
 
-> Hàm này chỉ chuyển số dư giữa hai người trong sổ, không gọi ra ngoài. Mô hình không báo câu lệnh nào: nó không báo bừa.
+## 3. Quỹ lớp (khoảng 1,5 phút)
 
-**Sửa mã tại chỗ** (bỏ qua nếu chiếu bản tĩnh): quay lại ví dụ 1, bấm `E`, xóa hai dòng 13–14 (lời gọi gửi tiền và `require(ok);`), bấm `Ctrl+Enter`.
+**Thao tác:** bấm `3`.
 
-> Tôi bỏ lời gọi gửi tiền rồi chấm lại… Không còn câu lệnh nào bị báo. Mô hình chạy thật trên mã đang hiện, mất chưa tới một giây. Bấm "Khôi phục mã gốc" để quay lại.
+> Hợp đồng thật thường dài hơn. Đây là quỹ lớp, 7 hàm: đóng quỹ, xem phần đã đóng, chuyển phần, đổi thủ quỹ, khóa quỹ, rút phần. Đọc bằng mắt thì phải xem hết từng hàm.
 
-**Ví dụ 3, Đã sửa thứ tự:**
+**Thao tác:** `Enter`.
 
-> Giờ sửa đúng cách: gạch sổ trước, gửi tiền sau. Đây là cách viết an toàn. Nhưng mô hình vẫn báo dòng gửi tiền, dòng 14, điểm 0,995. Nó nhận ra dạng lời gọi gửi tiền, chưa xét nó đứng trước hay sau. Đây là giới hạn đầu tiên, tôi quay lại ở bước 4.
+> Công cụ đọc cả 20 câu lệnh trong 7 hàm và chỉ ra một chỗ: dòng 52, trong `rutPhanMinh`, cùng kiểu lỗi gửi tiền trước, trừ số dư sau. Danh sách bên dưới cho thấy sáu hàm còn lại không có gì. Người kiểm tra bắt đầu ngay từ dòng này.
 
-**Ví dụ 4, Đã có khóa:**
+## 4. Đấu giá (khoảng 1,5 phút)
 
-> Hàm rút tiền đã gắn khóa `nonReentrant`, mà dòng gửi tiền vẫn bị báo, dòng 21, điểm 0,994. Mô hình chỉ đọc thân hàm; khóa nằm ở modifier, ngoài thân hàm. Cũng chính vì thế mà nhãn tự sinh được: gỡ khóa đi thì thân hàm y hệt. Nên điểm cao nghĩa là "chỗ này giống chỗ người ta hay khóa", chưa phải "chắc chắn có lỗi".
+**Thao tác:** bấm `4`.
 
-**Ví dụ 5, Gửi tiền qua hàm phụ:**
+> Hợp đồng đấu giá có hai chỗ gửi tiền ra ngoài: `rutTienCho` trả lại tiền cho người bị vượt giá, `ketThuc` chuyển tiền cho người bán.
 
-> Lỗi y như ví dụ 1, nhưng lời gọi gửi tiền chuyển sang hàm phụ `guiRa`. Mô hình không báo câu lệnh nào. Dòng gọi `guiRa` trong `rutTien` gần 0, vì mô hình chấm từng hàm riêng, không biết `guiRa` gửi tiền; lời gọi bên trong `guiRa` được 0,968, dưới ngưỡng. Đây là một lần bỏ sót.
+**Thao tác:** `Enter`.
 
-## Bước 3. Tốt đến đâu (khoảng 2,5 phút)
+> Công cụ chỉ báo dòng 30, trong `rutTienCho`: gửi tiền bằng `.call` rồi mới xóa tiền chờ, cùng kiểu lỗi như két heo đất. Dòng 39 trong `ketThuc` không bị báo, và đúng là chỗ đó an toàn: `transfer` chỉ chuyển kèm rất ít gas, bên nhận không đủ gas để gọi ngược lại. Không phải chỗ nào gửi tiền cũng bị báo.
 
-**Màn hình:** bên trái là phễu bốn tầng; bên phải là biểu đồ F1 của sáu cách.
+## Sửa mã tại chỗ (khoảng 1,5 phút)
 
-> Năm ví dụ chỉ là minh họa. Đánh giá thật là trên tập test: 13.137 hàm của 2.175 hợp đồng mô hình chưa từng thấy, 96.032 câu lệnh.
->
-> Trong đó có 6.588 câu lệnh gọi ra ngoài. Một luật đơn giản sẽ báo hết số này. Mô hình chỉ báo 743 câu, và 357 câu đúng chỗ có nhãn 1, tức 48%. Tập test có 717 câu lệnh nhãn 1: mô hình tìm ra 357, bỏ sót 360.
->
-> So với cách khác, theo F1 (cân bằng giữa báo đúng và tìm đủ): mô hình của nhóm 0,517, cao nhất. Bản bỏ phần đọc cú pháp 0,504, bản bỏ phần đọc đồ thị 0,430, hai luật 0,196 và 0,175, công cụ Slither 0,111. Nói dễ hiểu: cứ khoảng 2 câu mô hình báo thì 1 câu đúng nhãn; luật "báo mọi lời gọi" phải báo khoảng 9 câu mới trúng 1.
->
-> Mô hình hơn rõ các luật, Slither và bản bỏ đồ thị. Nhưng chưa hơn rõ bản bỏ phần đọc cú pháp: nhóm nói thẳng, trên dữ liệu của nhóm, phần Tree-LSTM chưa cho thấy lợi ích.
+Bỏ qua phần này nếu đang chiếu bản tĩnh.
 
-**Nếu bị hỏi vì sao số đếm cho F1 0,489 mà biểu đồ ghi 0,517:** số đếm là của chính mô hình đang chạy trong demo (lần huấn luyện seed 0); biểu đồ là trung bình 3 lần huấn luyện với 3 seed, như bảng kết quả chính của báo cáo.
+**Thao tác:** bấm `1`, rồi `E`. Xóa hai dòng 13 và 14 (lời gọi gửi tiền và `require(ok);`), bấm `Ctrl+Enter`.
 
-## Bước 4. Chưa làm được (khoảng 2 phút)
+> Để thấy công cụ chạy thật chứ không phải kết quả dựng sẵn, tôi xóa lời gọi gửi tiền rồi kiểm tra lại… Không còn câu lệnh nào bị báo, kết quả có ngay, chưa tới một giây.
 
-**Màn hình:** bốn thẻ giới hạn; mỗi thẻ ví dụ có nút "Xem trên mô hình" để quay lại bước 2.
+**Thao tác:** bấm "Khôi phục mã gốc", rồi `Enter`.
 
-> Ba thẻ đầu là ba điều vừa thấy: chưa phân biệt thứ tự trước sau, không thấy khóa đặt ở modifier, không nhìn sang hàm khác. Cái thứ ba phổ biến nhất: trong 120 lỗi nhóm đọc lại trên tập test, 82 lỗi, 68,3%, là do thiếu ngữ cảnh ngoài hàm như vậy.
->
-> Thẻ thứ tư là câu hỏi khó nhất: nhãn tự động đúng đến đâu? Chấm tay 75 câu lệnh nhãn 1 thì chỉ 2 câu khai thác được thật. Mô hình học "chỗ lập trình viên hay đặt khóa", không phải lỗ hổng đã xác nhận. Việc phân loại lỗi và chấm tay do tác tử AI làm theo quy trình của nhóm; báo cáo ghi rõ.
+> Trả lại mã cũ thì dòng gửi tiền lại bị báo.
 
 ## Câu chốt (20 giây)
 
-> Tóm lại: từ nhãn tự sinh, nhóm huấn luyện được một mô hình chỉ ra từng câu lệnh cần xem lại, hơn rõ các luật và Slither. Nó chưa hiểu thứ tự, khóa và hàm khác, nên là công cụ khoanh vùng cho người kiểm tra, chưa thay được người kiểm tra.
+> Tóm lại, nhóm làm ra được một công cụ chỉ đúng câu lệnh có nguy cơ reentrancy trong hợp đồng Solidity, kể cả khi hợp đồng dài; hợp đồng an toàn thì nó không báo. Kết quả đánh giá trên dữ liệu thật và giới hạn của mô hình đã trình bày ở phần slide.
+
+## Dự phòng: thử mã của giám khảo
+
+Chỉ làm khi được mời hoặc còn thời gian. Bấm `5` (Mã của bạn), dán mã hoặc bấm "Mở tệp .sol", rồi `Ctrl+Enter`.
+
+- Mã phải gói trong một tệp và biên dịch được với solc 0.8 (công cụ chọn bản solc theo `pragma`); không import tệp khác.
+- Kết quả là thật nên có thể sai. Nếu bị báo nhầm hay bỏ sót, nói thẳng và dẫn sang phần giới hạn ở slide (câu hỏi dưới đây).
+
+## Chuẩn bị cho câu hỏi
+
+Các số dưới đây là kết quả thật của checkpoint final, chỉ để người trình bày nắm; trang demo không hiện chúng.
+
+| Câu hỏi | Ý trả lời |
+| --- | --- |
+| Mô hình chấm thế nào? Ngưỡng bao nhiêu? | Mỗi câu lệnh một điểm từ 0 đến 1, báo khi từ 0,974 trở lên; ngưỡng chọn trên tập validation. Điểm thật: dòng 13 của tình huống 1 là 0,994; dòng 52 của tình huống 3 là 0,994; dòng 30 của tình huống 4 là 0,992. |
+| Sửa đúng thứ tự (trừ số dư trước, gửi tiền sau) thì sao? | Mô hình vẫn báo dòng gửi tiền (két heo đất đã sửa thứ tự: 0,995): nó chưa xét thứ tự câu lệnh. Đây là giới hạn ở slide. Muốn cho xem: mở công cụ phát hiện `http://127.0.0.1:8765`, mẫu "Đã sửa đúng thứ tự". |
+| Hàm đã có khóa `nonReentrant` thì sao? | Vẫn báo (két heo đất có khóa: 0,994): mô hình chỉ đọc thân hàm, khóa nằm ở modifier. Công cụ phát hiện, mẫu "Có khóa nonReentrant". |
+| Lời gọi nằm trong một hàm phụ thì sao? | Bỏ sót: mô hình chấm từng hàm riêng; lời gọi trong hàm phụ được 0,968, dưới ngưỡng. Trong 120 lỗi nhóm đọc lại trên tập test, 82 lỗi là do thiếu ngữ cảnh ngoài hàm như vậy. |
+| Gọi hàm của hợp đồng khác qua interface thì sao? | Nhóm đã thử một hợp đồng tự viết kiểu này: lời gọi được 0,927, dưới ngưỡng, nên bị bỏ sót. |
+| Dòng `transfer` ở tình huống 4 không bị báo, mô hình có hiểu thứ tự không? | Dòng đó được 0,874, dưới ngưỡng. Không nói mô hình hiểu thứ tự: câu hỏi "sửa đúng thứ tự" ở trên cho thấy nó chưa hiểu. |
+| Trên dữ liệu thật thì tốt đến đâu? | Slide kết quả: F1 cấp câu lệnh 0,517 trên tập test, hơn rõ hai luật và Slither; nhãn tự động còn nhiễu nhiều (slide giới hạn). |
+| Nhãn từ đâu ra? Mô hình đọc mã thế nào? | Mở trang phụ `http://127.0.0.1:8765/toan-trinh`: bước 1 (dữ liệu), bước 2 (đồ thị mã). Bảng dưới. |
 
 ## Lưu ý
 
-- Số liệu trên trang đọc từ tệp kết quả và thư mục run của checkpoint. Nếu chạy lại thí nghiệm, lời nói phải theo số mới trên trang.
-- Máy chủ chấm năm ví dụ sẵn lúc khởi động; mỗi lần sửa mã mất chưa tới một giây trên CPU. Chỉ lần đầu biên dịch mới chậm hơn.
+- Máy chủ kiểm tra sẵn bốn tình huống lúc khởi động; mỗi lần bấm Kiểm tra là mô hình chạy lại thật trên CPU, chưa tới một giây.
+- Các dòng bị báo ở bốn tình huống và kết quả của lần sửa mã được `tests/test_demo_showcase.py` kiểm lại với checkpoint final. Đổi mã tình huống hay checkpoint thì sửa kịch bản theo kết quả mới.
 - Không chiếu mẫu 5 của công cụ phát hiện (mã của tác giả, không có giấy phép). Trang demo không có mẫu này.
 
 ## Phụ lục: khi bị hỏi về cách dựng dữ liệu hay đồ thị

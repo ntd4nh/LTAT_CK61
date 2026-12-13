@@ -50,23 +50,23 @@ Xuất từng phần thành PDF riêng rồi ghép theo thứ tự ở mục 1, 
 
 ## 4. Video demo
 
-Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là tiêu chí hoàn thành còn lại của R-06. Video chỉ cần phần demo, không cần quay lại toàn bộ slide. Phần demo có khung 15 phút, nên video quay **trang demo mô hình** (`implement/docs/demo-guide.md` mục 10): bốn bước xoay quanh mô hình nhóm đã huấn luyện, nó làm được gì, tốt đến đâu và chưa làm được gì.
+Video demo thay cho buổi diễn tập (Danh yêu cầu ngày 11/12); đây là tiêu chí hoàn thành còn lại của R-06. Video chỉ cần phần demo, không cần quay lại toàn bộ slide. Phần demo có khung 15 phút, nên video quay **trang demo** (`implement/docs/demo-guide.md` mục 10): mô hình nhóm đã huấn luyện chạy trực tiếp trên bốn hợp đồng tự viết và chỉ ra câu lệnh có nguy cơ reentrancy.
 
 **Chuẩn bị**
 
-- Quay trên máy có checkpoint final (máy của Danh, hoặc máy đã chép checkpoint và thư mục run theo `implement/docs/demo-guide.md` mục 8).
+- Quay trên máy có checkpoint final (máy của Danh, hoặc máy đã chép checkpoint theo `implement/docs/demo-guide.md` mục 8).
 - Đợi máy rảnh: không quay khi đang huấn luyện trên GPU, vì giao diện sẽ chậm.
 - Ở gốc repo chạy `.\run-demo.ps1`. Trình duyệt tự mở `http://127.0.0.1:8765/demo`; đợi cửa sổ dòng lệnh in "Trang demo sẵn sàng", rồi bấm `F` để toàn màn hình.
 - Chỉ quay cửa sổ trình duyệt. Cửa sổ dòng lệnh có đường dẫn chứa tên tài khoản máy, đừng để lọt vào hình.
 - Công cụ quay, chọn một: Snipping Tool của Windows 11 (chế độ Record, chọn vùng cửa sổ trình duyệt); Xbox Game Bar (`Win + Alt + R`, quay cửa sổ đang mở); hoặc OBS Studio. Bật micro để nói kèm.
 
-**Kịch bản** (khoảng 12 phút, còn dư khoảng 3 phút trong khung 15 phút): [kich-ban-demo.md](kich-ban-demo.md), mỗi bước một đoạn lời dẫn, số liệu lấy đúng từ trang. Chuyển bước bằng `→`; ở bước 2, chọn ví dụ bằng chuột và có một lần sửa mã tại chỗ.
+**Kịch bản** (khoảng 9 phút, còn dư khoảng 6 phút trong khung 15 phút cho hỏi đáp): [kich-ban-demo.md](kich-ban-demo.md), mỗi tình huống một đoạn lời dẫn, kèm ý trả lời cho các câu hỏi về giới hạn. Chọn tình huống bằng phím `1`–`4`, bấm `Enter` để kiểm tra; cuối cùng có một lần sửa mã tại chỗ.
 
 **Khi bị hỏi thêm** về cách dựng dữ liệu, đồ thị hay tái lập: mở trang phụ `http://127.0.0.1:8765/toan-trinh` ở đúng bước được hỏi (bảng ở phụ lục của kịch bản). Không quay trang này trong video chính.
 
 **Lưu ý**
 
-- Trang demo chỉ dùng hợp đồng `HeoDat` do nhóm tự viết, nên quay công khai được. Không quay mẫu 5 của công cụ phát hiện: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép.
+- Bốn tình huống của trang demo đều là hợp đồng do nhóm tự viết, nên quay công khai được. Không quay mẫu 5 của công cụ phát hiện: mã của nó lấy từ dữ liệu của tác giả, không có giấy phép.
 - Máy không có checkpoint hoặc giao diện không chạy được: mở `implement/results/demo/demo-mo-hinh.html` (bản tĩnh, kết quả chạy sẵn, không sửa mã được) và nói rõ trong video.
 - Video là tệp lớn, không đưa vào Git. Sau khi có video, ghi nơi lưu vào báo cáo R-06 rồi đóng R-06.
 

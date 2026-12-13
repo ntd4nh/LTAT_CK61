@@ -13,8 +13,9 @@
 
 API: ``GET /api/info``, ``GET /api/sample/<id>``, ``POST /api/analyze`` (JSON ``{"source", "filename", "sample"}``).
 
-Trang demo mô hình ``/demo`` (R-06, ``sbpvd.demo.showcase``): ``GET /api/showcase`` (thẻ mô hình, kết quả trên test,
-năm ví dụ ``HeoDat`` đã chấm sẵn); sửa mã trên trang thì gọi ``/api/analyze``. Đây là trang mở mặc định khi khởi động.
+Trang demo ``/demo`` (R-06, ``sbpvd.demo.showcase``): ``GET /api/showcase`` (bốn hợp đồng tình huống, đã kiểm tra
+sẵn lúc khởi động) và ``POST /api/check`` (JSON ``{"source", "filename"}``: kiểm tra một hợp đồng, mỗi câu lệnh kèm
+``flag`` theo ngưỡng của checkpoint và loại lời gọi ra ngoài). Đây là trang mở mặc định khi khởi động.
 
 Trang toàn trình ``/toan-trinh`` (R-06, ``sbpvd.demo.journey``, trang phụ khi hỏi đáp): ``GET /api/overview`` (số
 liệu đọc từ repo) và ``GET /api/journey/<id>`` (mẫu d1–d4 chạy qua dữ liệu, đồ thị và mọi checkpoint final).
@@ -217,15 +218,23 @@ class DemoApp:
         return self._overview
 
     def showcase(self) -> dict[str, Any]:
-        """Dữ liệu trang demo mô hình; năm ví dụ chấm một lần rồi nhớ."""
+        """Dữ liệu trang demo; bốn tình huống kiểm tra một lần rồi nhớ."""
         with self.lock:
             if self._showcase is None:
-                data = S.build_showcase(self.root, checkpoint=self.model["checkpoint"], run_id=self.model["run_id"],
-                                        threshold=self.threshold, mock=self.model["mock"], scorer=self.scorer,
-                                        compiler=self.compiler)
+                data = S.build_showcase(run_id=self.model["run_id"], threshold=self.threshold,
+                                        mock=self.model["mock"], scorer=self.scorer, compiler=self.compiler)
                 data["model"]["device"] = self.model["device"]
                 self._showcase = data
             return self._showcase
+
+    def check(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Kiểm tra một hợp đồng cho trang demo (``POST /api/check``)."""
+        source = payload.get("source")
+        if not isinstance(source, str) or not source.strip():
+            raise DemoError(ExitCode.USAGE, "chưa có mã Solidity để kiểm tra")
+        with self.lock:
+            return S.run_example(source, self.scorer, threshold=self.threshold,
+                                 filename=clean_filename(payload.get("filename")), compiler=self.compiler)
 
     def journey(self, sid: str) -> dict[str, Any] | None:
         """Kết quả trang toàn trình của một mẫu (d1–d4); None nếu không có mẫu. Tính một lần rồi nhớ."""
@@ -358,7 +367,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- POST --------------------------------------------------------------------
     def do_POST(self) -> None:  # noqa: N802
-        if urlsplit(self.path).path != "/api/analyze":
+        route = {"/api/analyze": self.app.analyze, "/api/check": self.app.check}.get(urlsplit(self.path).path)
+        if route is None:
             self._error(HTTPStatus.NOT_FOUND, ExitCode.FILE_NOT_FOUND, "not_found", "không có đường dẫn này")
             return
         try:
@@ -388,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(HTTPStatus.BAD_REQUEST, ExitCode.USAGE, "bad_request", "yêu cầu không phải JSON hợp lệ")
             return
         try:
-            self._json(HTTPStatus.OK, self.app.analyze(payload))
+            self._json(HTTPStatus.OK, route(payload))
         except DemoError as exc:
             if exc.code == ExitCode.NO_SCORER:
                 self._error(HTTPStatus.INTERNAL_SERVER_ERROR, exc.code, "internal", exc.message)
