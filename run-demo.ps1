@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-  Mở giao diện web của demo: trang demo mô hình (R-06) và công cụ phát hiện (X-06).
+  Mở giao diện web của demo: trang demo (R-06) và công cụ phát hiện (X-06).
 
 .DESCRIPTION
-  Gọi `python -m sbpvd.demo.webapp` trong implement/. Trình duyệt tự mở trang demo mô hình
-  http://127.0.0.1:8765/demo (4 bước, dùng khi trình bày); đợi cửa sổ này in "Trang demo sẵn sàng".
+  Gọi `python -m sbpvd.demo.webapp` trong implement/. Trình duyệt tự mở trang demo
+  http://127.0.0.1:8765/demo (dùng khi trình bày); đợi cửa sổ này in "Trang demo sẵn sàng".
   Công cụ phát hiện ở http://127.0.0.1:8765, trang phụ khi hỏi đáp ở http://127.0.0.1:8765/toan-trinh.
   Dừng bằng Ctrl+C trong cửa sổ này. Hướng dẫn: implement/docs/demo-guide.md, mục 9 đến 11.
 

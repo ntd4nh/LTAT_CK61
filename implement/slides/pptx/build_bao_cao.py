@@ -859,43 +859,38 @@ def part4(d):
             "(modifier, hàm nội bộ, khai báo). Đúng nhược điểm N2: mô hình chỉ thấy thân hàm.", size=17)
 
     sc = showcase()
-    sm, st = sc["model"], sc["test"]
-    tau = r3(f"{sm['threshold']:.4f}".replace(".", ","))
-    def ex(i):
-        """(tiêu đề, dòng bị báo, điểm cao nhất) của ví dụ thứ i trên trang demo."""
-        e = sc["examples"][i]
-        ss = e["result"]["statements"]
-        top = max(ss, key=lambda x: x["score"])
-        hits = [x["start_line"] for x in ss if x["score"] >= sm["threshold"]]
-        return e["title"], hits, r3(f"{top['score']:.4f}".replace(".", ","))
-    exs = [ex(i) for i in range(5)]
-    assert [bool(h) for _, h, _ in exs] == [True, False, True, True, False], "kết quả ví dụ đổi: sửa chữ trên trang Demo"
-    s = d.slide("Demo: mô hình nhóm huấn luyện làm được gì",
-                "Khung 15 phút, kịch bản khoảng 12 phút ở slides/kich-ban-demo.md. Chạy .\\run-demo.ps1 ở gốc repo: trình "
-                "duyệt tự mở http://127.0.0.1:8765/demo; đợi dòng 'Trang demo sẵn sàng', bấm F, chuyển bước bằng phím mũi "
-                "tên phải. Bước 2 chọn ví dụ bằng chuột; có một lần sửa mã tại chỗ (ví dụ 1, xóa dòng 13–14 rồi Ctrl+Enter: "
-                "không còn câu lệnh nào bị báo). Ví dụ 3 và 4 vẫn bị báo, ví dụ 5 bị bỏ sót: nói thẳng đây là kết quả thật. "
-                "Phễu ở bước 3 là số đếm của chính checkpoint trong demo (seed 0); biểu đồ F1 là trung bình 3 lần huấn luyện. "
-                "Máy không có checkpoint: mở results/demo/demo-mo-hinh.html (bản tĩnh, kết quả chạy sẵn). Khi bị hỏi về dữ "
-                "liệu hay đồ thị: mở trang phụ /toan-trinh ở đúng bước được hỏi.")
+    cases = {e["id"]: e for e in sc["examples"]}
+    def hits(cid):
+        """Dòng bị báo của một tình huống trên trang demo (kết quả chạy sẵn bằng checkpoint final)."""
+        return [x["start_line"] for x in cases[cid]["result"]["statements"] if x["flag"]]
+    assert {c: hits(c) for c in cases} == {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}, \
+        "kết quả tình huống đổi: sửa chữ trên trang Demo"
+    nfn = len(cases["quylop"]["result"]["functions"])
+    s = d.slide("Demo: công cụ phát hiện chạy thật",
+                "Khung 15 phút, kịch bản khoảng 9 phút ở slides/kich-ban-demo.md. Chạy .\\run-demo.ps1 ở gốc repo: trình "
+                "duyệt tự mở http://127.0.0.1:8765/demo; đợi dòng 'Trang demo sẵn sàng', bấm F. Chọn tình huống bằng phím "
+                "1–4, bấm Enter để mô hình kiểm tra; trang không hiện điểm hay ngưỡng. Cuối cùng sửa mã tại chỗ: tình huống 1, "
+                "bấm E, xóa dòng 13–14 rồi Ctrl+Enter: không còn câu lệnh nào bị báo. Câu hỏi về giới hạn (sửa đúng thứ tự, "
+                "khóa ở modifier, hàm phụ) có ý trả lời trong kịch bản. Máy không có checkpoint: mở "
+                "results/demo/demo-mo-hinh.html (bản tĩnh, kết quả chạy sẵn). Khi bị hỏi về dữ liệu hay đồ thị: mở trang phụ "
+                "/toan-trinh ở đúng bước được hỏi.")
     code(s, L, 1.3, 7.45, 1.4, [
         ".\\run-demo.ps1                     # ở gốc repo, tự mở /demo",
         "#   bản tĩnh: results/demo/demo-mo-hinh.html",
         "python -m sbpvd.demo.showcase --snapshot   # sinh lại",
     ], size=13)
-    d.box(s, L, 3.2, 7.45, 3.4, "blue", "4 bước trên trang", [
-        f"**1. Mô hình:** học trên {vi(sm['train_graphs'])} hàm, {vi(sm['params'])} tham số; F1 và loss qua từng epoch",
-        "**2. Thử trực tiếp:** 5 hợp đồng HeoDat nhóm tự viết; sửa mã, chấm lại tại chỗ",
-        f"**3. Tốt đến đâu:** trên test, {vi(st['candidates'])} lời gọi ra ngoài → mô hình báo "
-        f"{vi(st['flagged'])} → đúng {vi(st['tp'])}; so với B2, B3, luật, Slither",
-        "**4. Chưa làm được:** thứ tự trước sau, khóa ở modifier, hàm khác, nhãn chưa xác nhận",
+    d.box(s, L, 3.2, 7.45, 3.4, "blue", "Trên trang", [
+        "**Bốn hợp đồng nhóm tự viết:** chọn bằng phím 1–4, bấm Enter để mô hình kiểm tra",
+        "**Kết quả:** dòng có nguy cơ tô đỏ ngay trong mã, kèm câu lệnh đó làm gì và nguy cơ bị gọi ngược lại",
+        "**Sửa mã tại chỗ:** xóa lời gọi gửi tiền thì không còn bị báo",
+        "**Mã của giám khảo:** dán mã hoặc mở tệp .sol",
     ], size=15, spacing=12)
-    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", f"Năm ví dụ (τ = {tau})", [
-        f"**1. {exs[0][0]}:** báo dòng {exs[0][1][0]}, **{exs[0][2]}**",
-        f"**2. {exs[1][0]}:** không báo câu lệnh nào",
-        f"**3. {exs[2][0]}:** vẫn bị báo, **{exs[2][2]}**: chưa xét thứ tự",
-        f"**4. {exs[3][0]}:** vẫn bị báo, **{exs[3][2]}**: không thấy modifier",
-        f"**5. {exs[4][0]}:** không báo (cao nhất {exs[4][2]}): bỏ sót",
+    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Bốn tình huống", [
+        f"**1. {cases['loi']['title']}:** báo đúng dòng gửi tiền (dòng {hits('loi')[0]})",
+        f"**2. {cases['antoan']['title']}:** không báo câu lệnh nào",
+        f"**3. {cases['quylop']['title']} ({nfn} hàm):** báo đúng một dòng (dòng {hits('quylop')[0]})",
+        f"**4. {cases['daugia']['title']}:** hai chỗ gửi tiền, chỉ báo chỗ dùng .call (dòng {hits('daugia')[0]}); "
+        "chỗ dùng transfer không bị báo",
     ], size=15)
 
 

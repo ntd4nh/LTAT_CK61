@@ -1,4 +1,4 @@
-# Bàn giao: hiện trạng sau khi làm xong demo mô hình (13/12)
+# Bàn giao: hiện trạng sau khi viết lại trang demo (13/12)
 
 Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
 
@@ -6,7 +6,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 
 **Phần triển khai đã xong, chỉ còn phần trình bày.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng hai việc mở rộng X-01 và X-06. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
-- Phần demo gộp vào `main` ở commit 386f89a (đã push). Không có nhánh nào đang làm dở.
+- Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124). Không có nhánh nào đang làm dở.
 - **Phạm vi mở rộng** (Danh chốt ngày 11/12): dừng ở X-01 và X-06; không làm X-02, X-03, X-04, X-05, X-07. Kế hoạch không sửa.
 - **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01; `run_full --verify` đạt.
 - **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
@@ -36,35 +36,36 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | --- | --- | --- | --- |
 | Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
-| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu; ngân hàng 32 câu hỏi; hai trang demo kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
+| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu; ngân hàng 32 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
 | X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
 
 ## 2. Demo khi trình bày
 
-Phần demo có khung 15 phút. Danh xem bản 8 bước (`/toan-trinh`) và thấy quá phức tạp, nên demo chính là **trang demo mô hình**. Trang này chỉ nói về mô hình đã huấn luyện: nó được làm ra thế nào, làm được gì, tốt đến đâu và chưa làm được gì.
+Phần demo có khung 15 phút. Danh chốt hướng ngày 13/12: cách nhóm làm đã nằm ở slide, nên demo chỉ cho xem **kết quả nhóm làm được**: công cụ phát hiện chạy thật và chỉ đúng câu lệnh có nguy cơ reentrancy. Trang demo không hiện điểm, ngưỡng, biểu đồ hay số liệu đánh giá. Hai hướng trước (trang toàn trình 8 bước, rồi trang demo mô hình 4 bước có biểu đồ huấn luyện và giới hạn) đều đã bị thay.
 
-| | Trang demo mô hình (chính) | Trang toàn trình (phụ) |
+| | Trang demo (chính) | Trang toàn trình (phụ) |
 | --- | --- | --- |
 | Mở | `.\run-demo.ps1` ở gốc repo, tự mở `http://127.0.0.1:8765/demo` | `http://127.0.0.1:8765/toan-trinh` |
-| Nội dung | 4 bước: mô hình; thử trực tiếp trên 5 hợp đồng `HeoDat` tự viết, sửa mã và chấm lại tại chỗ; kết quả trên test; giới hạn | 8 bước đi qua mọi phần việc, có mã việc |
-| Dùng khi | Video và buổi trình bày, theo kịch bản khoảng 12 phút | Chỉ khi bị hỏi thêm về dữ liệu, đồ thị hay tái lập |
+| Nội dung | 4 hợp đồng tình huống tự viết và khung "Mã của bạn"; bấm Kiểm tra, dòng có nguy cơ tô đỏ trong mã, kèm câu lệnh làm gì; sửa mã tại chỗ | 8 bước đi qua mọi phần việc, có mã việc |
+| Dùng khi | Video và buổi trình bày, theo kịch bản khoảng 9 phút | Chỉ khi bị hỏi thêm về dữ liệu, đồ thị hay tái lập |
 | Bản tĩnh dự phòng | `implement/results/demo/demo-mo-hinh.html` | `implement/results/demo/toan-trinh.html` |
 | Mã | `implement/src/sbpvd/demo/showcase.py`, `web_static/showcase.*` | `implement/src/sbpvd/demo/journey.py`, `web_static/journey.*` |
 
-- **Tài liệu:** kịch bản ở `implement/slides/kich-ban-demo.md`; cách quay video ở `implement/slides/README.md` mục 4; chi tiết hai trang ở `implement/docs/demo-guide.md` mục 10 và 11.
-- **Kết quả năm ví dụ** với checkpoint final, ngưỡng τ = 0,974:
-  - rút tiền có lỗi: báo dòng 13 (0,994);
-  - không gửi tiền ra ngoài: không báo;
-  - đã sửa thứ tự: vẫn báo, dòng 14 (0,995);
-  - đã có khóa: vẫn báo, dòng 21 (0,994);
-  - gửi tiền qua hàm phụ: không báo. Lời gọi trong hàm phụ được 0,968, sát ngưỡng.
+- **Tài liệu:** kịch bản ở `implement/slides/kich-ban-demo.md`, có bảng ý trả lời cho câu hỏi về điểm, ngưỡng và giới hạn; cách quay video ở `implement/slides/README.md` mục 4; chi tiết hai trang ở `implement/docs/demo-guide.md` mục 10 và 11.
+- **Kết quả bốn tình huống** với checkpoint final, ngưỡng τ = 0,974:
+  - két heo đất (`rutTien` gửi tiền trước, trừ số dư sau): báo dòng 13 (0,994);
+  - két heo đất an toàn (chỉ chuyển tiền trong sổ): không báo;
+  - quỹ lớp, 7 hàm, 20 câu lệnh: báo đúng dòng 52 trong `rutPhanMinh` (0,994);
+  - đấu giá, hai chỗ gửi tiền: báo dòng 30 dùng `.call` (0,992), không báo dòng 39 dùng `transfer` (0,874);
+  - sửa mã: ở tình huống 1, xóa dòng 13–14 thì không còn câu lệnh nào bị báo.
 
-  Ví dụ 3 và 4 cho thấy mô hình không xét thứ tự câu lệnh và không biết modifier khóa. Ví dụ 5 cho thấy mô hình thiếu ngữ cảnh ngoài hàm. Khi có checkpoint, `implement/tests/test_demo_showcase.py` kiểm đúng các kết quả này.
-- **Khi đổi ví dụ hoặc checkpoint:**
+  Khi có checkpoint, `implement/tests/test_demo_showcase.py` kiểm đúng các kết quả này; test cũng báo lỗi nếu bản tĩnh không còn khớp mã của các tình huống.
+- **Giới hạn không chiếu trên trang** mà để trong ý trả lời của kịch bản: sửa đúng thứ tự vẫn bị báo (0,995), có khóa `nonReentrant` vẫn bị báo (0,994), lời gọi trong hàm phụ bị bỏ sót (0,968), gọi hợp đồng khác qua interface bị bỏ sót (0,927). Muốn cho xem thì mở công cụ phát hiện, mẫu d2 và d3.
+- **Khi đổi tình huống hoặc checkpoint:**
   1. Trong `implement/`, chạy `python -m sbpvd.demo.showcase --snapshot` để sinh lại bản tĩnh.
-  2. Dựng lại bộ PPTX. Script đọc kết quả ví dụ từ bản tĩnh và dừng nếu kết quả không còn khớp chữ trên trang 30.
+  2. Dựng lại bộ PPTX. Script đọc kết quả tình huống từ bản tĩnh và dừng nếu kết quả không còn khớp chữ trên trang 30.
   3. Sửa kịch bản theo kết quả mới.
-- **Cần cả thư mục run:** trang demo đọc `summary.json`, `train_log.jsonl` và `metrics-test.json` để vẽ biểu đồ huấn luyện và phễu trên test. Máy chỉ có `checkpoint.pt` thì hai phần đó ghi là không có.
+- **Chỉ cần `checkpoint.pt`:** trang demo không đọc thư mục run nữa.
 - **Công cụ phát hiện của X-06** vẫn ở `http://127.0.0.1:8765/`. Không quay mẫu 5 của công cụ này, vì mã của nó lấy từ dữ liệu của tác giả.
 
 ## 3. Checkpoint final và các tệp ngoài Git
@@ -89,7 +90,7 @@ Phần demo có khung 15 phút. Danh xem bản 8 bước (`/toan-trinh`) và th�
   GVHD và ngày điền trong hàm `opening` của `implement/slides/pptx/build_bao_cao.py`, rồi dựng lại. Không sửa tay tệp PPTX.
 - **Đọc lại nội dung do agent viết:** phần 4 (cả mục 4.9), mở đầu, kết luận, bảng đối chiếu rubric và kịch bản demo. Phần chấm tay nhãn (`label-audit`) và phân tích lỗi do tác tử AI chấm, chưa có chuyên gia xác nhận; báo cáo đã ghi rõ điều này.
 
-**Đề xuất chưa quyết:** thêm khoảng 30 giây vào đầu kịch bản demo, giải thích vì sao không dò reentrancy bằng mắt được. Ba lý do: lỗi thường trải qua nhiều hàm hoặc nhiều hợp đồng; mã quá nhiều để đọc hết; hợp đồng đã đưa lên blockchain thì không sửa được. Giám khảo dễ hỏi câu này. Chưa làm, đang chờ Danh quyết định.
+**Đề xuất đã bỏ:** thêm 30 giây vào đầu kịch bản demo để giải thích vì sao không dò reentrancy bằng mắt được. Danh quyết định ngày 13/12 là không thêm, vì phần này không thuộc trọng tâm của demo.
 
 ## 5. Ghi chú cho AI agent
 
@@ -103,6 +104,6 @@ Phần demo có khung 15 phút. Danh xem bản 8 bước (`/toan-trinh`) và th�
 - Không tính chỉ số nào trên tập test ngoài các lần chạy đã ghi trong registry. Không gọi lại `run_full` trừ khi kèm `--verify` hoặc `--reproduce`. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
 - Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, gói dữ liệu ở gốc repo, thông tin cá nhân.
 - Không đưa mẫu 5 (`d5`) hay bất kỳ mã nào lấy từ dữ liệu của tác giả vào trang demo, bản tĩnh hay video công khai.
-- Không thêm bước, mã việc hay số liệu phụ vào trang `/demo`; chi tiết để ở `/toan-trinh`.
+- Không thêm điểm, ngưỡng, số liệu, biểu đồ hay bước vào trang `/demo`: trang chỉ cho xem công cụ chạy thật. Số liệu để ở slide, chi tiết cách làm ở `/toan-trinh`.
 - Không ghi ai trình bày phần nào vào slide (nhóm không chia vai).
 - Không sửa kế hoạch (`plan/ke-hoach-du-an.md`) nếu người dùng không yêu cầu.

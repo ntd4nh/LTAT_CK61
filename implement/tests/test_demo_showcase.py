@@ -1,12 +1,11 @@
-"""Test trang demo mô hình (R-06, ``sbpvd.demo.showcase``).
+"""Test trang demo ``/demo`` (R-06, ``sbpvd.demo.showcase``): công cụ phát hiện chạy thật trên hợp đồng tình huống.
 
-1. Thẻ mô hình và số đếm trên test đọc từ thư mục run giả (``summary.json``, ``train_log.jsonl``,
-   ``metrics-test.json``) và cấu hình final giả; không làm lộ đường dẫn checkpoint tuyệt đối.
-2. So sánh, giới hạn, câu chuyện dữ liệu đọc được từ tệp đã có trong repo.
-3. Năm ví dụ ``HeoDat`` biên dịch được (solc 0.8.34 đã cài) và câu lệnh gọi ra ngoài nằm đúng dòng mà kịch bản nói
-   (chấm bằng bộ chấm điểm GIẢ).
-4. Bản HTML tĩnh tự chứa; các đường dẫn ``/demo``, ``/showcase.*``, ``/api/showcase`` của máy chủ web.
-5. Với checkpoint final thật (không có thì bỏ qua): ví dụ nào bị báo, ví dụ nào không, đúng như kịch bản demo.
+1. Bốn tình huống biên dịch được (solc 0.8.34 đã cài); câu lệnh gọi ra ngoài nằm đúng dòng kịch bản nói, kèm đúng
+   loại lời gọi; ``flag`` tính theo ngưỡng được truyền vào (chấm bằng bộ chấm điểm GIẢ).
+2. Dữ liệu của trang chỉ có mô hình và tình huống, không có ngưỡng hay số liệu đánh giá; lỗi biên dịch ghi vào kết quả.
+3. Bản HTML tĩnh tự chứa; bản tĩnh trong repo khớp mã của bốn tình huống và kết quả kịch bản nói.
+4. Máy chủ web: ``/demo``, ``/showcase.*``, ``GET /api/showcase``, ``POST /api/check`` (mã gốc, mã đã sửa, lỗi).
+5. Với checkpoint final thật (không có thì bỏ qua): tình huống nào bị báo, dòng nào, đúng như kịch bản demo.
 
 Chạy trong implement/: python -m pytest tests/test_demo_showcase.py
 """
@@ -25,10 +24,14 @@ import pytest
 from sbpvd.demo import journey as J
 from sbpvd.demo import showcase as S
 from sbpvd.demo import webapp as W
-from sbpvd.demo.pipeline import ROOT, load_scorer
+from sbpvd.demo.pipeline import ROOT, DemoError, ExitCode, load_scorer
 
 SAMPLES = ROOT / "demo" / "samples"
-CALL_LINE = {"loi": [13], "binhthuong": [], "dasua": [14], "cokhoa": [21], "hamphu": [18]}
+CALL_LINES = {"loi": {13: "low-level-call-value"}, "antoan": {}, "quylop": {52: "low-level-call-value"},
+              "daugia": {30: "low-level-call-value", 39: "transfer"}}
+EXPECTED = {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}   # kết quả của checkpoint final (kịch bản)
+EX = {e["id"]: e for e in S.EXAMPLES}
+FAKE = {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}  # bộ chấm giả chỉ báo câu lệnh có token `call`
 
 
 def fake_scorer(graphs):
@@ -37,91 +40,64 @@ def fake_scorer(graphs):
             for g in graphs for n in g["nodes"] if not n["virtual"]}
 
 
-def fake_run(root: Path, run_id: str = "tune-ssgnn-09-abc") -> Path:
-    run = root / "runs" / run_id
-    run.mkdir(parents=True)
-    (run / "checkpoint.pt").write_bytes(b"x")
-    (run / "summary.json").write_text(json.dumps({
-        "run_id": run_id, "method": "ssgnn", "seed": 0, "best_epoch": 2, "epochs_run": 3,
-        "val": {"f1": 0.6}, "checkpoint_path": "C:/Users/ai-do/runs/checkpoint.pt",
-        "data": {"train_graphs": 100, "val_graphs": 20, "train_positives": 7}}), encoding="utf-8")
-    (run / "train_log.jsonl").write_text("\n".join(json.dumps(r) for r in (
-        {"epoch": 1, "train_loss": 0.5, "val_loss": 0.3, "val_f1": 0.2, "seconds": 10.0},
-        {"epoch": 2, "train_loss": 0.2, "val_loss": 0.25, "val_f1": 0.6, "seconds": 11.0},
-        {"epoch": 3, "train_loss": 0.1, "val_loss": 0.4, "val_f1": 0.5, "seconds": 12.5})) + "\nkhông phải json\n",
-        encoding="utf-8")
-    (run / "metrics-test.json").write_text(json.dumps({
-        "seed": 0, "statement": {"tp": 3, "fp": 2, "fn": 4, "tn": 91, "precision": 0.6, "recall": 3 / 7, "f1": 0.5,
-                                 "support_pos": 7, "support_neg": 93},
-        "statement_candidates": {"tp": 3, "fp": 1, "fn": 4, "tn": 12}}), encoding="utf-8")
-    (root / "configs" / "experiments").mkdir(parents=True)
-    (root / "configs" / "experiments" / "ssgnn.yaml").write_text(
-        f"final: true\nselected_from: {run_id}\nparams: 1234\ncandidates: 5\n"
-        "config:\n  model:\n    d_h: 16\n    num_layers: 2\n    heads: 4\n", encoding="utf-8")
-    (root / "results").mkdir(parents=True)
-    (root / "results" / "tolerance-gpu.json").write_text(
-        json.dumps({"device_official": "cuda", "gpu_official": "NVIDIA GeForce RTX 5060 Laptop GPU"}), encoding="utf-8")
-    return run / "checkpoint.pt"
+def without_lines(source: str, drop: set[int]) -> str:
+    return "\n".join(line for i, line in enumerate(source.split("\n"), 1) if i not in drop)
 
 
 # ---------------------------------------------------------------------------
-# 1. Thẻ mô hình, số đếm trên test
-# ---------------------------------------------------------------------------
-
-def test_model_card_from_run_dir(tmp_path):
-    ckpt = fake_run(tmp_path)
-    m = S.model_card(tmp_path, "runs/tune-ssgnn-09-abc/checkpoint.pt", "tune-ssgnn-09-abc", 0.9)
-    assert (m["params"], m["candidates"], m["d_h"], m["num_layers"], m["heads"]) == (1234, 5, 16, 2, 4)
-    assert (m["train_graphs"], m["train_positives"], m["best_epoch"], m["epochs_run"]) == (100, 7, 2, 3)
-    assert m["train_seconds"] == 33.5 and [r["epoch"] for r in m["log"]] == [1, 2, 3]
-    assert m["gpu"] == "NVIDIA GeForce RTX 5060 Laptop GPU" and m["threshold"] == 0.9
-    assert "ai-do" not in json.dumps(m)                       # không chép đường dẫn checkpoint tuyệt đối ra trang
-    assert S.model_card(tmp_path, ckpt, "tune-ssgnn-09-abc", 0.9)["params"] == 1234     # đường dẫn tuyệt đối cũng được
-    other = S.model_card(tmp_path, ckpt, "run-khac", 0.9)     # cấu hình final không phải của run này: bỏ
-    assert other["params"] is None and other["train_graphs"] == 100
-    empty = S.model_card(tmp_path, "", "mock", 0.5)           # checkpoint thử nghiệm: không đọc thư mục nào
-    assert empty["log"] == [] and empty["train_graphs"] is None
-
-
-def test_heldout_counts(tmp_path):
-    fake_run(tmp_path)
-    t = S.heldout_counts(tmp_path, "runs/tune-ssgnn-09-abc/checkpoint.pt")
-    assert (t["flagged"], t["tp"], t["fn"], t["positives"], t["statements"], t["candidates"]) == (5, 3, 4, 7, 100, 20)
-    assert S.heldout_counts(tmp_path, "runs/khong-co/checkpoint.pt") is None
-
-
-# ---------------------------------------------------------------------------
-# 2. Số liệu đọc từ repo
-# ---------------------------------------------------------------------------
-
-def test_repo_numbers():
-    c = S.comparison(ROOT)
-    assert [m["method"] for m in c["metrics"]] == list(S.COMPARE)
-    assert all(0 < m["f1"] < 1 and m["label"] == S.COMPARE_LABELS[m["method"]] for m in c["metrics"])
-    assert {b["other"] for b in c["bootstrap"]} <= set(S.COMPARE) and c["bootstrap"]
-    lim = S.limits(ROOT)
-    assert lim["audit"]["n"] > 0 and 0 <= lim["audit"]["exploitable"] <= lim["audit"]["n"]
-    assert 0 < lim["errors"]["context"] <= lim["errors"]["n"]
-    d = S.data_story(ROOT)
-    assert d["functions"] > d["dedup"] > d["locked"] > 0
-
-
-# ---------------------------------------------------------------------------
-# 3. Năm ví dụ
+# 1. Bốn tình huống
 # ---------------------------------------------------------------------------
 
 def test_examples_compile_and_call_lines():
-    assert [e["id"] for e in S.EXAMPLES] == list(CALL_LINE)
+    assert list(EX) == list(CALL_LINES)
     for ex in S.EXAMPLES:
-        r = S.run_example(ex["source"], fake_scorer)
+        r = S.run_example(ex["source"], fake_scorer, threshold=0.5, filename=ex["file"])
         assert r["ok"] and r["solc_version"] == "0.8.34" and not r["skipped"], ex["id"]
-        calls = sorted(s["start_line"] for s in r["statements"] if s["score"] == 0.9)
-        assert calls == CALL_LINE[ex["id"]], ex["id"]
-        assert ex["see"] and ex["note"] and "HeoDat" in ex["source"]
+        assert r["file"] == ex["file"] and f"contract {Path(ex['file']).stem} " in ex["source"], ex["id"]
+        calls = {s["start_line"]: s["call"] for s in r["statements"] if s["call"]}
+        assert calls == CALL_LINES[ex["id"]], ex["id"]
+        assert S.flagged_lines(r) == sorted(s["start_line"] for s in r["statements"] if s["score"] == 0.9)
+        assert all(ex[k] for k in ("title", "note", "about"))
+
+
+def test_flag_follows_threshold():
+    r = S.run_example(EX["loi"]["source"], fake_scorer, threshold=0.95)
+    assert S.flagged_lines(r) == [] and len(r["statements"]) == 5
+    assert S.flagged_lines(None) == []
+
+
+def test_quylop_is_long_and_has_one_bug():
+    r = S.run_example(EX["quylop"]["source"], fake_scorer, threshold=0.5, filename="QuyLop.sol")
+    assert len(r["functions"]) == 7 and S.flagged_lines(r) == [52]
+    assert EX["quylop"]["note"] == "Hợp đồng dài, 7 hàm"
 
 
 # ---------------------------------------------------------------------------
-# 4. Bản tĩnh, máy chủ web
+# 2. Dữ liệu của trang
+# ---------------------------------------------------------------------------
+
+def test_build_showcase_has_no_metrics():
+    d = S.build_showcase(run_id="r1", threshold=0.5, mock=False, scorer=fake_scorer)
+    assert set(d) == {"model", "examples"} and d["model"] == {"run_id": "r1", "mock": False}
+    assert [e["id"] for e in d["examples"]] == list(EX)
+    assert {e["id"]: S.flagged_lines(e["result"]) for e in d["examples"]} == FAKE
+    text = json.dumps(d, ensure_ascii=False)
+    assert "threshold" not in text and "f1" not in text.lower()
+
+
+def test_build_showcase_keeps_given_results_and_errors():
+    def broken(_path):
+        raise DemoError(ExitCode.COMPILE_ERROR, "lỗi biên dịch (giả)")
+    d = S.build_showcase(run_id="r", threshold=0.5, mock=True, scorer=fake_scorer, compiler=broken,
+                         results={"loi": {"ok": True, "statements": []}})
+    res = {e["id"]: e["result"] for e in d["examples"]}
+    assert res["loi"] == {"ok": True, "statements": []}
+    assert res["antoan"] == {"ok": False, "code": int(ExitCode.COMPILE_ERROR), "message": "lỗi biên dịch (giả)"}
+    assert S.build_showcase(run_id="r", threshold=0.5, mock=True, scorer=None)["examples"][0]["result"] is None
+
+
+# ---------------------------------------------------------------------------
+# 3. Bản tĩnh
 # ---------------------------------------------------------------------------
 
 def test_snapshot_html_is_self_contained():
@@ -131,12 +107,38 @@ def test_snapshot_html_is_self_contained():
     assert "x</script><b>y" not in html and "x<\\/script><b>y" in html
 
 
+def test_snapshot_in_repo_matches_examples():
+    """Bản tĩnh đã sinh (results/demo/demo-mo-hinh.html) cùng mã với bốn tình huống và đúng kết quả kịch bản nói."""
+    html = S.SNAPSHOT_OUT.read_text(encoding="utf-8")
+    start = html.index("window.SNAPSHOT = ") + len("window.SNAPSHOT = ")
+    snap = json.loads(html[start:html.index(";</script>", start)].replace("<\\/", "</"))
+    assert snap["model"]["mock"] is False
+    assert [(e["id"], e["source"], e["file"]) for e in snap["examples"]] == [
+        (e["id"], e["source"], e["file"]) for e in S.EXAMPLES]
+    assert {e["id"]: S.flagged_lines(e["result"]) for e in snap["examples"]} == EXPECTED
+    assert (S.STATIC / "showcase.js").read_text(encoding="utf-8") in html
+
+
+# ---------------------------------------------------------------------------
+# 4. Máy chủ web
+# ---------------------------------------------------------------------------
+
 def get(url: str) -> tuple[int, dict[str, str], bytes]:
     try:
         with urllib.request.urlopen(url, timeout=120) as res:
             return res.status, dict(res.headers), res.read()
     except urllib.error.HTTPError as exc:
         return exc.code, dict(exc.headers), exc.read()
+
+
+def post(url: str, payload: dict) -> tuple[int, dict]:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as res:
+            return res.status, json.loads(res.read())
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read())
 
 
 @pytest.fixture(scope="module")
@@ -160,12 +162,34 @@ def test_showcase_page_and_static(base):
 def test_showcase_route(base):
     status, _, body = get(base + "/api/showcase")
     d = json.loads(body)
-    assert status == 200 and set(d) == {"model", "data", "test", "compare", "limits", "examples"}
-    assert d["model"]["run_id"] == "test" and d["model"]["device"] == "CPU" and d["test"] is None
-    ex = {e["id"]: e for e in d["examples"]}
-    assert list(ex) == list(CALL_LINE)
-    hits = sorted(s["start_line"] for s in ex["loi"]["result"]["statements"] if s["score"] >= 0.5)
-    assert hits == [13]
+    assert status == 200 and set(d) == {"model", "examples"}
+    assert d["model"] == {"run_id": "test", "mock": False, "device": "CPU"}
+    assert {e["id"]: S.flagged_lines(e["result"]) for e in d["examples"]} == FAKE
+
+
+def test_check_route(base):
+    src = EX["loi"]["source"]
+    status, r = post(base + "/api/check", {"source": src, "filename": "HeoDat.sol"})
+    assert status == 200 and r["ok"] and S.flagged_lines(r) == [13]
+    assert [s["call"] for s in r["statements"] if s["flag"]] == ["low-level-call-value"]
+    status, r = post(base + "/api/check", {"source": without_lines(src, {13, 14}), "filename": "HeoDat.sol"})
+    assert status == 200 and S.flagged_lines(r) == [] and len(r["statements"]) == 3     # kịch bản: xóa dòng 13–14
+    status, r = post(base + "/api/check", {"source": src, "filename": "../../x y.sol"})
+    assert status == 200 and r["file"] == "xy.sol"
+
+
+@pytest.mark.parametrize("source, code, kind", [
+    ("   ", ExitCode.USAGE, "bad_request"),
+    (EX["loi"]["source"].replace("soDu[msg.sender] = 0;", "soDu[msg.sender] = 0"), ExitCode.COMPILE_ERROR,
+     "compile_error"),
+])
+def test_check_errors(base, source, code, kind):
+    status, r = post(base + "/api/check", {"source": source})
+    assert status == 400 and r["ok"] is False and r["code"] == int(code) and r["kind"] == kind and r["message"]
+
+
+def test_unknown_post_is_404(base):
+    assert post(base + "/api/khong-co", {"source": "x"})[0] == 404
 
 
 # ---------------------------------------------------------------------------
@@ -174,13 +198,12 @@ def test_showcase_route(base):
 
 @pytest.mark.skipif(not J.final_checkpoints(ROOT), reason="cần checkpoint final (ngoài Git) trong runs/")
 def test_real_checkpoint_matches_script():
-    """Kịch bản demo nói: ví dụ 1, 3, 4 bị báo đúng dòng gửi tiền; ví dụ 2 và 5 không bị báo."""
+    """Kịch bản demo nói: tình huống 1 báo dòng 13, 3 báo dòng 52, 4 báo dòng 30 (không báo dòng transfer 39),
+    2 không báo gì; ở tình huống 1, xóa dòng 13–14 thì không còn câu lệnh nào bị báo."""
     ckpt = load_scorer(None)
     if ckpt.is_mock:
         pytest.skip("không có checkpoint final")
-    d = S.build_showcase(ROOT, checkpoint=ckpt.path, run_id=ckpt.run_id, threshold=ckpt.threshold, mock=False,
-                         scorer=ckpt.scorer)
-    flagged = {e["id"]: [s["start_line"] for s in e["result"]["statements"] if s["score"] >= ckpt.threshold]
-               for e in d["examples"]}
-    assert flagged == {"loi": [13], "binhthuong": [], "dasua": [14], "cokhoa": [21], "hamphu": []}
-    assert d["model"]["params"] and d["model"]["log"] and d["test"]["flagged"] == d["test"]["tp"] + d["test"]["fp"]
+    d = S.build_showcase(run_id=ckpt.run_id, threshold=ckpt.threshold, mock=False, scorer=ckpt.scorer)
+    assert {e["id"]: S.flagged_lines(e["result"]) for e in d["examples"]} == EXPECTED
+    edited = S.run_example(without_lines(EX["loi"]["source"], {13, 14}), ckpt.scorer, threshold=ckpt.threshold)
+    assert S.flagged_lines(edited) == []
