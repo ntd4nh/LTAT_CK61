@@ -1,16 +1,16 @@
-# Bàn giao: sau đêm 10/12, cập nhật khi đóng X-01 và hoàn thiện slide (11/12)
+# Bàn giao: hiện trạng sau khi làm xong demo mô hình (13/12)
 
-Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc sau huấn luyện được đóng, để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
+Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
 
 ## 1. Hiện trạng
 
-**Phần triển khai đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅. Còn hai việc cốt lõi về trình bày, R-05 và R-06, đều 🟩 và cần người thật (mục 4).
+**Phần triển khai đã xong, chỉ còn phần trình bày.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng hai việc mở rộng X-01 và X-06. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
-- Lần chạy chính thức của E-04: lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry sau E-04 có 76 dòng (12 dòng test); sau X-01 có 120 dòng (24 dòng test). `run_full --verify` đạt.
-- **Tái lập (E-04 tiêu chí 3, I-04):** 5 lần chạy lặp `main-ssgnn-s1-5bb645af` cho F1 val 0,5964, 0,5923, 0,5982, 0,6134, 0,5855; dung sai đo được P 0,109, R 0,067, F1 0,044. Lần tái lập trên bản clone sạch (clone mới từ GitHub, cài đúng `implement/docs/reproduce.md`, không sửa tay bước nào): `trong_dung_sai`, mọi hiệu nằm trong dung sai đo được của chỉ số tương ứng.
-- **X-01 (so 4 loại GNN, việc mở rộng):** ✅ xong ngày 11/12. Bốn GNN phổ biến đạt F1 test 0,4861–0,5165; cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ (báo cáo phần 4, mục 4.9; `implement/results/x01/`).
-- **Phạm vi việc mở rộng (Danh chốt ngày 11/12):** đồ án chỉ cần vừa đủ phạm vi một đồ án môn học. Việc mở rộng dừng ở X-01 và X-06; không làm X-02, X-03, X-04, X-05, X-07. Kế hoạch không sửa.
-- **Giao diện web cho demo (X-06):** ở gốc repo chạy `.\run-demo.ps1`; cần checkpoint final (mục 3).
+- Phần demo gộp vào `main` ở commit 386f89a (đã push). Không có nhánh nào đang làm dở.
+- **Phạm vi mở rộng** (Danh chốt ngày 11/12): dừng ở X-01 và X-06; không làm X-02, X-03, X-04, X-05, X-07. Kế hoạch không sửa.
+- **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01; `run_full --verify` đạt.
+- **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
+- **Test:** chạy `python -m pytest` trong `implement/` trên máy của Danh, có `runs/` thật: 1669 passed, 3 skipped (ba test cần sklearn, Slither hoặc dữ liệu thật). Chạy hết khoảng 8 phút. Trên máy không có checkpoint, các test cần checkpoint tự bỏ qua.
 
 **Kết quả chính trên test** (`implement/results/tables/main.md`; báo cáo phần 4, mục 4.4):
 
@@ -23,56 +23,86 @@ Tệp này ghi trạng thái đồ án sau đêm 10/12, khi E-04 và các việc
 | B0b (gọi rồi ghi trạng thái) | 0,1754 | — | 0,1578 |
 | B1 (Slither) | 0,1109 | — | 0,1614 |
 
-- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ. SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827]; hiệu này cũng nhỏ hơn mức dao động của GPU.
+- **Q1, Tree-LSTM:** chưa thấy khác biệt rõ. SS-GNN − B2 = 0,0122, khoảng [−0,0581; 0,0827].
 - **Q2, ngữ cảnh đồ thị:** có. SS-GNN − B3 = 0,0863, khoảng [0,0079; 0,1620], cận dưới sát 0.
 - **Q3, so với luật:** có. SS-GNN hơn B0a 0,3177 và hơn B0b 0,3389.
-- **Q4, so với Slither:** có trên nhãn SBP (0,4028). Nhưng theo nhãn chấm tay, Slither đứng đầu.
+- **Q4, so với Slither:** có trên nhãn SBP (hơn 0,4028). Nhưng theo nhãn chấm tay, Slither đứng đầu.
 - **Q5, nhiễu nhãn:** rất lớn. F1 của SS-GNN theo nhãn tự động là 0,6239, theo nhãn chấm tay chỉ 0,0803. Phân tích lỗi xếp 82/120 lỗi vào nhóm thông tin nằm ngoài thân hàm.
+- **X-01:** bốn GNN phổ biến đạt F1 test 0,4861–0,5165; cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ (báo cáo mục 4.9).
 
-**Trạng thái các việc sau huấn luyện** (bảng đầy đủ ở `plan/trang-thai-cong-viec.md`):
+**Trạng thái** (bảng đầy đủ ở `plan/trang-thai-cong-viec.md`):
 
 | Việc | Trạng thái | Đã có | Còn lại |
 | --- | --- | --- | --- |
-| E-04 | ✅ | Số liệu, nhận xét, tái lập trong dung sai đo được | — |
-| E-05 | ✅ | 120 mẫu lỗi đã phân loại; `docs/reports/error-analysis.md` | — |
-| R-03 | ✅ | Báo cáo và slide phần 4, có kết quả X-01 (mục 4.9) | — |
-| I-04 | ✅ | Một lệnh chạy lại; `docs/reproduce.md`; dung sai GPU đo được | — |
-| R-02 | ✅ | Báo cáo và slide phần 3 | — |
-| X-06 | ✅ | Giao diện web cho demo | — |
-| X-01 | ✅ | So 4 loại GNN như RQ3; `results/x01/`, báo cáo mục 4.9 | — |
-| R-05 | 🟩 | `report/bao-cao.md` ghép xong, `build_report --check` 0 chỗ chờ | **Bản PDF** (người thật) |
-| R-06 | 🟩 | Ngân hàng câu hỏi có số liệu; slide bốn phần đủ số | **Video demo** (người thật) |
-| X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Không làm: Danh chốt phạm vi ngày 11/12 (mục 1) |
+| Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
+| R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
+| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu; ngân hàng 32 câu hỏi; hai trang demo kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
+| X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
 
-- **Test:** `python -m pytest` trong `implement/` trên `main` sạch, không có `runs/`: 1648 passed, 4 skipped. Khi đóng X-01, trong thư mục làm việc có `runs/` thật: 1649 passed, 3 skipped. Test so trang web với CLI tự bỏ qua khi thiếu checkpoint; trên máy có checkpoint, `tests/test_demo_webapp.py` 14 passed.
+## 2. Demo khi trình bày
 
-## 2. Tái lập trên GPU đã đóng thế nào
+Phần demo có khung 15 phút. Danh xem bản 8 bước (`/toan-trinh`) và thấy quá phức tạp, nên demo chính là **trang demo mô hình**. Trang này chỉ nói về mô hình đã huấn luyện: nó được làm ra thế nào, làm được gì, tốt đến đâu và chưa làm được gì.
 
-- Huấn luyện trên GPU không tất định: hai lần chạy cùng cấu hình lệch nhau ngay từ epoch 1. Lần tái lập 1 lệch 0,0236 F1 val, vượt mức 0,005 đặt trong lệnh; mức đó dành cho dự đoán lại trên CPU.
-- Nhóm đo dung sai bằng chạy lặp, theo quy tắc chốt trước khi chạy (`implement/docs/reproduce.md` mục 7): 5 lần cùng cấu hình, dung sai = 3·√2·s cho từng chỉ số, phán quyết là một lần tái lập mới, không chạy lại để lọt dung sai. Kế hoạch không phải sửa vì đã ghi "trong dung sai đã ghi (GPU)".
-- Kết quả: 5 lần chạy lặp `main-ssgnn-s1-5bb645af` cho F1 val 0,5964, 0,5923, 0,5982, 0,6134, 0,5855; dung sai đo được P 0,109, R 0,067, F1 0,044. Lần tái lập trên bản clone sạch (clone mới từ GitHub, cài đúng `implement/docs/reproduce.md`, không sửa tay bước nào): `trong_dung_sai`, mọi hiệu nằm trong dung sai đo được của chỉ số tương ứng.
-- Lệnh: `--reproduce <run_id> --repeats 5 --device cuda` (đo dung sai), `--reproduce <run_id> --device cuda` (tái lập). Tệp: `implement/results/tolerance-gpu.json`, `implement/results/reproduce/`.
+| | Trang demo mô hình (chính) | Trang toàn trình (phụ) |
+| --- | --- | --- |
+| Mở | `.\run-demo.ps1` ở gốc repo, tự mở `http://127.0.0.1:8765/demo` | `http://127.0.0.1:8765/toan-trinh` |
+| Nội dung | 4 bước: mô hình; thử trực tiếp trên 5 hợp đồng `HeoDat` tự viết, sửa mã và chấm lại tại chỗ; kết quả trên test; giới hạn | 8 bước đi qua mọi phần việc, có mã việc |
+| Dùng khi | Video và buổi trình bày, theo kịch bản khoảng 12 phút | Chỉ khi bị hỏi thêm về dữ liệu, đồ thị hay tái lập |
+| Bản tĩnh dự phòng | `implement/results/demo/demo-mo-hinh.html` | `implement/results/demo/toan-trinh.html` |
+| Mã | `implement/src/sbpvd/demo/showcase.py`, `web_static/showcase.*` | `implement/src/sbpvd/demo/journey.py`, `web_static/journey.*` |
+
+- **Tài liệu:** kịch bản ở `implement/slides/kich-ban-demo.md`; cách quay video ở `implement/slides/README.md` mục 4; chi tiết hai trang ở `implement/docs/demo-guide.md` mục 10 và 11.
+- **Kết quả năm ví dụ** với checkpoint final, ngưỡng τ = 0,974:
+  - rút tiền có lỗi: báo dòng 13 (0,994);
+  - không gửi tiền ra ngoài: không báo;
+  - đã sửa thứ tự: vẫn báo, dòng 14 (0,995);
+  - đã có khóa: vẫn báo, dòng 21 (0,994);
+  - gửi tiền qua hàm phụ: không báo. Lời gọi trong hàm phụ được 0,968, sát ngưỡng.
+
+  Ví dụ 3 và 4 cho thấy mô hình không xét thứ tự câu lệnh và không biết modifier khóa. Ví dụ 5 cho thấy mô hình thiếu ngữ cảnh ngoài hàm. Khi có checkpoint, `implement/tests/test_demo_showcase.py` kiểm đúng các kết quả này.
+- **Khi đổi ví dụ hoặc checkpoint:**
+  1. Trong `implement/`, chạy `python -m sbpvd.demo.showcase --snapshot` để sinh lại bản tĩnh.
+  2. Dựng lại bộ PPTX. Script đọc kết quả ví dụ từ bản tĩnh và dừng nếu kết quả không còn khớp chữ trên trang 30.
+  3. Sửa kịch bản theo kết quả mới.
+- **Cần cả thư mục run:** trang demo đọc `summary.json`, `train_log.jsonl` và `metrics-test.json` để vẽ biểu đồ huấn luyện và phễu trên test. Máy chỉ có `checkpoint.pt` thì hai phần đó ghi là không có.
+- **Công cụ phát hiện của X-06** vẫn ở `http://127.0.0.1:8765/`. Không quay mẫu 5 của công cụ này, vì mã của nó lấy từ dữ liệu của tác giả.
 
 ## 3. Checkpoint final và các tệp ngoài Git
 
 - **Checkpoint final:** run `tune-ssgnn-16-75f279ea`, tệp `implement/runs/tune-ssgnn-16-75f279ea/checkpoint.pt` (khoảng 1,9 MB), sha256 `8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919` (`implement/results/final-checkpoint.json`). Tệp chỉ có trên máy huấn luyện (máy của Danh).
-- **Cách lấy:** chép đúng đường dẫn đó sang máy khác, kiểm sha256, rồi chạy demo không kèm `--checkpoint` (`implement/docs/demo-guide.md` mục 8). Không có tệp thì dùng `implement/results/demo/` làm phương án dự phòng.
-- **Cả thư mục `implement/runs/`** cần cho `--verify` và cho E-05 (`runs/analysis/`, có mã nên không lên Git). Muốn làm tiếp trên máy khác thì chép cả thư mục này, cùng `implement/results/vocab.json` (không lên Git).
-- **Bản clone dùng để tái lập** nằm trên máy huấn luyện: lần 1 ở `LTAT_CK61-i04-clone` cạnh repo, lần 2 ở `C:\work\LTAT_CK61-repro`. Có thể xóa khi không cần.
+- **Chép sang máy trình bày:** chép cả thư mục `implement/runs/tune-ssgnn-16-75f279ea/` vào đúng đường dẫn đó, kiểm sha256, rồi chạy `.\run-demo.ps1` (`implement/docs/demo-guide.md` mục 8). Không chép được thì dùng các bản tĩnh ở mục 2.
+- **Cả thư mục `implement/runs/`** cần cho `--verify` và cho E-05 (`runs/analysis/` có mã của tác giả nên không lên Git). Muốn làm tiếp trên máy khác thì chép cả thư mục này, cùng `implement/results/vocab.json` (cũng không lên Git).
+- **Gói dữ liệu cho thành viên:** trên máy của Danh, ở gốc repo, có `1-splits.zip` … `4-slither-test.zip`, `SHA256SUMS.txt` và `README.txt` (đã có trong `.gitignore`). Chỉ chuyển riêng trong nhóm. `README.txt` ghi nội dung từng tệp và cách kiểm. Riêng `1-splits.zip` đã đủ để chạy `run-full.ps1 -Check`.
+- **Bản clone dùng để tái lập** nằm trên máy huấn luyện, ở `LTAT_CK61-i04-clone` cạnh repo và ở `C:\work\LTAT_CK61-repro`. Xóa được khi không cần.
 
 ## 4. Việc còn lại
 
-Cần người thật:
+**Cần người thật:**
 
-- **R-06:** quay video demo theo kịch bản ở mục 4 của `implement/slides/README.md`, hoặc bản ngắn khoảng 3 phút cho người xem không chuyên ở `implement/slides/kich-ban-demo.md` (thay buổi diễn tập, theo yêu cầu của Danh ngày 11/12); xuất PDF của slide. Máy trình bày cần checkpoint final (mục 3); bước 4 của demo chạy kèm `--threshold 0.85`.
-- **R-05:** xuất `implement/report/bao-cao.md` sang PDF (kế hoạch dự án vẫn ghi bản PDF là sản phẩm của R-05), rồi đóng R-05 theo mục 2 của `AGENTS.md`.
-- **Thông tin định danh còn thiếu:** giảng viên hướng dẫn và ngày trình bày. Nhóm G05, mã môn học, mã đề tài, họ tên và MSSV đã có ở trang đầu báo cáo; bộ slide PPTX (`implement/slides/pptx/bao-cao-cuoi-ky.pptx`) cũng đã có các thông tin này, đủ số liệu thật và trang X-01; chỉ còn hai ô giữ chỗ GVHD và ngày. Sửa trong `build_bao_cao.py` rồi dựng lại, không sửa tay tệp PPTX.
-- **Đọc lại nội dung do agent viết:** phần 4 (báo cáo và slide, cả mục 4.9 của X-01), mở đầu, kết luận và đối chiếu rubric.
+- **R-06:** quay video demo, không quá 15 phút, theo `implement/slides/README.md` mục 4, rồi xuất PDF của slide. Ghi nơi lưu video vào `plan/bao-cao-viec/R-06.md`, rồi đóng R-06 theo mục 2 của `AGENTS.md`.
+- **R-05:** xuất `implement/report/bao-cao.md` sang PDF, rồi đóng R-05 theo mục 2 của `AGENTS.md`.
+- **Thông tin còn thiếu:**
+  - học hàm, học vị và họ tên GVHD;
+  - ngày trình bày;
+  - tổng thời lượng buổi trình bày (mới biết riêng phần demo là 15 phút).
 
-Kết quả X-01 đã vào báo cáo (phần 4 mục 4.9, mở đầu, kết luận, rubric), slide markdown phần 4, bộ slide PPTX và `implement/docs/qa-bank.md` Q18; `implement/report/bao-cao.md` đã sinh lại. Ngân hàng câu hỏi có thêm Q25–Q32, câu hỏi nền tảng học máy (F1, ngưỡng τ, chia tập, bootstrap, "reentrancy đã cũ").
+  GVHD và ngày điền trong hàm `opening` của `implement/slides/pptx/build_bao_cao.py`, rồi dựng lại. Không sửa tay tệp PPTX.
+- **Đọc lại nội dung do agent viết:** phần 4 (cả mục 4.9), mở đầu, kết luận, bảng đối chiếu rubric và kịch bản demo. Phần chấm tay nhãn (`label-audit`) và phân tích lỗi do tác tử AI chấm, chưa có chuyên gia xác nhận; báo cáo đã ghi rõ điều này.
 
-## 5. Không được làm
+**Đề xuất chưa quyết:** thêm khoảng 30 giây vào đầu kịch bản demo, giải thích vì sao không dò reentrancy bằng mắt được. Ba lý do: lỗi thường trải qua nhiều hàm hoặc nhiều hợp đồng; mã quá nhiều để đọc hết; hợp đồng đã đưa lên blockchain thì không sửa được. Giám khảo dễ hỏi câu này. Chưa làm, đang chờ Danh quyết định.
+
+## 5. Ghi chú cho AI agent
+
+- **Dựng PPTX:** dùng Python hệ thống có `python-pptx`, vì `.venv` của `implement/` không có thư viện này. Đặt `PYTHONIOENCODING=utf-8`, vì console Windows dùng bảng mã cp1252. Kiểm bằng `validate.py --original slide_template/pptx/BaoVe_Template.pptx` của skill pptx.
+- **Báo cáo tổng:** sau khi sửa một tệp phần trong `implement/report/`, chạy `python -m sbpvd.scripts.build_report`, rồi `--check` phải báo 0 chỗ chờ.
+- **Test:** khi đang sửa, chỉ chạy test của phần liên quan. Chạy `python -m pytest` đầy đủ một lần trước khi gộp vào `main`.
+- **`run-demo.ps1`** có BOM; giữ nguyên khi sửa.
+
+## 6. Không được làm
 
 - Không tính chỉ số nào trên tập test ngoài các lần chạy đã ghi trong registry. Không gọi lại `run_full` trừ khi kèm `--verify` hoặc `--reproduce`. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
-- Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, thông tin cá nhân.
+- Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, gói dữ liệu ở gốc repo, thông tin cá nhân.
+- Không đưa mẫu 5 (`d5`) hay bất kỳ mã nào lấy từ dữ liệu của tác giả vào trang demo, bản tĩnh hay video công khai.
+- Không thêm bước, mã việc hay số liệu phụ vào trang `/demo`; chi tiết để ở `/toan-trinh`.
+- Không ghi ai trình bày phần nào vào slide (nhóm không chia vai).
 - Không sửa kế hoạch (`plan/ke-hoach-du-an.md`) nếu người dùng không yêu cầu.
