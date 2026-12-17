@@ -262,7 +262,8 @@ def graphs():
 def test_join_checks(graphs):
     preds = mock_predictions(graphs, method="ssgnn", seed=0, run_id="run-ssgnn")
     nodes, run = m.join(preds, graphs)
-    assert len(nodes) == len(preds) and run == {"run_id": "run-ssgnn", "method": "ssgnn", "seed": 0, "threshold": 0.5}
+    assert len(nodes) == len(preds) and run == {"run_id": "run-ssgnn", "method": "ssgnn", "seed": 0, "threshold": 0.5,
+                                         "vulnerability": "reentrancy"}
     virtual = next(n["id"] for n in graphs[0]["nodes"] if n["virtual"])
     bad_cases = {
         "trùng": preds + [preds[0]],
@@ -276,7 +277,7 @@ def test_join_checks(graphs):
     for message, rows in bad_cases.items():
         with pytest.raises(m.EvalError, match=message):
             m.join(rows, graphs)
-        with pytest.raises(m.EvalError, match="prediction-v1"):  # evaluate() chặn ngay ở validator S-03
+        with pytest.raises(m.EvalError, match="prediction-v2"):  # evaluate() chặn ngay ở validator S-03
             m.evaluate(rows, graphs, split="test", threshold_contract=0.5)
 
 
@@ -286,7 +287,7 @@ def test_evaluate_rejects_what_only_the_validator_sees(graphs):
     wrong_span = [{**preds[0], "span": {**preds[0]["span"], "start_line": preds[0]["span"]["start_line"] + 1}}] + preds[1:]
     b0_with_seed = [{**p, "seed": 0} for p in mock_predictions(graphs, method="b0a")]
     for rows, field in ((no_score, "score"), (wrong_span, "span"), (b0_with_seed, "seed")):
-        with pytest.raises(m.EvalError, match=f"prediction-v1.*{field}"):
+        with pytest.raises(m.EvalError, match=f"prediction-v2.*{field}"):
             m.evaluate(rows, graphs, split="test", threshold_contract=0.5)
     with pytest.raises(m.EvalError, match="split"):
         m.evaluate(preds, graphs, split="validation", threshold_contract=0.5)

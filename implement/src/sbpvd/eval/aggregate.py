@@ -24,7 +24,14 @@ RULES = ("b0a", "b0b", "b1")
 METHOD_NAMES = {"ssgnn": "SS-GNN", "b2": "B2 (không Tree-LSTM)", "b3": "B3 (không học trên đồ thị)",
                 "b0a": "B0a (mọi lời gọi)", "b0b": "B0b (gọi rồi ghi trạng thái)", "b1": "B1 (Slither)",
                 # X-01 (RQ3 của bài báo): B2 với lớp GNN khác thay cho attention theo loại câu lệnh
-                "rq3-gcn": "RQ3 GCN", "rq3-ggnn": "RQ3 GGNN", "rq3-gat": "RQ3 GAT", "rq3-gatv2": "RQ3 GATv2"}
+                "rq3-gcn": "RQ3 GCN", "rq3-ggnn": "RQ3 GGNN", "rq3-gat": "RQ3 GAT", "rq3-gatv2": "RQ3 GATv2",
+                # X-08 (RQ2 của bài báo): SmartCheck, luật gần nhất; -npm là bản phụ npm 2.0.1
+                "b4": "B4 (SmartCheck, UNCHECKED_CALL)", "b4e": "B4e (SmartCheck, 3 luật)",
+                "b4-npm": "B4 (SmartCheck npm 2.0.1)", "b4e-npm": "B4e (SmartCheck npm 2.0.1)",
+                "ssgnn-du": "SS-GNN + cạnh def-use",
+                # X-04 (tràn số): cùng mô hình, học riêng trên data-io-v1; B0-io báo mọi câu lệnh có phép số học thô
+                "io-ssgnn": "SS-GNN (tràn số)", "io-b2": "B2 (tràn số)", "io-b3": "B3 (tràn số)",
+                "b0io": "B0-io (mọi phép số học)"}
 BOOTSTRAP_N = 1000
 BOOTSTRAP_SEED = 0
 

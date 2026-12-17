@@ -67,6 +67,7 @@ Mọi lệnh dưới đây chạy ở **gốc repo**. Nếu Windows chặn chạ
 | 2 | `.\run-full.ps1 -Grid full` | `./run-full.sh --grid full` | Chạy chính thức với lưới đầy đủ của P-04 mục 6.1 |
 | 2' | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | Hoặc lưới thu gọn, nếu bước 1 ước tính lưới đầy đủ quá lâu |
 | 3 (điểm cộng) | `.\run-full.ps1 -X01 -Grid reduced` | `./run-full.sh --x01 --grid reduced` | X-01: so lớp GNN như RQ3 của bài báo (P-04 mục 3.3). Chỉ chạy được sau khi bước 2 ghi `results/DONE.json`. Kết quả ở `implement/results/x01/`. Bước 1 in sẵn ước tính `x01-reduced` |
+| 4 (mở rộng) | `.\run-full.ps1 -X08`, `-X05`, `-X04` | `./run-full.sh --x08`, `--x05`, `--x04` | X-08 (SmartCheck), X-05 (cạnh def-use), X-04 (tràn số). Đều chạy sau bước 2 và cần chuẩn bị riêng: mục 8 |
 
 **Chạy trên CPU** (máy không GPU, hoặc máy CPU thuê): đặt số luồng **trước** mọi lệnh, và giữ nguyên số đó khi chạy lại sau khi bị ngắt. Lệnh ghi số luồng vào `results/steps/preflight.json` (`torch_threads`) và vào dòng `[0] môi trường` của log. Lúc tái lập (mục 7), lệnh tự dùng lại đúng số này.
 
@@ -240,3 +241,63 @@ Quy tắc này chốt trước khi chạy lặp và không đổi sau khi thấy
 - khi trả máy, chép `results/reproduce/<run_id>.json` về cùng `results/` và `runs/`.
 
 Tái lập trên một máy CPU khác loại vẫn chạy được, nhưng có thể ra `trong_dung_sai` thay vì `trung_khop`. Khi đó báo cáo I-04 ghi rõ hai máy khác nhau.
+
+## 8. Việc mở rộng X-08, X-05, X-04
+
+Ba việc này chạy sau E-04, ghi thêm dòng vào cùng `results/registry.csv` (cột `experiment` là `X8-*`, `X5-*`, `X4-*`) và đi qua cùng khóa test: mỗi (phương pháp, seed) chỉ chạy test một lần. Kết quả nằm ở `implement/results/x08/`, `x05/`, `x04/`.
+
+### X-08: SmartCheck (`smartcheck-protocol.md`)
+
+SmartCheck theo GPL-3.0 nên không có trong repo. Repo chỉ gọi nó như chương trình ngoài và ghi tên luật, sha256 tệp luật.
+
+1. Chuẩn bị một thư mục công cụ, ví dụ `C:\work\tools\smartcheck\`, gồm:
+   - `jdk8/`: một bản JDK 8 giải nén (đã dùng Temurin `1.8.0_514`). SmartCheck không chạy với Java mới hơn 8;
+   - `smartcheck-7b02010.jar` (bản chính): dựng từ commit `7b02010c4b4de20297c6daff5490dd374a796d55` của `smartdec/smartcheck` bằng Maven với JDK 8. **Clone bằng `git -c core.autocrlf=false clone`**: nếu Git đổi xuống dòng thành CRLF, sha256 của tệp luật trong jar sẽ khác giá trị đã ghim và lệnh dừng.
+
+     ```powershell
+     git -c core.autocrlf=false clone https://github.com/smartdec/smartcheck src
+     git -C src checkout 7b02010c4b4de20297c6daff5490dd374a796d55
+     $env:JAVA_HOME = "<thư mục jdk8>"; mvn -f src/pom.xml -q package -DskipTests
+     copy src\target\smartcheck-2.1-SNAPSHOT-jar-with-dependencies.jar smartcheck-7b02010.jar
+     ```
+   - `smartcheck-npm-2.0.1.jar` (bản phụ): jar nằm trong gói npm `@smartdec/smartcheck@2.0.1` (`npm pack @smartdec/smartcheck@2.0.1`, giải nén, lấy `smartcheck-2.0-jar-with-dependencies.jar`).
+2. Chạy SmartCheck trên các tệp chứa hàm của test (không tính chỉ số, chỉ ghi dự đoán):
+
+   ```powershell
+   $env:SBPVD_SMARTCHECK_DIR = "C:\work\tools\smartcheck"
+   .venv\Scripts\python -m sbpvd.eval.smartcheck_baseline data/splits/test.jsonl --out runs/smartcheck-test --run-id smartcheck-test --version 7b02010
+   .venv\Scripts\python -m sbpvd.eval.smartcheck_baseline data/splits/test.jsonl --out runs/smartcheck-npm-test --run-id smartcheck-npm-test --version npm-2.0.1
+   ```
+
+   Lệnh kiểm sha256 tệp luật trong jar trước khi chạy. Bản `7b02010` chạy theo lô cả thư mục (khoảng 5 phút cho 2.461 tệp trên máy của Danh), bản npm chạy từng tệp (lâu hơn).
+3. Chấm điểm một lần trên test: `.\run-full.ps1 -X08`. Không huấn luyện gì.
+
+### X-05: cạnh def-use (`def-use-spec.md`)
+
+1. Dựng `data/splits-v2` (graph-v2, cùng đồ thị và cách chia với `data-v1`) và kiểm lại:
+
+   ```powershell
+   .venv\Scripts\python -m sbpvd.data.splits_v2 build
+   .venv\Scripts\python -m sbpvd.data.splits_v2 check
+   ```
+
+   `check` phải in `[OK] splits-v2 khớp khóa, qua validator graph-v2 và trùng data-v1` (khóa `configs/data-v1-du.lock.json`).
+2. Ước tính thời gian: `.\run-full.ps1 -X05 -Check` (đo thời gian một lô, không huấn luyện, ghi `results/x05/check.json`).
+3. Chạy: `.\run-full.ps1 -X05` (lưới full như SS-GNN của E-04, 3 seed).
+
+### X-04: tràn số (`overflow-label-spec.md`)
+
+Cần `data/manifest.csv` đúng sha256 ghi ở `docs/reports/compile-stats.md` và cache biên dịch của D-02 cho các bản solc < 0.8. Chuỗi dựng dữ liệu, mỗi lệnh chạy lại được:
+
+```powershell
+.venv\Scripts\python -m sbpvd.data.safemath_strip batch       # gỡ R2 → data/io/variants/
+.venv\Scripts\python -m sbpvd.data.label_io batch             # nhãn L2 → data/io/samples/ (sample-v2)
+.venv\Scripts\python -m sbpvd.data.label_io graphs            # graph-v2 → data/io/graphs/
+.venv\Scripts\python -m sbpvd.data.dedup_split run --samples data/io/samples/sbp_dataset.jsonl data/io/samples/smartbugs_wild.jsonl --graphs data/io/graphs/sbp_dataset.jsonl data/io/graphs/smartbugs_wild.jsonl --sources data/manifest.csv --out data/splits-io --forced-from data/splits/manifest.json --report docs/reports/split-io-report.md
+.venv\Scripts\python -m sbpvd.data.dedup_split lock --splits data/splits-io --tag data-io-v1 --out configs/data-io-v1.lock.json
+```
+
+Liệt kê rõ hai tệp mẫu như D-06: thư mục `data/io/samples/` còn có `excluded.jsonl`. `--forced-from` giữ hợp đồng đã có trong `data-v1` ở đúng tập cũ của nó (ưu tiên test, rồi val, rồi train). Sau đó:
+
+1. Ước tính thời gian: `.\run-full.ps1 -X04 -Check`.
+2. Chạy: `.\run-full.ps1 -X04 -Grid reduced` (io-ssgnn, io-b2, io-b3 trên lưới thu gọn, 3 seed, cùng B0-io).

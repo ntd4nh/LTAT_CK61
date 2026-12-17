@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/sample-v2.schema.json",
+  "title": "sample-v2",
+  "description": "Mẫu tràn số nguyên của X-04: một hàm trong biến thể strip-R2 hoặc tệp gốc. sample-v1 giữ nguyên cho reentrancy. Luật nhãn: implement/docs/specs/overflow-label-spec.md (mục 5–8). Nhà cung cấp: data.label_io. Người dùng: G-04 (graph-v2), data.dedup_split (data-io-v1). Luật liên trường ở src/sbpvd/data/validate.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "vulnerability", "sample_id", "contract_uid", "group_id", "source_dataset", "source_ref",
+    "source_sha256", "variant", "sbp", "neutral_source", "solc_version", "file_path", "contract",
+    "function", "function_src", "statement_labels", "statement_arith", "statement_calls", "default_label"
+  ],
+  "properties": {
+    "schema_version": {"const": "sample-v2"},
+    "vulnerability": {"const": "integer-overflow"},
+    "sample_id": {
+      "description": "<contract_uid>__<contract>__<function>[@<byte đầu của function_src>]__<strip-R2|orig>.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+__[A-Za-z_$][A-Za-z0-9_$]*__[A-Za-z_$][A-Za-z0-9_$]*(@[0-9]+)?__(strip-R2|orig)$"
+    },
+    "contract_uid": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "group_id": {"description": "D-06 điền sau; label_io ghi null.", "type": ["string", "null"], "minLength": 1},
+    "source_dataset": {"type": "string", "minLength": 1},
+    "source_ref": {"type": "string", "minLength": 1},
+    "source_sha256": {"description": "sha256 của tệp gốc (trước khi gỡ R2).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "variant": {"enum": ["stripped", "original_unguarded"]},
+    "sbp": {
+      "description": "Mỗi lời gọi R2 đã thay trong hàm một phần tử. Rỗng với original_unguarded.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/sbp"}
+    },
+    "neutral_source": {"enum": ["unguarded_in_safemath_contract", "contract_without_safemath", null]},
+    "solc_version": {"description": "Chỉ solc < 0.8 (mục 1).", "type": "string", "pattern": "^0\\.[4-7]\\.[0-9]+$"},
+    "file_path": {
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*\\\\)(?!(.*/)?\\.\\./).+\\.sol$"
+    },
+    "contract": {"$ref": "#/$defs/identifier"},
+    "function": {"allOf": [{"$ref": "#/$defs/identifier"}, {"not": {"const": "constructor"}}]},
+    "function_src": {"$ref": "#/$defs/src"},
+    "statement_labels": {
+      "description": "Câu lệnh nhãn 1 theo luật L2: chứa ít nhất một phép thô sinh ra từ việc gỡ R2.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stmt_src", "label", "rule", "ops", "call_kind"],
+        "properties": {
+          "stmt_src": {"$ref": "#/$defs/src"},
+          "label": {"const": 1},
+          "rule": {"const": "L2"},
+          "ops": {"$ref": "#/$defs/ops", "minItems": 1},
+          "call_kind": {"anyOf": [{"$ref": "#/$defs/call_kind"}, {"type": "null"}]}
+        }
+      }
+    },
+    "statement_arith": {
+      "description": "Mọi câu lệnh có phép thô (+, -, * trên số nguyên, sau khi gỡ), ở mọi mẫu (mục 7.1, 7.2).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stmt_src", "ops"],
+        "properties": {
+          "stmt_src": {"$ref": "#/$defs/src"},
+          "ops": {"$ref": "#/$defs/ops", "minItems": 1}
+        }
+      }
+    },
+    "statement_calls": {
+      "description": "Như sample-v1: mọi câu lệnh có ≥1 lời gọi ra ngoài, để đầu vào của mô hình tính giống hệt reentrancy.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stmt_src", "call_kind", "call_count"],
+        "properties": {
+          "stmt_src": {"$ref": "#/$defs/src"},
+          "call_kind": {"$ref": "#/$defs/call_kind"},
+          "call_count": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "default_label": {"const": 0}
+  },
+  "$defs": {
+    "src": {"type": "string", "pattern": "^[0-9]+:[0-9]+:[0-9]+$"},
+    "identifier": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"},
+    "ops": {"type": "array", "uniqueItems": true, "items": {"enum": ["+", "-", "*"]}},
+    "call_kind": {
+      "enum": ["external-call", "low-level-call", "low-level-call-value", "delegatecall", "send", "transfer", "wrapper"]
+    },
+    "sbp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "pattern", "form", "removed_src"],
+      "properties": {
+        "type": {"const": "R2"},
+        "name": {"description": "<thư viện hoặc hợp đồng>.<hàm>", "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*\\.[A-Za-z_$][A-Za-z0-9_$]*$"},
+        "pattern": {"enum": ["add", "sub", "mul"]},
+        "form": {"enum": ["bound", "static", "internal"]},
+        "removed_src": {"description": "src của lời gọi trong tệp GỐC.", "$ref": "#/$defs/src"}
+      }
+    }
+  }
+}

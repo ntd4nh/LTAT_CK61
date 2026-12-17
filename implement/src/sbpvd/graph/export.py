@@ -59,6 +59,7 @@ from typing import Any, Callable, Iterable, Iterator, Mapping
 
 from sbpvd.data.validate import validate_sample
 from sbpvd.graph.cfg import build_cfg, to_graph
+from sbpvd.graph.defuse import graph_v2
 from sbpvd.graph.statements import Skipped, extract_function
 from sbpvd.graph.tree import depths
 from sbpvd.graph.validate import ROOT, validate_graph
@@ -238,8 +239,11 @@ class _AstCache:
         return value
 
 
-def export_sample(sample: dict, cache: _AstCache) -> tuple[dict | None, tuple[str, str] | None]:
-    """Một mẫu → (đồ thị, None) hoặc (None, (lý do, chi tiết))."""
+def export_sample(sample: dict, cache: _AstCache, schema: str = "graph-v1") -> tuple[dict | None, tuple[str, str] | None]:
+    """Một mẫu → (đồ thị, None) hoặc (None, (lý do, chi tiết)).
+
+    ``schema = "graph-v2"`` (X-05, X-04): thêm ``vulnerability`` (lấy từ mẫu, mặc định ``reentrancy``), cạnh def-use
+    ``data_edges`` và ``arith_ops`` của nút (``graph.defuse``); mọi trường của ``graph-v1`` giữ nguyên."""
     issues = validate_sample(sample)
     if issues:
         return None, ("invalid_sample", str(issues[0]))
@@ -268,15 +272,19 @@ def export_sample(sample: dict, cache: _AstCache) -> tuple[dict | None, tuple[st
     record = to_graph(fs, cfg, sample_id=sample["sample_id"], graph_id=sample["sample_id"],
                       file_path=sample["file_path"], solc_version=sample["solc_version"],
                       labels=labels, call_kinds=call_kinds)
+    if schema == "graph-v2":
+        record = graph_v2(record, fs, cfg, sample.get("vulnerability", "reentrancy"))
+    elif schema != "graph-v1":
+        raise ValueError(f"schema {schema!r} không thuộc graph-v1, graph-v2")
     issues = validate_graph(record)
     if issues:
         return None, ("invalid_graph", str(issues[0]))
     return record, None
 
 
-def _export_safe(sample: dict, cache: _AstCache) -> tuple[dict | None, tuple[str, str] | None]:
+def _export_safe(sample: dict, cache: _AstCache, schema: str = "graph-v1") -> tuple[dict | None, tuple[str, str] | None]:
     try:
-        return export_sample(sample, cache)
+        return export_sample(sample, cache, schema)
     except Exception as exc:                                     # noqa: BLE001 — một mẫu lỗi không làm hỏng cả lần chạy
         return None, ("internal_error", f"{type(exc).__name__}: {exc}"[:300])
 
@@ -295,13 +303,13 @@ class GroupResult:
     ast_loads: int
 
 
-def export_group(samples: Iterable[dict], compiler: Compiler) -> GroupResult:
+def export_group(samples: Iterable[dict], compiler: Compiler, schema: str = "graph-v1") -> GroupResult:
     """Một nhóm mẫu (thường cùng ``contract_uid``) với một bộ nhớ đệm AST riêng, bỏ khi xong nhóm."""
     cache = _AstCache(compiler)
     stats, lines, skipped = Stats(), [], []
     for sample in samples:
         positives = stats.add_sample(sample)
-        record, skip = _export_safe(sample, cache)
+        record, skip = _export_safe(sample, cache, schema)
         if record is not None:
             stats.add_graph(record, sample.get("variant"))
             lines.append(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -384,20 +392,21 @@ def iter_groups(path: str | Path, limit: int | None = None) -> Iterator[list[dic
 _WORKER: dict[str, Any] = {}
 
 
-def _init_worker(compiler: Compiler) -> None:
+def _init_worker(compiler: Compiler, schema: str = "graph-v1") -> None:
     _WORKER["compiler"] = compiler
+    _WORKER["schema"] = schema
 
 
 def _run_group(group: list[dict]) -> GroupResult:
-    return export_group(group, _WORKER["compiler"])
+    return export_group(group, _WORKER["compiler"], _WORKER.get("schema", "graph-v1"))
 
 
 def _ordered(pool: Executor | None, groups: Iterator[list[dict]], inflight: int,
-             compiler: Compiler) -> Iterator[GroupResult]:
+             compiler: Compiler, schema: str = "graph-v1") -> Iterator[GroupResult]:
     """Kết quả theo đúng thứ tự nhóm; tối đa ``inflight`` nhóm đang chờ để RAM không phình."""
     if pool is None:
         for g in groups:
-            yield export_group(g, compiler)
+            yield export_group(g, compiler, schema)
         return
     pending: dict[int, Any] = {}
     numbered = enumerate(groups)
@@ -450,8 +459,9 @@ def default_sample_files(samples_dir: Path = SAMPLES_DIR) -> list[Path]:
 
 def run_export(sample_files: list[Path], out_dir: Path = GRAPHS_DIR, *, workers: int = 1,
                compiler: Compiler | None = None, limit: int | None = None,
-               log: Callable[[str], None] = print) -> dict[str, Any]:
+               log: Callable[[str], None] = print, schema: str = "graph-v1") -> dict[str, Any]:
     """Xuất đồ thị cho các tệp mẫu; ghi ``<tên>.jsonl``, ``meta/skipped.jsonl``, ``meta/stats.json``.
+    ``schema = "graph-v2"``: dùng cho mẫu ``sample-v2`` của X-04 (``data.label_io graphs``).
 
     Ghi vào tệp tạm rồi mới đổi tên; kiểm tra bất biến nhãn trước khi đổi tên. ``limit``: số nhóm đầu của mỗi tệp
     (chạy thử)."""
@@ -463,7 +473,8 @@ def run_export(sample_files: list[Path], out_dir: Path = GRAPHS_DIR, *, workers:
     if len(set(names)) != len(names):
         raise ValueError(f"hai tệp mẫu trùng tên, tệp đồ thị sẽ ghi đè nhau: {names}")
     total, per_file, loads, groups_done = Stats(), {}, 0, 0
-    pool = ProcessPoolExecutor(max_workers=workers, initializer=_init_worker, initargs=(compiler,)) if workers > 1 else None
+    pool = ProcessPoolExecutor(max_workers=workers, initializer=_init_worker, initargs=(compiler, schema)) \
+        if workers > 1 else None
     tmp_skipped = out_dir / META / "skipped.jsonl.tmp"
     tmp_graphs: list[tuple[Path, Path]] = []
     try:
@@ -474,7 +485,7 @@ def run_export(sample_files: list[Path], out_dir: Path = GRAPHS_DIR, *, workers:
                 tmp_graphs.append((tmp, final))
                 stats = Stats()
                 with open(tmp, "w", encoding="utf-8", newline="\n") as gf:
-                    for res in _ordered(pool, iter_groups(path, limit), max(1, workers) * 8, compiler):
+                    for res in _ordered(pool, iter_groups(path, limit), max(1, workers) * 8, compiler, schema):
                         gf.writelines(res.lines)
                         sk.writelines(json.dumps(s, ensure_ascii=False) + "\n" for s in res.skipped)
                         stats.merge(res.stats)
@@ -495,7 +506,7 @@ def run_export(sample_files: list[Path], out_dir: Path = GRAPHS_DIR, *, workers:
     os.replace(tmp_skipped, out_dir / META / "skipped.jsonl")
     result = {**total.to_dict(), "sources": {n: rel_path(p) for n, p in zip(names, sample_files)},
               "by_source": {n: {k: s[k] for k in ("samples", "graphs", "skipped", "positives")} for n, s in per_file.items()},
-              "groups": groups_done, "ast_loads": loads, "limit": limit}
+              "groups": groups_done, "ast_loads": loads, "limit": limit, "schema": schema}
     (out_dir / META / "stats.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n",
                                                 encoding="utf-8", newline="\n")
     log(f"[OK] {total.graphs}/{total.samples} mẫu ra đồ thị; bỏ {sum(total.skipped.values())} "

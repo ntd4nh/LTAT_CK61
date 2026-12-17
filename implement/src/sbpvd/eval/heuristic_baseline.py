@@ -6,8 +6,13 @@
   theo chiều gốc của cạnh và gồm ít nhất một cạnh, từ v tới một nút có ``writes_state = true``; ngược lại 0. Vì cần
   ít nhất một cạnh, chính câu lệnh gọi ra ngoài có ghi trạng thái chỉ được tính khi nó nằm trên một vòng.
 
+- **B0-io** (X-04, ``overflow-label-spec.md`` mục 10): ``p(v) = 1`` nếu nút có phép số học thô (``arith_ops`` của
+  ``graph-v2`` khác rỗng), ngược lại 0. Đây là mốc của nguy cơ học tắt "có phép số học thì nhãn 1": trên tập ứng viên
+  của tràn số, B0-io báo mọi nút, nên recall bằng 1 và precision bằng tỷ lệ nhãn 1 của tập ứng viên.
+
 Đầu ra ``prediction-v1`` (S-03): ``method`` = ``b0a`` | ``b0b``, ``seed = null``, ``threshold = 0.5`` (danh nghĩa,
 P-04 mục 3.2), ``score = pred`` ∈ {0, 1}. Mọi nút câu lệnh không ảo đều có một dòng, theo thứ tự đồ thị rồi ``id``.
+B0-io ghi ``prediction-v2`` (phương pháp ``b0io`` chỉ có từ v2) và chỉ nhận đồ thị ``graph-v2``.
 
 Dùng (trong ``implement/``)::
 
@@ -28,7 +33,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-METHODS = ("b0a", "b0b")
+METHODS = ("b0a", "b0b", "b0io")
+REENTRANCY_METHODS = ("b0a", "b0b")
 THRESHOLD = 0.5
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -58,9 +64,13 @@ def nodes_reaching_state_write(graph: dict[str, Any]) -> set[int]:
 
 
 def node_scores(graph: dict[str, Any], method: str) -> dict[int, int]:
-    """{id nút câu lệnh không ảo: 0 hoặc 1} theo B0a hoặc B0b."""
+    """{id nút câu lệnh không ảo: 0 hoặc 1} theo B0a, B0b hoặc B0-io."""
     if method not in METHODS:
         raise ValueError(f"method {method!r} không thuộc {METHODS}")
+    if method == "b0io":
+        if graph.get("schema_version") != "graph-v2":
+            raise ValueError(f"b0io cần graph-v2 (có arith_ops), gặp {graph.get('schema_version')!r}")
+        return {n["id"]: int(bool(n["arith_ops"])) for n in graph["nodes"] if not n["virtual"]}
     reach = nodes_reaching_state_write(graph) if method == "b0b" else set()
     out = {}
     for n in graph["nodes"]:
@@ -79,7 +89,8 @@ def predict(graphs: Iterable[dict[str, Any]], method: str, run_id: str) -> Itera
             if n["virtual"]:
                 continue
             s = scores[n["id"]]
-            yield {"schema_version": "prediction-v1", "run_id": run_id, "method": method, "seed": None,
+            yield {"schema_version": "prediction-v2" if method == "b0io" else "prediction-v1",
+                   "run_id": run_id, "method": method, "seed": None,
                    "graph_id": g["graph_id"], "node_id": n["id"], "file_path": g["file_path"],
                    "contract": g["contract"], "span": n["span"], "score": float(s), "pred": s,
                    "threshold": THRESHOLD}
@@ -121,9 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Baseline B0a, B0b bằng luật (E-02), xuất prediction-v1.")
-    parser.add_argument("graphs", nargs="+", help="tệp .jsonl đồ thị graph-v1")
-    parser.add_argument("--method", nargs="+", choices=METHODS, default=list(METHODS))
+    parser = argparse.ArgumentParser(description="Baseline B0a, B0b bằng luật (E-02), B0-io (X-04).")
+    parser.add_argument("graphs", nargs="+", help="tệp .jsonl đồ thị graph-v1 (b0io: graph-v2)")
+    parser.add_argument("--method", nargs="+", choices=METHODS, default=list(REENTRANCY_METHODS))
     parser.add_argument("--out", required=True, help="thư mục ra; mỗi phương pháp ghi <out>/<method>/predictions.jsonl")
     parser.add_argument("--run-id-prefix", default="b0", help="run_id = <tiền tố>-<method>-<tên tệp đồ thị đầu>")
     parser.add_argument("--eval-split", choices=("train", "val"),

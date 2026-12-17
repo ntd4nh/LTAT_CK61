@@ -1,4 +1,4 @@
-"""Chuyển đồ thị ``graph-v1`` thành tensor PyTorch Geometric (việc G-05).
+"""Chuyển đồ thị ``graph-v1`` (và ``graph-v2`` của X-05) thành tensor PyTorch Geometric (việc G-05).
 
 Mỗi đồ thị (một hàm) thành một ``CodeGraphData``. Có hai lớp nút:
 
@@ -25,6 +25,10 @@ Nút ảo ``v_fun``, ``v_loop`` **không** là nút câu lệnh: không có nhã
 đoán. Mô hình theo bài báo tự ghép chúng sau N nút câu lệnh của batch; mô hình cũ (``arch`` legacy) bỏ qua chúng.
 ``tensor-v2`` = ``tensor-v1`` cộng bốn thuộc tính trên.
 
+``tensor-v3`` (X-05) là định dạng của đồ thị ``graph-v2``: ``tensor-v2`` cộng ``data_edge_index`` [2, D], các cạnh
+def-use chưa có trong CFG theo chiều nào (D' của def-use-spec.md mục 8.1, ``defuse.extra_data_edges``). Đồ thị
+``graph-v1`` vẫn cho đúng ``tensor-v2`` như trước.
+
 Khi gộp batch (``collate``), PyG cộng độ dời cho từng loại chỉ số: chỉ số nút cây (``tree_edge_index``,
 ``tree_root``) dời theo **số nút cây**, chỉ số nút câu lệnh (``edge_index``, ``tree_owner``) dời theo **số nút câu
 lệnh**; ``virt_src`` dời theo số nút câu lệnh, ``virt_dst`` theo số nút ảo. Test so batch với từng đồ thị riêng
@@ -50,11 +54,14 @@ from torch_geometric.data import Batch, Data
 
 from sbpvd.features.stmt_types import STMT_TYPES_VERSION, virtual_layout
 from sbpvd.features.vocab import Vocabs
+from sbpvd.graph.defuse import extra_data_edges
 
 ROOT = Path(__file__).resolve().parents[3]
 EDGE_TYPES = ("seq", "true", "false", "loop_back", "break", "continue", "return", "revert")
 EDGE_TYPE_ID = {t: i for i, t in enumerate(EDGE_TYPES)}
-TENSOR_FORMAT = "tensor-v2"
+TENSOR_FORMAT = "tensor-v2"  # đồ thị graph-v1
+TENSOR_FORMAT_V3 = "tensor-v3"  # đồ thị graph-v2 (X-05)
+TENSOR_FORMATS = {"graph-v1": TENSOR_FORMAT, "graph-v2": TENSOR_FORMAT_V3}
 DEFAULT_CACHE = "data/cache/tensors"
 
 
@@ -88,7 +95,10 @@ def tree_heights(parent: Sequence[int]) -> list[int]:
 
 
 def graph_to_data(graph: dict[str, Any], vocabs: Vocabs) -> CodeGraphData:
-    """Một đồ thị ``graph-v1`` thành một ``CodeGraphData``."""
+    """Một đồ thị ``graph-v1`` (``tensor-v2``) hoặc ``graph-v2`` (``tensor-v3``) thành một ``CodeGraphData``."""
+    version = graph.get("schema_version", "graph-v1")
+    if version not in TENSOR_FORMATS:
+        raise TensorizeError(f"{graph.get('graph_id')}: schema {version!r} không thuộc {sorted(TENSOR_FORMATS)}")
     nodes = graph["nodes"]
     if [n["id"] for n in nodes] != list(range(len(nodes))):
         raise TensorizeError(f"{graph.get('graph_id')}: id nút phải liên tục từ 0")
@@ -134,6 +144,9 @@ def graph_to_data(graph: dict[str, Any], vocabs: Vocabs) -> CodeGraphData:
         virt_dst=torch.tensor(virt_dst, dtype=torch.long),
         num_nodes=len(nodes),
     )
+    if version == "graph-v2":
+        extra = extra_data_edges(graph)
+        data.data_edge_index = torch.tensor([[d for d, _ in extra], [u for _, u in extra]], dtype=torch.long).view(2, -1)
     data.graph_id = graph["graph_id"]
     return data
 
@@ -153,8 +166,11 @@ def collate(items: Sequence[CodeGraphData]) -> Batch:
 
 def cache_key(graphs_path: str | Path, vocabs: Vocabs) -> str:
     """Khóa cache: định dạng tensor + bảng loại câu lệnh + sha256 tệp đồ thị + hash từ vựng. Đổi một thứ thì tính lại."""
-    digest = hashlib.sha256(Path(graphs_path).read_bytes()).hexdigest()[:16]
-    return f"{TENSOR_FORMAT}-{STMT_TYPES_VERSION}-{digest}-{vocabs.hash}"
+    data = Path(graphs_path).read_bytes()
+    digest = hashlib.sha256(data).hexdigest()[:16]
+    first = next((line for line in data.splitlines() if line.strip()), b"")
+    version = json.loads(first).get("schema_version", "graph-v1") if first else "graph-v1"
+    return f"{TENSOR_FORMATS.get(version, TENSOR_FORMAT)}-{STMT_TYPES_VERSION}-{digest}-{vocabs.hash}"
 
 
 def read_graphs(path: str | Path) -> list[dict[str, Any]]:
@@ -188,8 +204,8 @@ def summarize(items: Sequence[CodeGraphData]) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Chuyển đồ thị graph-v1 thành tensor PyG, có cache (G-05).")
-    parser.add_argument("--graphs", required=True, help="tệp .jsonl đồ thị graph-v1")
+    parser = argparse.ArgumentParser(description="Chuyển đồ thị graph-v1/graph-v2 thành tensor PyG, có cache (G-05).")
+    parser.add_argument("--graphs", required=True, help="tệp .jsonl đồ thị graph-v1 hoặc graph-v2")
     parser.add_argument("--vocab", required=True, help="tệp từ vựng do sbpvd.features.vocab ghi ra")
     parser.add_argument("--cache-dir", default=DEFAULT_CACHE, help=f"thư mục cache (mặc định {DEFAULT_CACHE})")
     args = parser.parse_args(argv)
