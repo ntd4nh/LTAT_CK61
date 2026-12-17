@@ -527,15 +527,36 @@ Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản ch
 **Bảng 4.12. SS-GNN có và không có cạnh def-use trên test (X5-main, E4-main)**
 
 <!-- AUTO:x05-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| SS-GNN + cạnh def-use | 3 | 0,4990 ± 0,0372 | 0,5509 ± 0,0174 | 0,5235 ± 0,0282 | 0,4774 ± 0,0440 | 0,5302 ± 0,0253 | 0,5281 ± 0,0364 | `x05-tune-ssgnn-du-16-0546ff6b`, `x05-main-ssgnn-du-s1-a36c1761`, `x05-main-ssgnn-du-s2-202edd06` |
 <!-- /AUTO:x05-main -->
 
 **Bảng 4.13. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-05) và kết luận theo luật**
 
 <!-- AUTO:x05-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN + cạnh def-use − SS-GNN | 0,0069 | [-0,0327; 0,0541] | không | 3000 |
 <!-- /AUTO:x05-bootstrap -->
 
 <!-- AUTO:x05-verdict -->
+| Seed | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Hiệu F1 câu lệnh (ssgnn-du − SS-GNN) | 0,0306 | -0,0018 | -0,0081 |
+
+Khoảng bootstrap 95% (gộp 3 seed): [-0,0327; 0,0541], trung bình 0,0069.
+
+**Kết luận theo luật chốt trước: chưa thấy khác biệt rõ.** «Cạnh def-use giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (ssgnn-du − SS-GNN) nằm hẳn trên 0 và (b) hiệu dương ở cả 3 seed; «làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (def-use-spec.md mục 8.3, chốt trước khi chạy).
 <!-- /AUTO:x05-verdict -->
+
+**Đọc kết quả.**
+
+- Theo luật chốt trước, kết luận là **chưa thấy khác biệt rõ**. Hiệu F1 câu lệnh trung bình là +0,0069, khoảng 95% [−0,0327; 0,0541] chứa 0; hiệu dương ở seed 0 nhưng âm nhẹ ở seed 1 và 2 (Bảng 4.13).
+- Tune chọn đúng điểm lưới mà SS-GNN của E-04 đã chọn, nên hai mô hình chỉ khác nhau ở cạnh D'. Độ lệch giữa các seed của mỗi mô hình (khoảng 0,03) lớn gấp nhiều lần hiệu trung bình.
+- Trên các đồ thị không có cạnh D' nào (54,6% test), hai mô hình nhận cùng một đồ thị mà F1 vẫn chênh tới 0,045 ở một seed. Phần chênh lệch quan sát được vì thế chủ yếu do trọng số học khác nhau, chưa tách được tác động riêng của cạnh mới (`implement/docs/reports/experiments.md` mục 13).
+- Một lý do có thể, chưa kiểm: thứ tự "gọi ra ngoài rồi ghi trạng thái" của reentrancy đã có trong cạnh CFG, còn cạnh def-use chỉ nối lệnh ghi với lệnh đọc phía sau nó. Kết quả này chỉ áp cho định nghĩa def-use của nhóm (trong một hàm, không theo bí danh); cách dựng của tác giả chưa rõ (CXM ở đặc tả mục 10). Không so với số của bài báo (mục 4.5).
 
 ## 4.12. Việc mở rộng: lỗ hổng thứ hai, tràn số nguyên với SBP SafeMath (X-04)
 
@@ -551,14 +572,39 @@ Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản ch
 **Bảng 4.14. Tràn số trên test (X4-main)**
 
 <!-- AUTO:x04-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) | 3 | 0,8400 ± 0,0177 | 0,8983 ± 0,0164 | 0,8680 ± 0,0030 | 0,9403 ± 0,0023 | 0,8680 ± 0,0030 | 0,8465 ± 0,0053 | `x04-tune-io-ssgnn-02-159ddf96`, `x04-main-io-ssgnn-s1-afd7a215`, `x04-main-io-ssgnn-s2-00b06096` |
+| B2 (tràn số) | 3 | 0,8476 ± 0,0108 | 0,8463 ± 0,0044 | 0,8469 ± 0,0065 | 0,9144 ± 0,0074 | 0,8471 ± 0,0065 | 0,8184 ± 0,0096 | `x04-tune-io-b2-02-3aaca457`, `x04-main-io-b2-s1-6b29dc43`, `x04-main-io-b2-s2-db96bfcc` |
+| B3 (tràn số) | 3 | 0,7933 ± 0,0135 | 0,8528 ± 0,0222 | 0,8217 ± 0,0041 | 0,9049 ± 0,0007 | 0,8217 ± 0,0041 | 0,8224 ± 0,0050 | `x04-tune-io-b3-00-7b56ec70`, `x04-main-io-b3-s1-d279651c`, `x04-main-io-b3-s2-09af8fcd` |
+| B0-io (mọi phép số học) | 1 | 0,3275 | 1,0000 | 0,4934 | — | 0,4934 | 0,5169 | `b0io-data-io-v1` |
 <!-- /AUTO:x04-main -->
 
 **Bảng 4.15. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-04)**
 
 <!-- AUTO:x04-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) − B0-io (mọi phép số học) | 0,3751 | [0,3458; 0,4065] | có | 3000 |
+| SS-GNN (tràn số) − B2 (tràn số) | 0,0212 | [0,0082; 0,0354] | có | 3000 |
+| SS-GNN (tràn số) − B3 (tràn số) | 0,0464 | [0,0330; 0,0604] | có | 3000 |
 <!-- /AUTO:x04-bootstrap -->
 
 **Bảng 4.16. Kết quả theo phép số học (X-04)**
 
 <!-- AUTO:x04-arith -->
+F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / nhãn 0 trong ngoặc). Một câu lệnh có nhiều phép được tính ở mọi phép nó có.
+
+| Phép | SS-GNN (tràn số) | B2 (tràn số) | B3 (tràn số) | B0-io (mọi phép số học) |
+| --- | --- | --- | --- | --- |
+| `+` (1754 / 4830) | 0,8656 ± 0,0023 | 0,8444 ± 0,0044 | 0,8246 ± 0,0047 | 0,4207 |
+| `-` (1367 / 2142) | 0,8696 ± 0,0018 | 0,8528 ± 0,0063 | 0,8187 ± 0,0072 | 0,5607 |
+| `*` (1079 / 1492) | 0,8581 ± 0,0077 | 0,8250 ± 0,0124 | 0,8208 ± 0,0034 | 0,5912 |
 <!-- /AUTO:x04-arith -->
+
+**Đọc kết quả.**
+
+- SS-GNN cho tràn số đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B0-io (0,4934), B2 (0,8469) và B3 (0,8217) (Bảng 4.14, 4.15). B0-io bắt mọi nút nhãn 1 nhưng chỉ đúng một phần ba số cảnh báo; mô hình giữ recall 0,90 và nâng precision lên 0,84, tức là phân biệt được phép đã được bảo vệ với phép không được bảo vệ.
+- Với tràn số, cả hai thành phần đều có hiệu rõ: Tree-LSTM (SS-GNN − B2) và ngữ cảnh đồ thị (SS-GNN − B3). Với reentrancy, hiệu SS-GNN − B2 chưa rõ (mục 4.4.1). Kết quả đều nhau giữa ba phép `+`, `-`, `*` (Bảng 4.16), và độ lệch giữa các seed nhỏ hơn reentrancy khoảng mười lần.
+- Cần đọc kèm hai lưu ý. Thứ nhất, phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 của train nhưng chỉ ở 4,2% nút ứng viên nhãn 0. Riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt, và mô hình hơn luật đó nhiều, nhưng chưa đo được mô hình dựa vào dấu vết bao nhiêu (`implement/docs/reports/experiments.md` mục 14). Thứ hai, nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", và đợt chấm tay 100 nút chưa làm.
+- Không so với số IO trong bài báo: khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc (mục 4.5).

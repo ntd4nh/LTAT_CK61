@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> 33 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
+> 35 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -17,7 +17,7 @@
 | 4. Mô hình và thực nghiệm | Q16–Q22 |
 | Chung | Q23–Q24 |
 | 5. Nền tảng học máy (câu hỏi kiểu môn nhập môn AI) | Q25–Q32 |
-| Việc mở rộng sau E-04 | Q33 |
+| Việc mở rộng sau E-04 | Q33–Q35 |
 
 ## Phần 1. Bối cảnh và bài toán
 
@@ -340,3 +340,23 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 - Không so với số SmartCheck trong bài báo: không rõ tác giả cấu hình SmartCheck thế nào (CXM-08).
 
 **Nguồn:** báo cáo phần 4, mục 4.10; `implement/docs/reports/experiments.md` mục 12; `implement/docs/specs/smartcheck-protocol.md`; `implement/results/x08/`.
+
+### Q34. Bài báo có cạnh phụ thuộc dữ liệu, đồ thị của nhóm có không?
+
+- Đến E-04 thì chưa: đồ thị chỉ có cạnh luồng điều khiển. Việc mở rộng X-05 thêm cạnh def-use giữa các câu lệnh trong một hàm [TLT-04: đồ thị của bài báo có cả hai loại cạnh; định nghĩa def-use là của nhóm, ĐX].
+- Cạnh def-use nối câu lệnh gán biến x với câu lệnh đọc x, khi trên đường đi giữa hai câu lệnh x không bị gán lại (reaching definitions). Mô hình chỉ thêm các cặp chưa có trong CFG; công thức của bài báo giữ nguyên.
+- Phép so: cùng dữ liệu, cùng cách chia, cùng lưới 24 cấu hình và 3 seed như SS-GNN; tune chọn đúng cấu hình của SS-GNN, nên hai mô hình chỉ khác nhau ở cạnh mới.
+- Kết quả: F1 câu lệnh 0,5235 ± 0,0282 so với 0,5166 ± 0,0344; hiệu +0,0069, khoảng 95% [−0,0327; 0,0541] chứa 0, hiệu dương ở seed 0 nhưng âm nhẹ ở seed 1, 2. Theo luật chốt trước khi chạy: chưa thấy khác biệt rõ.
+- Cách nói đúng: với định nghĩa def-use của nhóm và dữ liệu reentrancy này, thêm cạnh chưa đo được lợi ích. Không nói "cạnh dữ liệu vô ích" nói chung, và không so với số của bài báo (K9). Nhóm chưa biết tác giả dựng cạnh dữ liệu thế nào (CXM ở `def-use-spec.md` mục 10).
+
+**Nguồn:** báo cáo phần 4, mục 4.11; `implement/docs/reports/experiments.md` mục 13; `implement/docs/specs/def-use-spec.md`; `implement/results/x05/`.
+
+### Q35. Bài báo xét 7 loại lỗ hổng. Nhóm có làm loại nào ngoài reentrancy không?
+
+- Có một loại, ở việc mở rộng X-04: tràn số nguyên ở mã solc < 0.8, với cơ chế bảo vệ là thư viện kiểu SafeMath. Cách nhận thư viện "bảo vệ tràn số" theo hành vi của thân hàm và luật nhãn là của nhóm [ĐX, `overflow-label-spec.md`].
+- Cách làm giống reentrancy: gỡ lời gọi `a.add(b)` thành `a + b`, câu lệnh chứa phép đã gỡ mang nhãn 1. Dữ liệu riêng `data-io-v1` (96.909 hàm sau lọc trùng), mô hình nhị phân riêng; hợp đồng đã ở test của reentrancy không vào train của tràn số.
+- Kết quả trên test: SS-GNN đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B2 (0,8469), B3 (0,8217) và luật B0-io báo mọi phép số học (0,4934).
+- Hai lưu ý phải nói kèm. Phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 nhưng chỉ ở 4,2% nút ứng viên nhãn 0; riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt trước. Và nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận; đợt chấm tay chưa làm.
+- Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
+
+**Nguồn:** báo cáo phần 4, mục 4.12; `implement/docs/reports/experiments.md` mục 14; `implement/docs/specs/overflow-label-spec.md`; `implement/results/x04/`.

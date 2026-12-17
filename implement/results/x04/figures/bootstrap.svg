@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="156" viewBox="0 0 640 156" role="img" aria-label="X-04 (tràn số): hiệu F1 mức câu lệnh, khoảng bootstrap 95%">
+<style>
+  .bg { fill: #ffffff; } .ink { fill: #191919; } .ink2 { fill: #666666; } .grid { stroke: #e5e5e5; }
+  .mark { fill: #257de0; } .line { stroke: #257de0; } .axis { stroke: #b3b3b3; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; } .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; } .grid { stroke: #333333; }
+    .mark { fill: #338ced; } .line { stroke: #338ced; } .axis { stroke: #555555; }
+  }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
+</style>
+<rect class="bg" width="640" height="156"/>
+<text class="ink" x="12" y="22" font-weight="600">X-04 (tràn số): hiệu F1 mức câu lệnh, khoảng bootstrap 95%</text>
+<line class="axis" x1="260.8" x2="260.8" y1="30" y2="132" stroke-width="1"/>
+<text class="ink2" x="260.8" y="148" text-anchor="middle">0</text>
+<text class="ink2" x="230" y="148">-0,04</text>
+<text class="ink2" x="600" y="148" text-anchor="end">0,45</text>
+<text class="ink" x="220" y="54" text-anchor="end">SS-GNN (tràn số) − B0-io (mọi phép số học)</text>
+<g><title>SS-GNN (tràn số) − B0-io (mọi phép số học): 0,3751 [0,3458; 0,4065]</title><line class="line" x1="523.1" x2="569.2" y1="50" y2="50" stroke-width="2"/><circle class="mark" cx="545.3" cy="50" r="5"/></g>
+<text class="ink" x="220" y="84" text-anchor="end">SS-GNN (tràn số) − B2 (tràn số)</text>
+<g><title>SS-GNN (tràn số) − B2 (tràn số): 0,0212 [0,0082; 0,0354]</title><line class="line" x1="267.0" x2="287.7" y1="80" y2="80" stroke-width="2"/><circle class="mark" cx="276.9" cy="80" r="5"/></g>
+<text class="ink" x="220" y="114" text-anchor="end">SS-GNN (tràn số) − B3 (tràn số)</text>
+<g><title>SS-GNN (tràn số) − B3 (tràn số): 0,0464 [0,0330; 0,0604]</title><line class="line" x1="285.9" x2="306.6" y1="110" y2="110" stroke-width="2"/><circle class="mark" cx="296.0" cy="110" r="5"/></g>
+</svg>

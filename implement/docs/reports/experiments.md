@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm (E-04, E-05, X-01, X-08)
+# Báo cáo thí nghiệm (E-04, E-05, X-01, X-08, X-05, X-04)
 
-> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`); mục 12 là baseline SmartCheck của X-08 (`run_full --x08`, `results/x08/`), sau X-08 registry có 124 dòng, 28 dòng test. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`); mục 12 là baseline SmartCheck của X-08 (`run_full --x08`, `results/x08/`), sau X-08 registry có 124 dòng, 28 dòng test. Mục 13 là cạnh def-use của X-05 (`run_full --x05`, `results/x05/`), mục 14 là tràn số của X-04 (`run_full --x04 --grid reduced`, `results/x04/`); sau hai việc này registry có 184 dòng, 41 dòng test, và `run_full --verify` vẫn đạt. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
@@ -321,25 +321,59 @@ Bài báo dựng đồ thị có cả cạnh luồng điều khiển lẫn cạn
 - **Luật kết luận chốt trước (đặc tả mục 8.3):** "cạnh def-use giúp" khi khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương ở cả 3 seed; "làm giảm" khi điều ngược lại đúng cho cả hai điều kiện; các trường hợp khác là "chưa thấy khác biệt rõ".
 
 <!-- AUTO:x05-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| SS-GNN + cạnh def-use | 3 | 0,4990 ± 0,0372 | 0,5509 ± 0,0174 | 0,5235 ± 0,0282 | 0,4774 ± 0,0440 | 0,5302 ± 0,0253 | 0,5281 ± 0,0364 | `x05-tune-ssgnn-du-16-0546ff6b`, `x05-main-ssgnn-du-s1-a36c1761`, `x05-main-ssgnn-du-s2-202edd06` |
 <!-- /AUTO:x05-main -->
 
 <!-- AUTO:x05-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN + cạnh def-use − SS-GNN | 0,0069 | [-0,0327; 0,0541] | không | 3000 |
 <!-- /AUTO:x05-bootstrap -->
 
 **Kết luận theo luật:**
 
 <!-- AUTO:x05-verdict -->
+| Seed | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Hiệu F1 câu lệnh (ssgnn-du − SS-GNN) | 0,0306 | -0,0018 | -0,0081 |
+
+Khoảng bootstrap 95% (gộp 3 seed): [-0,0327; 0,0541], trung bình 0,0069.
+
+**Kết luận theo luật chốt trước: chưa thấy khác biệt rõ.** «Cạnh def-use giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (ssgnn-du − SS-GNN) nằm hẳn trên 0 và (b) hiệu dương ở cả 3 seed; «làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (def-use-spec.md mục 8.3, chốt trước khi chạy).
 <!-- /AUTO:x05-verdict -->
 
 **Tách theo nhóm đồ thị** (D' rỗng và D' khác rỗng):
 
 <!-- AUTO:x05-groups -->
+Chỉ mô tả, không dùng để kết luận. 5959/13137 đồ thị test có ít nhất một cạnh D'.
+
+| Nhóm đồ thị | seed 0 | seed 1 | seed 2 |
+| --- | --- | --- | --- |
+| D' khác rỗng | 0,0320 | 0,0083 | -0,0049 |
+| D' rỗng | 0,0234 | -0,0451 | -0,0335 |
 <!-- /AUTO:x05-groups -->
 
 **Chọn cấu hình:**
 
 <!-- AUTO:x05-tune -->
+Lưới: **full**.
+
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| SS-GNN + cạnh def-use | 24 | 0,6204 | `x05-tune-ssgnn-du-16-0546ff6b` |
 <!-- /AUTO:x05-tune -->
+
+**Nhận xét:** thêm cạnh def-use chưa làm F1 mức câu lệnh khác rõ so với SS-GNN. Hiệu trung bình là +0,0069, khoảng 95% [−0,0327; 0,0541] chứa 0; hiệu dương ở seed 0 (+0,0306) nhưng âm ở seed 1 (−0,0018) và seed 2 (−0,0081). Theo luật chốt trước, kết luận là "chưa thấy khác biệt rõ".
+
+- Phép so khá sạch: tune chọn đúng điểm lưới 16, cũng là cấu hình final của SS-GNN ở E-04, nên hai mô hình chỉ khác nhau ở khóa `data_edges`. Trên validation, seed 0 hơn 0,025 F1 (0,6204 so với 0,5953), nhưng chênh lệch này không lặp lại ở seed 1, 2 và trên test.
+- Độ lệch chuẩn giữa các seed (0,0344 với SS-GNN, 0,0282 với `ssgnn-du`) lớn gấp nhiều lần hiệu trung bình; mục 7 cũng cho thấy chạy lại đúng một cấu hình đã lệch 0,018 F1 trên validation.
+- Phân tích phụ, chỉ để mô tả: precision tăng ở cả 3 seed (+0,016, +0,031, +0,012), còn recall giảm ở seed 1, 2 (−0,043, −0,038); PR-AUC tăng ở seed 0, 1 và giảm nhẹ ở seed 2 (`results/x05/compare.json`).
+- Tách theo nhóm đồ thị: trên đồ thị có cạnh D', hiệu theo seed là +0,032, +0,008, −0,005. Trên đồ thị không có D', nơi hai mô hình nhận cùng một đồ thị, hiệu vẫn dao động từ +0,023 tới −0,045. Phần chênh lệch quan sát được vì thế chủ yếu đến từ trọng số học khác nhau, chưa tách được tác động riêng của cạnh mới.
+- Giả thuyết cho kết quả này, chưa kiểm: 54,6% đồ thị test không có cạnh D' nào; thứ tự "gọi ra ngoài rồi ghi trạng thái" đã có sẵn trong cạnh CFG; và lệnh ghi sau lời gọi chỉ có cạnh def-use khi còn lệnh đọc biến đó phía sau (đặc tả mục 5).
+- Không so với số của bài báo (K9).
 
 ## 14. Lỗ hổng thứ hai: tràn số nguyên với SBP SafeMath (X-04, việc mở rộng)
 
@@ -350,27 +384,76 @@ Bài báo xét 7 loại lỗ hổng; đến E-04 nhóm chỉ xét reentrancy. X-
 - **Chỉ số:** như reentrancy; tập ứng viên là các câu lệnh có phép số học. Hiệu được gọi là "rõ" khi khoảng bootstrap 95% không chứa 0. Bảng tách theo phép thay cho bảng theo `call_kind`.
 
 <!-- AUTO:x04-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) | 3 | 0,8400 ± 0,0177 | 0,8983 ± 0,0164 | 0,8680 ± 0,0030 | 0,9403 ± 0,0023 | 0,8680 ± 0,0030 | 0,8465 ± 0,0053 | `x04-tune-io-ssgnn-02-159ddf96`, `x04-main-io-ssgnn-s1-afd7a215`, `x04-main-io-ssgnn-s2-00b06096` |
+| B2 (tràn số) | 3 | 0,8476 ± 0,0108 | 0,8463 ± 0,0044 | 0,8469 ± 0,0065 | 0,9144 ± 0,0074 | 0,8471 ± 0,0065 | 0,8184 ± 0,0096 | `x04-tune-io-b2-02-3aaca457`, `x04-main-io-b2-s1-6b29dc43`, `x04-main-io-b2-s2-db96bfcc` |
+| B3 (tràn số) | 3 | 0,7933 ± 0,0135 | 0,8528 ± 0,0222 | 0,8217 ± 0,0041 | 0,9049 ± 0,0007 | 0,8217 ± 0,0041 | 0,8224 ± 0,0050 | `x04-tune-io-b3-00-7b56ec70`, `x04-main-io-b3-s1-d279651c`, `x04-main-io-b3-s2-09af8fcd` |
+| B0-io (mọi phép số học) | 1 | 0,3275 | 1,0000 | 0,4934 | — | 0,4934 | 0,5169 | `b0io-data-io-v1` |
 <!-- /AUTO:x04-main -->
 
 <!-- AUTO:x04-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) − B0-io (mọi phép số học) | 0,3751 | [0,3458; 0,4065] | có | 3000 |
+| SS-GNN (tràn số) − B2 (tràn số) | 0,0212 | [0,0082; 0,0354] | có | 3000 |
+| SS-GNN (tràn số) − B3 (tràn số) | 0,0464 | [0,0330; 0,0604] | có | 3000 |
 <!-- /AUTO:x04-bootstrap -->
 
 **Theo phép số học:**
 
 <!-- AUTO:x04-arith -->
+F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / nhãn 0 trong ngoặc). Một câu lệnh có nhiều phép được tính ở mọi phép nó có.
+
+| Phép | SS-GNN (tràn số) | B2 (tràn số) | B3 (tràn số) | B0-io (mọi phép số học) |
+| --- | --- | --- | --- | --- |
+| `+` (1754 / 4830) | 0,8656 ± 0,0023 | 0,8444 ± 0,0044 | 0,8246 ± 0,0047 | 0,4207 |
+| `-` (1367 / 2142) | 0,8696 ± 0,0018 | 0,8528 ± 0,0063 | 0,8187 ± 0,0072 | 0,5607 |
+| `*` (1079 / 1492) | 0,8581 ± 0,0077 | 0,8250 ± 0,0124 | 0,8208 ± 0,0034 | 0,5912 |
 <!-- /AUTO:x04-arith -->
 
 **Cảnh báo nhầm theo nguồn của mẫu nhãn 0:**
 
 <!-- AUTO:x04-neutral -->
+Tỷ lệ cảnh báo nhầm trên nút nhãn 0 (FP / số nút nhãn 0) theo `neutral_source` của mẫu; `stripped` là các câu lệnh khác trong hàm đã gỡ R2.
+
+| Nguồn | SS-GNN (tràn số) | B2 (tràn số) | B3 (tràn số) | B0-io (mọi phép số học) |
+| --- | --- | --- | --- | --- |
+| `contract_without_safemath` (36899 nút) | 0,0100 ± 0,0015 | 0,0087 ± 0,0008 | 0,0167 ± 0,0017 | 0,1562 |
+| `stripped` (11778 nút) | 0,0160 ± 0,0014 | 0,0143 ± 0,0009 | 0,0090 ± 0,0009 | 0,0678 |
+| `unguarded_in_safemath_contract` (12461 nút) | 0,0064 ± 0,0022 | 0,0063 ± 0,0008 | 0,0085 ± 0,0013 | 0,0870 |
 <!-- /AUTO:x04-neutral -->
 
 **Dấu vết học tắt** (đo trên train và validation trước khi huấn luyện, đặc tả mục 10):
 
 <!-- AUTO:x04-shortcuts -->
+| Dấu vết | Train: nhãn 1 | Train: ứng viên nhãn 0 | Val: nhãn 1 | Val: ứng viên nhãn 0 |
+| --- | --- | --- | --- | --- |
+| Có ngoặc `( … )` | 20,2% | 13,4% | 18,4% | 13,1% |
+| Có ép kiểu `T(…)` | 5,7% | 6,7% | 6,8% | 6,7% |
+| Dạng `x = x op y` | 50,5% | 4,2% | 53,1% | 3,0% |
+
+Luật «câu lệnh dạng `x = x op y` thì nhãn 1» trên tập ứng viên của validation (3555 nút nhãn 1, 8448 nút nhãn 0): P 0,8807, R 0,5314, F1 0,6628. Luật «x = x op y» đạt F1 0.6628 < 0.9 trên tập ứng viên của validation: dạng câu lệnh một mình chưa suy ra được nhãn.
 <!-- /AUTO:x04-shortcuts -->
 
 **Chọn cấu hình:**
 
 <!-- AUTO:x04-tune -->
+Lưới: **reduced** (lưới thu gọn của P-04 mục 6.1).
+
+| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |
+| --- | --- | --- | --- |
+| SS-GNN (tràn số) | 6 | 0,8837 | `x04-tune-io-ssgnn-02-159ddf96` |
+| B2 (tràn số) | 6 | 0,8773 | `x04-tune-io-b2-02-3aaca457` |
+| B3 (tràn số) | 2 | 0,8320 | `x04-tune-io-b3-00-7b56ec70` |
 <!-- /AUTO:x04-tune -->
+
+**Nhận xét:** SS-GNN cho tràn số đạt F1 mức câu lệnh 0,8680 ± 0,0030, trên B2 (0,8469 ± 0,0065), B3 (0,8217 ± 0,0041) và B0-io (0,4934). Cả ba hiệu đều rõ: SS-GNN − B0-io 0,3751 [0,3458; 0,4065], SS-GNN − B2 0,0212 [0,0082; 0,0354], SS-GNN − B3 0,0464 [0,0330; 0,0604].
+
+- B0-io có recall 1 theo cách dựng, precision 0,3275: trong test chỉ một phần ba câu lệnh có phép số học mang nhãn 1 (3.723 trên 11.368 nút ứng viên). Mô hình giữ recall 0,90 mà nâng precision lên 0,84, tức là phân biệt được phép đã được bảo vệ với phép không được bảo vệ, chứ không chỉ nhận ra có phép số học.
+- F1 tập ứng viên bằng F1 câu lệnh tới bốn chữ số ở SS-GNN và B3 (B2 lệch 0,0002): mô hình gần như không cảnh báo câu lệnh không có phép số học.
+- Với reentrancy, hiệu SS-GNN − B2 (vai trò của Tree-LSTM) chưa rõ (mục 4); với tràn số thì rõ. Hiệu SS-GNN − B3 (ngữ cảnh đồ thị) rõ ở cả hai loại lỗ hổng. Độ lệch giữa các seed nhỏ hơn reentrancy khoảng mười lần (0,0030 so với 0,0344), một phần vì test có nhiều nút nhãn 1 hơn (3.723 so với 717).
+- Kết quả đều nhau giữa ba phép: F1 của SS-GNN là 0,8656 với `+`, 0,8696 với `-`, 0,8581 với `*`. Tỷ lệ cảnh báo nhầm trên nút nhãn 0 thấp ở cả ba nguồn mẫu (0,64% tới 1,60% với SS-GNN, so với 6,8% tới 15,6% của B0-io). Nhóm `unguarded_in_safemath_contract` (phép thô trong hợp đồng có dùng SafeMath, cùng phong cách mã) có tỷ lệ thấp nhất, nên chưa thấy dấu hiệu mô hình học theo phong cách hợp đồng.
+- **Cần đọc kèm dấu vết của phép gỡ.** Dạng `x = x op y` có ở 50,5% nút nhãn 1 của train nhưng chỉ 4,2% nút ứng viên nhãn 0, vì `x = x.add(y)` gỡ thành `x = x + y`, còn mã viết tay thường dùng `x += y`. Riêng luật "dạng `x = x op y` thì nhãn 1" đạt F1 0,6628 trên tập ứng viên của validation (P 0,8807, R 0,5314), dưới ngưỡng 0,9 đã chốt ở đặc tả mục 10, nên theo luật chốt trước chưa phải ghi "nhãn suy được từ dạng câu lệnh". Mô hình hơn luật này nhiều, nhưng chưa đo được mô hình dựa vào dấu vết đó bao nhiêu.
+- Nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi tràn đã xác nhận. Đợt chấm tay 100 nút (`audit-protocol.md` mục 8) chưa làm, nên chưa biết bao nhiêu nút nhãn 1 thật sự có thể tràn khi bỏ bảo vệ.
+- Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.

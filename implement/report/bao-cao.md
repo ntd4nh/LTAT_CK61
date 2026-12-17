@@ -967,7 +967,7 @@ Mỗi phương pháp so sánh trả lời một câu hỏi riêng (P-04 mục 3.
 - B2 và B3 khác SS-GNN **đúng một thành phần**. Test `test_config_files_differ_only_in_the_removed_component` và `test_parameter_sets_differ_only_in_the_removed_component` (`implement/tests/test_ssgnn_paper.py`) kiểm tra điều này trên tệp cấu hình và trên tập tham số.
 - B0 và B1 chỉ cho điểm 0 hoặc 1, nên không có PR-AUC.
 
-**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Ở RQ1 bài báo so với TMP, Peculiar, CBGRU, Smartcheck và Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Nhóm dùng Slither làm B1; SmartCheck được thêm sau ở việc mở rộng X-08 (mục 4.10). Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. So sánh với bốn GNN của RQ3 là việc mở rộng X-01 (mục 4.9).
+**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Ở RQ1 bài báo so với TMP, Peculiar, CBGRU, Smartcheck và Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Nhóm dùng Slither làm B1; SmartCheck được thêm sau ở việc mở rộng X-08 (mục 4.10). Hai việc mở rộng khác đi theo hướng của bài báo: thêm cạnh phụ thuộc dữ liệu (X-05, mục 4.11) và thêm loại lỗ hổng thứ hai, tràn số nguyên (X-04, mục 4.12). Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. So sánh với bốn GNN của RQ3 là việc mở rộng X-01 (mục 4.9).
 
 ## 4.3. Thiết lập thực nghiệm
 
@@ -1250,6 +1250,8 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | Độ phủ của Slither trên test | Phần 3, mục 3.8; báo cáo E-03 |
 | Kết quả chấm nhãn D-07 | `implement/docs/reports/label-audit.md` |
 | Mọi bảng ở mục 4.4 | `implement/results/registry.csv` → `implement/results/tables/*.md`, sinh bởi `run_full` |
+| Bảng của mục 4.9–4.12 | `implement/results/registry.csv` → `implement/results/{x01,x08,x05,x04}/tables/*.md`, sinh bởi `run_full --x01`, `--x08`, `--x05`, `--x04` |
+| Số đồ thị, câu lệnh, nhãn 1 của `data-io-v1` (mục 4.12) | `implement/docs/reports/split-io-report.md` |
 
 ## 4.9. Kịch bản điểm cộng: so lớp GNN như RQ3 của bài báo (X-01)
 
@@ -1367,6 +1369,102 @@ Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản ch
 - Đây là kết quả đã đoán trước từ thiết kế luật, không phải phát hiện mới. `SOLIDITY_UNCHECKED_CALL` bắt lời gọi không kiểm tra giá trị trả về (SWC-104), không xét thứ tự "gọi ra ngoài rồi ghi trạng thái"; B4 không báo nút `transfer` hay `wrapper` nào (`implement/docs/reports/experiments.md` mục 12). Vì vậy không đọc kết quả là "SmartCheck kém về reentrancy", mà là luật thay thế không đo được nhãn này. Cùng lưu ý với B1 ở mục 4.4.4.
 - Bản chính phân tích được mọi tệp ở mọi phiên bản solc, nhưng không báo lỗi cú pháp, nên cây cú pháp của tệp solc ≥ 0.6 có thể không đầy đủ mà không bị loại. Bản npm 2.0.1 báo lỗi cú pháp ở phần lớn tệp từ solc 0.5 trở lên, nên hai hàng npm chủ yếu tính trên tệp solc 0.4.
 - Không so với số SmartCheck trong bài báo: cấu hình của tác giả chưa rõ (CXM-08), dữ liệu và nhãn khác (mục 4.5).
+
+## 4.11. Việc mở rộng: cạnh phụ thuộc dữ liệu (X-05)
+
+**Vì sao làm.** Bài báo dựng đồ thị có cả cạnh luồng điều khiển lẫn cạnh phụ thuộc dữ liệu [TLT-04]; SS-GNN của nhóm đến E-04 chỉ có cạnh luồng điều khiển. X-05 thêm cạnh def-use để xem phần thiếu này có làm kết quả khác đi không.
+
+**Thiết kế (chốt trước khi chạy, `implement/docs/specs/def-use-spec.md`).**
+
+- Cạnh d → u nối câu lệnh d gán biến x với câu lệnh u đọc x, khi có đường đi trên CFG từ d tới u mà x không bị gán lại (reaching definitions trong một hàm). Biến được nhận theo `referencedDeclaration`, không theo tên. Gán vào mapping, mảng, struct là gán yếu, không xóa định nghĩa cũ [ĐX].
+- Đồ thị `graph-v2` giữ nguyên cạnh CFG và thêm trường riêng `data_edges`, nên luật B0b, khối lặp và các bất biến CFG không đổi. Dữ liệu `splits-v2` gồm đúng các đồ thị và cách chia của `data-v1`; bỏ trường mới thì mỗi đồ thị trùng bản cũ.
+- Mô hình `ssgnn-du` chỉ thêm vào tập láng giềng các cặp chưa có trong CFG (D'); công thức của bài báo giữ nguyên. Train có 482.266 cạnh D' bên cạnh 990.264 cạnh CFG.
+- Thí nghiệm như SS-GNN của E-04: lưới full 24 cấu hình, 3 seed, mỗi seed chạy test một lần. Luật kết luận chốt trước: "cạnh def-use giúp" khi khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương ở cả 3 seed.
+
+**Bảng 4.12. SS-GNN có và không có cạnh def-use trên test (X5-main, E4-main)**
+
+<!-- AUTO:x05-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| SS-GNN + cạnh def-use | 3 | 0,4990 ± 0,0372 | 0,5509 ± 0,0174 | 0,5235 ± 0,0282 | 0,4774 ± 0,0440 | 0,5302 ± 0,0253 | 0,5281 ± 0,0364 | `x05-tune-ssgnn-du-16-0546ff6b`, `x05-main-ssgnn-du-s1-a36c1761`, `x05-main-ssgnn-du-s2-202edd06` |
+<!-- /AUTO:x05-main -->
+
+**Bảng 4.13. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-05) và kết luận theo luật**
+
+<!-- AUTO:x05-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN + cạnh def-use − SS-GNN | 0,0069 | [-0,0327; 0,0541] | không | 3000 |
+<!-- /AUTO:x05-bootstrap -->
+
+<!-- AUTO:x05-verdict -->
+| Seed | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Hiệu F1 câu lệnh (ssgnn-du − SS-GNN) | 0,0306 | -0,0018 | -0,0081 |
+
+Khoảng bootstrap 95% (gộp 3 seed): [-0,0327; 0,0541], trung bình 0,0069.
+
+**Kết luận theo luật chốt trước: chưa thấy khác biệt rõ.** «Cạnh def-use giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (ssgnn-du − SS-GNN) nằm hẳn trên 0 và (b) hiệu dương ở cả 3 seed; «làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (def-use-spec.md mục 8.3, chốt trước khi chạy).
+<!-- /AUTO:x05-verdict -->
+
+**Đọc kết quả.**
+
+- Theo luật chốt trước, kết luận là **chưa thấy khác biệt rõ**. Hiệu F1 câu lệnh trung bình là +0,0069, khoảng 95% [−0,0327; 0,0541] chứa 0; hiệu dương ở seed 0 nhưng âm nhẹ ở seed 1 và 2 (Bảng 4.13).
+- Tune chọn đúng điểm lưới mà SS-GNN của E-04 đã chọn, nên hai mô hình chỉ khác nhau ở cạnh D'. Độ lệch giữa các seed của mỗi mô hình (khoảng 0,03) lớn gấp nhiều lần hiệu trung bình.
+- Trên các đồ thị không có cạnh D' nào (54,6% test), hai mô hình nhận cùng một đồ thị mà F1 vẫn chênh tới 0,045 ở một seed. Phần chênh lệch quan sát được vì thế chủ yếu do trọng số học khác nhau, chưa tách được tác động riêng của cạnh mới (`implement/docs/reports/experiments.md` mục 13).
+- Một lý do có thể, chưa kiểm: thứ tự "gọi ra ngoài rồi ghi trạng thái" của reentrancy đã có trong cạnh CFG, còn cạnh def-use chỉ nối lệnh ghi với lệnh đọc phía sau nó. Kết quả này chỉ áp cho định nghĩa def-use của nhóm (trong một hàm, không theo bí danh); cách dựng của tác giả chưa rõ (CXM ở đặc tả mục 10). Không so với số của bài báo (mục 4.5).
+
+## 4.12. Việc mở rộng: lỗ hổng thứ hai, tràn số nguyên với SBP SafeMath (X-04)
+
+**Vì sao làm.** Bài báo xét 7 loại lỗ hổng, nhóm mới xét reentrancy. X-04 áp cùng ý tưởng SBP cho loại thứ hai: tràn số nguyên ở mã solc < 0.8, với cơ chế bảo vệ là thư viện kiểu SafeMath.
+
+**Thiết kế (chốt trước khi chạy, `implement/docs/specs/overflow-label-spec.md`).**
+
+- Hàm thư viện được nhận là "bảo vệ tràn số" theo hành vi của thân hàm (tính phép trần rồi kiểm tra tràn trước khi trả về), không theo tên `SafeMath` [ĐX]. Chỉ xét `add`, `sub`, `mul` không dấu.
+- Biến thể `strip-R2` thay mỗi lời gọi như `a.add(b)` bằng `(a + b)`, chỉ thêm ngoặc khi bắt buộc; biến thể phải biên dịch được và cây cú pháp chỉ khác ở các phép đã thay. Câu lệnh chứa ít nhất một phép đã gỡ mang nhãn 1 (luật L2). Nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận.
+- Dữ liệu riêng `data-io-v1`: 96.909 hàm sau lọc trùng, 657.915 câu lệnh, 5,7% nhãn 1; hợp đồng đã có trong `data-v1` giữ đúng tập cũ, nên hợp đồng ở test của reentrancy không vào train của tràn số.
+- Mô hình nhị phân riêng, cùng kiến trúc và cấu hình với SS-GNN, B2, B3, trên lưới thu gọn, 3 seed. Mốc so sánh rẻ nhất là B0-io: báo mọi câu lệnh có `+`, `-` hoặc `*`. Vì mọi nhãn 1 đều có phép số học, mô hình chỉ có ích khi hơn B0-io.
+
+**Bảng 4.14. Tràn số trên test (X4-main)**
+
+<!-- AUTO:x04-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) | 3 | 0,8400 ± 0,0177 | 0,8983 ± 0,0164 | 0,8680 ± 0,0030 | 0,9403 ± 0,0023 | 0,8680 ± 0,0030 | 0,8465 ± 0,0053 | `x04-tune-io-ssgnn-02-159ddf96`, `x04-main-io-ssgnn-s1-afd7a215`, `x04-main-io-ssgnn-s2-00b06096` |
+| B2 (tràn số) | 3 | 0,8476 ± 0,0108 | 0,8463 ± 0,0044 | 0,8469 ± 0,0065 | 0,9144 ± 0,0074 | 0,8471 ± 0,0065 | 0,8184 ± 0,0096 | `x04-tune-io-b2-02-3aaca457`, `x04-main-io-b2-s1-6b29dc43`, `x04-main-io-b2-s2-db96bfcc` |
+| B3 (tràn số) | 3 | 0,7933 ± 0,0135 | 0,8528 ± 0,0222 | 0,8217 ± 0,0041 | 0,9049 ± 0,0007 | 0,8217 ± 0,0041 | 0,8224 ± 0,0050 | `x04-tune-io-b3-00-7b56ec70`, `x04-main-io-b3-s1-d279651c`, `x04-main-io-b3-s2-09af8fcd` |
+| B0-io (mọi phép số học) | 1 | 0,3275 | 1,0000 | 0,4934 | — | 0,4934 | 0,5169 | `b0io-data-io-v1` |
+<!-- /AUTO:x04-main -->
+
+**Bảng 4.15. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-04)**
+
+<!-- AUTO:x04-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN (tràn số) − B0-io (mọi phép số học) | 0,3751 | [0,3458; 0,4065] | có | 3000 |
+| SS-GNN (tràn số) − B2 (tràn số) | 0,0212 | [0,0082; 0,0354] | có | 3000 |
+| SS-GNN (tràn số) − B3 (tràn số) | 0,0464 | [0,0330; 0,0604] | có | 3000 |
+<!-- /AUTO:x04-bootstrap -->
+
+**Bảng 4.16. Kết quả theo phép số học (X-04)**
+
+<!-- AUTO:x04-arith -->
+F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / nhãn 0 trong ngoặc). Một câu lệnh có nhiều phép được tính ở mọi phép nó có.
+
+| Phép | SS-GNN (tràn số) | B2 (tràn số) | B3 (tràn số) | B0-io (mọi phép số học) |
+| --- | --- | --- | --- | --- |
+| `+` (1754 / 4830) | 0,8656 ± 0,0023 | 0,8444 ± 0,0044 | 0,8246 ± 0,0047 | 0,4207 |
+| `-` (1367 / 2142) | 0,8696 ± 0,0018 | 0,8528 ± 0,0063 | 0,8187 ± 0,0072 | 0,5607 |
+| `*` (1079 / 1492) | 0,8581 ± 0,0077 | 0,8250 ± 0,0124 | 0,8208 ± 0,0034 | 0,5912 |
+<!-- /AUTO:x04-arith -->
+
+**Đọc kết quả.**
+
+- SS-GNN cho tràn số đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B0-io (0,4934), B2 (0,8469) và B3 (0,8217) (Bảng 4.14, 4.15). B0-io bắt mọi nút nhãn 1 nhưng chỉ đúng một phần ba số cảnh báo; mô hình giữ recall 0,90 và nâng precision lên 0,84, tức là phân biệt được phép đã được bảo vệ với phép không được bảo vệ.
+- Với tràn số, cả hai thành phần đều có hiệu rõ: Tree-LSTM (SS-GNN − B2) và ngữ cảnh đồ thị (SS-GNN − B3). Với reentrancy, hiệu SS-GNN − B2 chưa rõ (mục 4.4.1). Kết quả đều nhau giữa ba phép `+`, `-`, `*` (Bảng 4.16), và độ lệch giữa các seed nhỏ hơn reentrancy khoảng mười lần.
+- Cần đọc kèm hai lưu ý. Thứ nhất, phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 của train nhưng chỉ ở 4,2% nút ứng viên nhãn 0. Riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt, và mô hình hơn luật đó nhiều, nhưng chưa đo được mô hình dựa vào dấu vết bao nhiêu (`implement/docs/reports/experiments.md` mục 14). Thứ hai, nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", và đợt chấm tay 100 nút chưa làm.
+- Không so với số IO trong bài báo: khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc (mục 4.5).
 
 # 5. Kết luận
 

@@ -1,0 +1,36 @@
+# Cấu hình final của io-b3, do run_full (I-04) sinh sau E4-tune trên validation.
+# Chỉ cấu hình có final: true mới được chạy trên test (P-04 mục 5.2). Không sửa tay.
+final: true
+method: io-b3
+grid: reduced
+selected_from: x04-tune-io-b3-00-7b56ec70
+selected_by: F1 mức câu lệnh trên validation cao nhất; hòa thì ít tham số hơn (P-04
+  mục 6)
+val_statement_f1: 0.8319721515597804
+params: 218365
+config_hash: 7b56ec70b71f60da
+candidates: 2
+config:
+  model:
+    arch: paper
+    variant: b3
+    d_x: 100
+    d_h: 64
+    tree_readout: root
+    gnn_type: typeattn
+    num_layers: 0
+    heads: 4
+    edge_direction: both
+    virtual_nodes: true
+    self_loops: true
+    dropout: 0.1
+  train:
+    lr: 0.002
+    batch_size: 1024
+    max_epochs: 100
+    patience: 10
+    pos_weight_cap: 50
+    grad_clip: 1.0
+    seed: 0
+    optimizer: adamax
+    warmup_epochs: 1

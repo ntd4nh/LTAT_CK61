@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="96" viewBox="0 0 640 96" role="img" aria-label="X-05: hiệu F1 mức câu lệnh, khoảng bootstrap 95%">
+<style>
+  .bg { fill: #ffffff; } .ink { fill: #191919; } .ink2 { fill: #666666; } .grid { stroke: #e5e5e5; }
+  .mark { fill: #257de0; } .line { stroke: #257de0; } .axis { stroke: #b3b3b3; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; } .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; } .grid { stroke: #333333; }
+    .mark { fill: #338ced; } .line { stroke: #338ced; } .axis { stroke: #555555; }
+  }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
+</style>
+<rect class="bg" width="640" height="96"/>
+<text class="ink" x="12" y="22" font-weight="600">X-05: hiệu F1 mức câu lệnh, khoảng bootstrap 95%</text>
+<line class="axis" x1="377.8" x2="377.8" y1="30" y2="72" stroke-width="1"/>
+<text class="ink2" x="377.8" y="88" text-anchor="middle">0</text>
+<text class="ink2" x="230" y="88">-0,04</text>
+<text class="ink2" x="600" y="88" text-anchor="end">0,06</text>
+<text class="ink" x="220" y="54" text-anchor="end">SS-GNN + cạnh def-use − SS-GNN</text>
+<g><title>SS-GNN + cạnh def-use − SS-GNN: 0,0069 [-0,0327; 0,0541]</title><line class="line" x1="264.6" x2="565.4" y1="50" y2="50" stroke-width="2"/><circle class="mark" cx="401.8" cy="50" r="5"/></g>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="186" viewBox="0 0 640 186" role="img" aria-label="X-04 (tràn số): F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)">
+<style>
+  .bg { fill: #ffffff; } .ink { fill: #191919; } .ink2 { fill: #666666; } .grid { stroke: #e5e5e5; }
+  .mark { fill: #257de0; } .line { stroke: #257de0; } .axis { stroke: #b3b3b3; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; } .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; } .grid { stroke: #333333; }
+    .mark { fill: #338ced; } .line { stroke: #338ced; } .axis { stroke: #555555; }
+  }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
+</style>
+<rect class="bg" width="640" height="186"/>
+<text class="ink" x="12" y="22" font-weight="600">X-04 (tràn số): F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)</text>
+<line class="grid" x1="210.0" x2="210.0" y1="30" y2="162"/>
+<text class="ink2" x="210.0" y="178" text-anchor="middle">0,00</text>
+<line class="grid" x1="300.0" x2="300.0" y1="30" y2="162"/>
+<text class="ink2" x="300.0" y="178" text-anchor="middle">0,25</text>
+<line class="grid" x1="390.0" x2="390.0" y1="30" y2="162"/>
+<text class="ink2" x="390.0" y="178" text-anchor="middle">0,50</text>
+<line class="grid" x1="480.0" x2="480.0" y1="30" y2="162"/>
+<text class="ink2" x="480.0" y="178" text-anchor="middle">0,75</text>
+<line class="grid" x1="570.0" x2="570.0" y1="30" y2="162"/>
+<text class="ink2" x="570.0" y="178" text-anchor="middle">1,00</text>
+<text class="ink" x="200" y="53" text-anchor="end">SS-GNN (tràn số)</text>
+<g><title>SS-GNN (tràn số): 0,8680 ± 0,0030</title><rect class="mark" x="210" y="42" width="312.5" height="16" rx="4"/></g>
+<line class="axis" x1="521.4" x2="523.5" y1="50" y2="50" stroke-width="2"/>
+<text class="ink" x="529.5" y="54">0,868</text>
+<text class="ink" x="200" y="83" text-anchor="end">B2 (tràn số)</text>
+<g><title>B2 (tràn số): 0,8469 ± 0,0065</title><rect class="mark" x="210" y="72" width="304.9" height="16" rx="4"/></g>
+<line class="axis" x1="512.6" x2="517.2" y1="80" y2="80" stroke-width="2"/>
+<text class="ink" x="523.2" y="84">0,847</text>
+<text class="ink" x="200" y="113" text-anchor="end">B3 (tràn số)</text>
+<g><title>B3 (tràn số): 0,8217 ± 0,0041</title><rect class="mark" x="210" y="102" width="295.8" height="16" rx="4"/></g>
+<line class="axis" x1="504.3" x2="507.3" y1="110" y2="110" stroke-width="2"/>
+<text class="ink" x="513.3" y="114">0,822</text>
+<text class="ink" x="200" y="143" text-anchor="end">B0-io (mọi phép số học)</text>
+<g><title>B0-io (mọi phép số học): 0,4934</title><rect class="mark" x="210" y="132" width="177.6" height="16" rx="4"/></g>
+<text class="ink" x="393.6" y="144">0,493</text>
+<line class="axis" x1="210" x2="210" y1="30" y2="162"/>
+</svg>

@@ -1,0 +1,4 @@
+{
+ "val_rule_f1": 0.6628,
+ "verdict": "Luật «x = x op y» đạt F1 0.6628 < 0.9 trên tập ứng viên của validation: dạng câu lệnh một mình chưa suy ra được nhãn."
+}

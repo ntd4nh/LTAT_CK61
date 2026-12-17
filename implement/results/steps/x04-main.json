@@ -1,0 +1,17 @@
+{
+ "io-ssgnn": [
+  "x04-tune-io-ssgnn-02-159ddf96",
+  "x04-main-io-ssgnn-s1-afd7a215",
+  "x04-main-io-ssgnn-s2-00b06096"
+ ],
+ "io-b2": [
+  "x04-tune-io-b2-02-3aaca457",
+  "x04-main-io-b2-s1-6b29dc43",
+  "x04-main-io-b2-s2-db96bfcc"
+ ],
+ "io-b3": [
+  "x04-tune-io-b3-00-7b56ec70",
+  "x04-main-io-b3-s1-d279651c",
+  "x04-main-io-b3-s2-09af8fcd"
+ ]
+}

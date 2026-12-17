@@ -1,0 +1,7 @@
+{
+ "ssgnn-du": {
+  "selected_from": "x05-tune-ssgnn-du-16-0546ff6b",
+  "val_statement_f1": 0.6203821656050955,
+  "config_hash": "0546ff6bfb86e356"
+ }
+}

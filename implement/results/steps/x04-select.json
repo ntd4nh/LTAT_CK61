@@ -1,0 +1,17 @@
+{
+ "io-ssgnn": {
+  "selected_from": "x04-tune-io-ssgnn-02-159ddf96",
+  "val_statement_f1": 0.8837209302325582,
+  "config_hash": "159ddf9657a5ccce"
+ },
+ "io-b2": {
+  "selected_from": "x04-tune-io-b2-02-3aaca457",
+  "val_statement_f1": 0.8773118734999295,
+  "config_hash": "3aaca457851cafc3"
+ },
+ "io-b3": {
+  "selected_from": "x04-tune-io-b3-00-7b56ec70",
+  "val_statement_f1": 0.8319721515597804,
+  "config_hash": "7b56ec70b71f60da"
+ }
+}
