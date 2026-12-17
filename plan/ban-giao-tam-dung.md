@@ -4,10 +4,11 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 
 ## 1. Hiện trạng
 
-**Phần triển khai đã xong, chỉ còn phần trình bày.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng hai việc mở rộng X-01 và X-06. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
+**Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng hai việc mở rộng X-01 và X-06. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4). Ba việc mở rộng vừa mở lại (X-05, X-04, X-08) đang ở giai đoạn đặc tả (mục 1a).
 
-- Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124). Không có nhánh nào đang làm dở.
-- **Phạm vi mở rộng** (Danh chốt ngày 11/12): dừng ở X-01 và X-06; không làm X-02, X-03, X-04, X-05, X-07. Kế hoạch không sửa.
+- Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124).
+- Nhánh đang làm: `task/X-05-dac-ta-mo-rong` (đặc tả của X-05, X-04, X-08; nhật ký dòng 125–127), chưa gộp vào `main`, chờ Danh duyệt.
+- **Phạm vi mở rộng:** ngày 11/12 Danh chốt dừng ở X-01 và X-06. Ngày 17/12 Danh mở lại cho X-05, X-04 và việc mới X-08; X-02, X-03, X-07 vẫn không làm. Kế hoạch chỉ sửa ở mục 6.9 (thêm X-08, ghi chú phạm vi).
 - **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01; `run_full --verify` đạt.
 - **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
 - **Test:** chạy `python -m pytest` trong `implement/` trên máy của Danh, có `runs/` thật: 1669 passed, 3 skipped (ba test cần sklearn, Slither hoặc dữ liệu thật). Chạy hết khoảng 8 phút. Trên máy không có checkpoint, các test cần checkpoint tự bỏ qua.
@@ -37,7 +38,22 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
 | R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu; ngân hàng 32 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
-| X-02, X-03, X-04, X-05, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
+| X-05, X-04, X-08 | 🟦 | Đặc tả giai đoạn 1 ở nhánh `task/X-05-dac-ta-mo-rong` (mục 1a) | Danh duyệt đặc tả; rồi viết mã và huấn luyện |
+| X-02, X-03, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
+
+## 1a. Ba việc mở rộng mở lại: X-05, X-04, X-08
+
+Làm theo hai giai đoạn. Giai đoạn 1 chỉ viết tài liệu rồi dừng chờ Danh duyệt; chưa có mã, chưa chạy GPU.
+
+| Việc | Đặc tả | Điểm chính |
+| --- | --- | --- |
+| X-05, cạnh def-use | `implement/docs/specs/def-use-spec.md` | Reaching definitions trong một hàm; schema `graph-v2` (dùng chung với X-04); `ssgnn-du` trên lưới đầy đủ, 3 seed; luật kết luận chốt trước. Đo thử: 1/3 số hàm không có cạnh dữ liệu nào, nên có thể giúp ít |
+| X-04, tràn số | `implement/docs/specs/overflow-label-spec.md` | Nhận hàm kiểu SafeMath theo hành vi; gỡ `+`/`-`/`*` ở solc < 0.8; nhãn L2; dữ liệu riêng `data-io-v1`, mô hình riêng; baseline B0-io và tập ứng viên. Cần dựng lại `data/manifest.csv` |
+| X-08, SmartCheck | `implement/docs/specs/smartcheck-protocol.md` | Không có luật reentrancy; dùng `SOLIDITY_UNCHECKED_CALL`; bản chính là bản cuối trên GitHub, bản npm 2.0.1 để đối chiếu; recall gần như không vượt 5% vì chỉ 39/717 nút nhãn 1 của test là lời gọi cấp thấp |
+
+- Bản giải thích cho nhóm: `implement/docs/ly-thuyet-mo-rong.md`.
+- **Giai đoạn 2** (sau khi Danh duyệt): thứ tự X-08 → X-05 → X-04, mỗi việc một nhánh, đóng theo mục 2 của `AGENTS.md`. Trước khi huấn luyện, đo bằng `--check` rồi báo Danh ước tính thời gian. X-08 cần Docker Desktop hoặc một bản JDK 8; máy hiện có Java 25.
+- `data-v1`, checkpoint final, các dòng registry đã có, slide và demo giữ nguyên.
 
 ## 2. Demo khi trình bày
 
@@ -101,7 +117,7 @@ Phần demo có khung 15 phút. Danh chốt hướng ngày 13/12: cách nhóm l�
 
 ## 6. Không được làm
 
-- Không tính chỉ số nào trên tập test ngoài các lần chạy đã ghi trong registry. Không gọi lại `run_full` trừ khi kèm `--verify` hoặc `--reproduce`. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
+- Không tính chỉ số nào trên tập test ngoài các lần chạy đã ghi trong registry. Không gọi lại `run_full` trừ khi kèm `--verify`, `--reproduce`, hoặc chế độ mới của X-05, X-04, X-08 sau khi Danh đã duyệt đặc tả. Không sửa tay `implement/results/registry.csv` hay `implement/configs/experiments/`.
 - Không đưa lên Git: `implement/data/`, `implement/runs/`, checkpoint (`*.pt`), `implement/results/vocab.json`, mã của `sbp_dataset`, gói dữ liệu ở gốc repo, thông tin cá nhân.
 - Không đưa mẫu 5 (`d5`) hay bất kỳ mã nào lấy từ dữ liệu của tác giả vào trang demo, bản tĩnh hay video công khai.
 - Không thêm điểm, ngưỡng, số liệu, biểu đồ hay bước vào trang `/demo`: trang chỉ cho xem công cụ chạy thật. Số liệu để ở slide, chi tiết cách làm ở `/toan-trinh`.
