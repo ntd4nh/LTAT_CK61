@@ -6664,3 +6664,17 @@
 23:04:22 [X-05 check] d_h=128 K=2: SS-GNN 89 ms/lô, ssgnn-du 90 ms/lô (×1.02)
 23:04:24 [X-05 check] d_h=128 K=3: SS-GNN 91 ms/lô, ssgnn-du 92 ms/lô (×1.01)
 23:04:24 [X-05 check] ước tính X-05 theo máy của E-04: 4 giờ 36 phút; trên thiết bị này (NVIDIA GeForce RTX 5060 Laptop GPU): 3 giờ 25 phút → results/x05/check.json
+23:27:58 [0] môi trường: Python 3.12.10, torch 2.15.0+cu132, PyG 2.8.1, thiết bị cuda (NVIDIA GeForce RTX 5060 Laptop GPU, 7.9 GB), 8 luồng CPU
+23:27:58 [0] dữ liệu khớp tag data-io-v1 (manifest eda4010d35c2…); đĩa trống 97.4 GB; lưới full
+23:28:13 [1] từ vựng 31973825bd7bc315 (36 types, 1683 values); train 77783 đồ thị (30480 nhãn 1 / 500496 nhãn 0), val 9366 đồ thị; bản đóng gói 108 MB
+23:28:16 nạp bản đóng gói từ cache packed-v2-c89ef133adc2ef5b6e2cc161.npz
+23:28:16 nạp bản đóng gói từ cache packed-v2-7d5e2e076d4d89e4ea6340ec.npz
+23:28:16 [1] từ vựng 446bb26ce9143dc0 (38 types, 1815 values); train 104283 đồ thị (5775 nhãn 1 / 768308 nhãn 0), val 13100 đồ thị; bản đóng gói 156 MB
+23:28:19 [X-04 check] io-ssgnn/d_h=64/K=1: 58 ms/lô × 76 lô (data-v1: 63 ms/lô × 102 lô), tỉ lệ một epoch ×0.69
+23:28:20 [X-04 check] io-ssgnn/d_h=64/K=2: 60 ms/lô × 76 lô (data-v1: 64 ms/lô × 102 lô), tỉ lệ một epoch ×0.70
+23:28:21 [X-04 check] io-ssgnn/d_h=64/K=3: 60 ms/lô × 76 lô (data-v1: 64 ms/lô × 102 lô), tỉ lệ một epoch ×0.71
+23:28:22 [X-04 check] io-b2/d_h=64/K=1: 21 ms/lô × 76 lô (data-v1: 19 ms/lô × 102 lô), tỉ lệ một epoch ×0.80
+23:28:22 [X-04 check] io-b2/d_h=64/K=2: 23 ms/lô × 76 lô (data-v1: 21 ms/lô × 102 lô), tỉ lệ một epoch ×0.83
+23:28:22 [X-04 check] io-b2/d_h=64/K=3: 22 ms/lô × 76 lô (data-v1: 21 ms/lô × 102 lô), tỉ lệ một epoch ×0.77
+23:28:23 [X-04 check] io-b3/d_h=64/K=0: 54 ms/lô × 76 lô (data-v1: 58 ms/lô × 102 lô), tỉ lệ một epoch ×0.69
+23:28:23 [X-04 check] ước tính X-04 theo máy của E-04: 1 giờ 36 phút (cận 11: 28 phút 57 giây, 100: 2 giờ 32 phút); trên thiết bị này (NVIDIA GeForce RTX 5060 Laptop GPU): 1 giờ 19 phút → results/x04/check.json

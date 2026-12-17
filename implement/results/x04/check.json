@@ -1,0 +1,353 @@
+{
+ "format": "x04-check-v1",
+ "mock": false,
+ "grid": "reduced",
+ "note": "Ước tính, không phải kết quả: giả định mỗi run io-* chạy đúng số epoch của run E-04 cùng điểm lưới [ĐX].",
+ "preflight": {
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.15.0+cu132",
+  "torch_geometric": "2.8.1",
+  "cuda_available": true,
+  "grid": "full",
+  "mock": false,
+  "torch_threads": 8,
+  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "vram_gb": 7.9
+  },
+  "device": "cuda",
+  "data": {
+   "tag": "data-io-v1",
+   "lock": "configs/data-io-v1.lock.json",
+   "manifest_sha256": "eda4010d35c2f18c273fe99eb6c9cf7d46866631bbbc4dc58e72065272222e2c"
+  },
+  "disk_free_gb": 97.4
+ },
+ "data": {
+  "train_graphs": 77783,
+  "val_graphs": 9366,
+  "train_label1": 30480,
+  "train_label0": 500496,
+  "vocab_hash": "31973825bd7bc315",
+  "load_seconds": 15.5,
+  "packed_mb": 108.0,
+  "data_v1_train_graphs": 104283
+ },
+ "this_device": {
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "calibration": {
+   "calibration": 1.0,
+   "source": null
+  },
+  "train_seconds": 3934.5,
+  "estimate_seconds": 4753.9,
+  "note": "Cho chính thiết bị đang chạy: cùng số epoch như trên, mỗi epoch = số lô × thời gian một lô đo ở đây × hệ số hiệu chỉnh của technical-check.json nếu đo trên cùng GPU [ĐX]."
+ },
+ "timing": {
+  "device": "cuda",
+  "batches": {
+   "io-ssgnn/d_h=64/K=1": {
+    "io_ms_per_batch": 58.3,
+    "data_v1_ms_per_batch": 62.7,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.692
+   },
+   "io-ssgnn/d_h=64/K=2": {
+    "io_ms_per_batch": 60.0,
+    "data_v1_ms_per_batch": 64.2,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.696
+   },
+   "io-ssgnn/d_h=64/K=3": {
+    "io_ms_per_batch": 60.3,
+    "data_v1_ms_per_batch": 63.5,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.707
+   },
+   "io-b2/d_h=64/K=1": {
+    "io_ms_per_batch": 20.5,
+    "data_v1_ms_per_batch": 19.2,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.795
+   },
+   "io-b2/d_h=64/K=2": {
+    "io_ms_per_batch": 22.8,
+    "data_v1_ms_per_batch": 20.6,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.827
+   },
+   "io-b2/d_h=64/K=3": {
+    "io_ms_per_batch": 22.0,
+    "data_v1_ms_per_batch": 21.2,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.773
+   },
+   "io-b3/d_h=64/K=0": {
+    "io_ms_per_batch": 53.8,
+    "data_v1_ms_per_batch": 58.0,
+    "io_batches": 76,
+    "data_v1_batches": 102,
+    "ratio": 0.69
+   }
+  },
+  "points": [
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 1,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-ssgnn-00-4df0f86d",
+    "epochs": 36,
+    "epoch_seconds": 5.51,
+    "device_epoch_seconds_raw": 4.43
+   },
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 1,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-ssgnn-01-f682a898",
+    "epochs": 52,
+    "epoch_seconds": 7.36,
+    "device_epoch_seconds_raw": 4.43
+   },
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 2,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-ssgnn-04-159ddf96",
+    "epochs": 56,
+    "epoch_seconds": 7.2,
+    "device_epoch_seconds_raw": 4.56
+   },
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 2,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-ssgnn-05-f3d05aa5",
+    "epochs": 80,
+    "epoch_seconds": 4.96,
+    "device_epoch_seconds_raw": 4.56
+   },
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 3,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-ssgnn-08-1e1efa52",
+    "epochs": 36,
+    "epoch_seconds": 5.13,
+    "device_epoch_seconds_raw": 4.58
+   },
+   {
+    "method": "io-ssgnn",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 3,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-ssgnn-09-39c6280c",
+    "epochs": 84,
+    "epoch_seconds": 5.52,
+    "device_epoch_seconds_raw": 4.58
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 1,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-b2-00-23aa1351",
+    "epochs": 68,
+    "epoch_seconds": 1.98,
+    "device_epoch_seconds_raw": 1.56
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 1,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-b2-01-7a1933ed",
+    "epochs": 100,
+    "epoch_seconds": 1.99,
+    "device_epoch_seconds_raw": 1.56
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 2,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-b2-04-3aaca457",
+    "epochs": 81,
+    "epoch_seconds": 2.17,
+    "device_epoch_seconds_raw": 1.73
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 2,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-b2-05-7367a114",
+    "epochs": 100,
+    "epoch_seconds": 2.19,
+    "device_epoch_seconds_raw": 1.73
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 3,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-b2-08-e896ec02",
+    "epochs": 55,
+    "epoch_seconds": 2.17,
+    "device_epoch_seconds_raw": 1.67
+   },
+   {
+    "method": "io-b2",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 3,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-b2-09-60c16f7a",
+    "epochs": 100,
+    "epoch_seconds": 2.17,
+    "device_epoch_seconds_raw": 1.67
+   },
+   {
+    "method": "io-b3",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 0,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.002
+     }
+    },
+    "e04_run": "tune-b3-00-7b56ec70",
+    "epochs": 36,
+    "epoch_seconds": 4.74,
+    "device_epoch_seconds_raw": 4.09
+   },
+   {
+    "method": "io-b3",
+    "point": {
+     "model": {
+      "d_h": 64,
+      "num_layers": 0,
+      "dropout": 0.1
+     },
+     "train": {
+      "lr": 0.0005
+     }
+    },
+    "e04_run": "tune-b3-01-ef566af0",
+    "epochs": 55,
+    "epoch_seconds": 4.74,
+    "device_epoch_seconds_raw": 4.09
+   }
+  ],
+  "train_seconds": 4993.5,
+  "predict_eval_seconds_per_split": 25.9,
+  "evaluations": 31,
+  "train_seconds_if_every_run": {
+   "11 epoch": 917.7,
+   "100 epoch": 8342.7
+  }
+ },
+ "estimate_seconds": 5813.0,
+ "estimate_note": "Huấn luyện: 14 run X4-tune và 2 seed thêm cho mỗi mô hình final, mỗi run lấy thời gian một epoch của run E-04 cùng điểm lưới nhân tỉ lệ (thời gian một lô × số lô) đo trên máy này, với đúng số epoch của run E-04 đó; cộng dự đoán + E-01 cho 31 lần đánh giá (thời gian đo ở results/check/technical-check.json, nhân tỉ lệ số nút val) và thời gian nạp dữ liệu. Cận dưới, cận trên: mọi run dừng ở 11 hoặc 100 epoch.",
+ "seconds": 36.9
+}

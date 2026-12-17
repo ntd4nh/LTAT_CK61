@@ -1,0 +1,100 @@
+{
+ "format": "data-lock-v1",
+ "tag": "data-io-v1",
+ "manifest": {
+  "name": "manifest.json",
+  "sha256": "eda4010d35c2f18c273fe99eb6c9cf7d46866631bbbc4dc58e72065272222e2c",
+  "records": 96909
+ },
+ "files": {
+  "train": {
+   "name": "train.jsonl",
+   "sha256": "0f3f2737d74a5474bc47813328637f38d02b843cb44ccc05efa7b83c1ae086fa",
+   "records": 77783
+  },
+  "val": {
+   "name": "val.jsonl",
+   "sha256": "95e0d84c6072877da6843605289d2a15c917538608a00e0d9b5bd70fef8eef16",
+   "records": 9366
+  },
+  "test": {
+   "name": "test.jsonl",
+   "sha256": "7221a2f529de767962a1497ce6af1ddef2f1b4aecb5c29c4f5aae52d7e60ad9a",
+   "records": 9760
+  }
+ },
+ "config_hash": "23e322dbb7aa076f",
+ "inputs": {
+  "graphs": [
+   {
+    "name": "sbp_dataset.jsonl",
+    "records": 155311,
+    "sha256": "340cba95f79a516f03a9e7b1bc8999e9845ce4734071656de38cca82efb3d2a5"
+   },
+   {
+    "name": "smartbugs_wild.jsonl",
+    "records": 673457,
+    "sha256": "11129f923187a07f0ed8b87bdbd745d8c4ac04cce9a81b1624326fc5c9ce996d"
+   }
+  ],
+  "samples": [
+   {
+    "name": "sbp_dataset.jsonl",
+    "records": 155311,
+    "sha256": "00abc4e8a31ab01fb3a5c2c362247ee166c8e9a0711b73368b544d5d9be030b1"
+   },
+   {
+    "name": "smartbugs_wild.jsonl",
+    "records": 673457,
+    "sha256": "aeceaeafc7585b31b5389cc171ce4e5324227996af4755312c6822f6dd7e852c"
+   }
+  ],
+  "sources": {
+   "name": "manifest.csv",
+   "records": 111047,
+   "sha256": "51bb7b05fd8b6fe766017b63fc4cb8fa8e0a2aade4fd0e2eed69161a0c0ffeb4"
+  }
+ },
+ "splits": {
+  "test": {
+   "contracts": 1801,
+   "groups": 1451,
+   "positive_rate": 0.0574,
+   "positives": 3723,
+   "samples": 9760,
+   "statements": 64861
+  },
+  "train": {
+   "contracts": 13955,
+   "groups": 11278,
+   "positive_rate": 0.057404,
+   "positives": 30480,
+   "samples": 77783,
+   "statements": 530976
+  },
+  "val": {
+   "contracts": 1815,
+   "groups": 1486,
+   "positive_rate": 0.057267,
+   "positives": 3555,
+   "samples": 9366,
+   "statements": 62078
+  }
+ },
+ "counts": {
+  "contracts_in": 47245,
+  "contracts_kept": 17571,
+  "exact_dup_clusters": 459,
+  "function_dup_clusters": 42716,
+  "groups": 14215,
+  "label_conflicts": 190,
+  "near_dup_pairs": 3356,
+  "removed": {
+   "dup_contract": 61631,
+   "dup_function": 670228,
+   "no_graph": 0
+  },
+  "samples_in": 828768,
+  "samples_kept": 96909
+ }
+}
