@@ -308,4 +308,4 @@ Sau đó:
 
 1. Ước tính thời gian: `.\run-full.ps1 -X04 -Check`.
 2. Chạy: `.\run-full.ps1 -X04 -Grid reduced` (io-ssgnn, io-b2, io-b3 trên lưới thu gọn, 3 seed, cùng B0-io).
-3. Chấm tay (cần người chấm, `docs/specs/audit-protocol.md` mục 8): `.venv\Scripts\python -m sbpvd.data.audit_io sample` sinh 100 phiếu ở `data/audit-io/`; sau hai lượt chấm và phân xử, `... audit_io report` ghi `results/x04/audit.json` và `docs/reports/label-audit-io.md`.
+3. Kiểm tra nhãn (`docs/specs/audit-protocol.md` mục 8): `.venv\Scripts\python -m sbpvd.data.audit_io sample` sinh 100 phiếu ở `data/audit-io/`; hai lượt chấm độc lập (người hoặc tác tử AI, ghi rõ trong cột `nguoi_cham`) ghi `audit_1.csv`, `audit_2.csv`; `audit_io check` từng lượt, `audit_io lock data/audit-io/audit_1.csv` trước khi đưa lượt 2 vào, `audit_io agree`, người thứ ba phân xử vào `adjudication.csv`, rồi `audit_io report` ghi `results/x04/audit.json` và `docs/reports/label-audit-io.md`. Lần chạy của nhóm do tác tử AI chấm, như D-07.

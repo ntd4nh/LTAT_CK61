@@ -136,9 +136,24 @@ def test_report_uses_agreement_then_adjudication_and_refuses_edited_round_one(tm
     s = AIO.run_report(d, tmp_path / "audit.json", tmp_path / "r.md")
     assert s["strata"]["duong"]["counts"]["co_the_tran"] == 2 and s["strata"]["ung_vien"]["counts"]["da_kiem_tra_truoc"] == 2
     assert s["agreement"] == 0.75 and s["raters"] == ["Người A", "Người B"]
-    assert "Người A, Người B" in (tmp_path / "r.md").read_text(encoding="utf-8")
+    assert s["disagreements"] == 1 and s["adjudicators"] == ["Người C"]
+    md = (tmp_path / "r.md").read_text(encoding="utf-8")
+    assert "Người A, Người B; phân xử: Người C" in md and "tác tử AI" not in md
     final = {r["item_id"]: r for r in A.read_csv(d / "audit_final.csv")}
     assert final["T001"]["cach"] == "phan_xu" and final["T002"]["cach"] == "trung"
     A.write_csv(d / "audit_1.csv", a2, A.AUDIT_COLUMNS)  # sửa lượt 1 sau khi khóa
     with pytest.raises(A.AuditError, match="bị sửa"):
         AIO.run_report(d, tmp_path / "audit.json", tmp_path / "r.md")
+
+
+def test_report_says_when_raters_are_ai_agents():
+    """audit-protocol.md mục 6: người chấm là tác tử AI thì báo cáo ghi rõ và không gọi là chấm tay."""
+    info = {"seed": 1, "n_per_stratum": 2, "population": {"duong": 9, "ung_vien": 9}, "graphs": "test.jsonl",
+            "graphs_sha256": "0" * 64}
+    base = {"strata": {s: {"n": 0, "wilson": {c: [0.0, 0.0] for c in AIO.CODES}} for s in AIO.STRATA}, "kappa_4_codes": 1.0, "agreement": 1.0, "disagreements": 0,
+            "audit_1_sha256": "f" * 64}
+    md = AIO.report_md({**base, "raters": ["AI-1 (Claude Opus 5.5)", "AI-2 (Claude Opus 5.5)"],
+                        "adjudicators": ["AI-3 (Claude Opus 5.5)"]}, info)
+    assert md.startswith("# Kiểm tra nhãn tràn số (X-04)") and "Người chấm là tác tử AI" in md and "Chấm tay" not in md
+    md = AIO.report_md({**base, "raters": ["AI-1 (Claude Opus 5.5)", "Người B"], "adjudicators": []}, info)
+    assert "tác tử AI" not in md and "không cần" in md

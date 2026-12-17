@@ -356,7 +356,7 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 - Có một loại, ở việc mở rộng X-04: tràn số nguyên ở mã solc < 0.8, với cơ chế bảo vệ là thư viện kiểu SafeMath. Cách nhận thư viện "bảo vệ tràn số" theo hành vi của thân hàm và luật nhãn là của nhóm [ĐX, `overflow-label-spec.md`].
 - Cách làm giống reentrancy: gỡ lời gọi `a.add(b)` thành `a + b`, câu lệnh chứa phép đã gỡ mang nhãn 1. Dữ liệu riêng `data-io-v1` (96.909 hàm sau lọc trùng), mô hình nhị phân riêng; hợp đồng đã ở test của reentrancy không vào train của tràn số.
 - Kết quả trên test: SS-GNN đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B2 (0,8469), B3 (0,8217) và luật B0-io báo mọi phép số học (0,4934).
-- Hai lưu ý phải nói kèm. Phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 nhưng chỉ ở 4,2% nút ứng viên nhãn 0; riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt trước. Và nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận; đợt chấm tay chưa làm.
+- Hai lưu ý phải nói kèm. Phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 nhưng chỉ ở 4,2% nút ứng viên nhãn 0; riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt trước. Và nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận: khi kiểm tra 100 câu lệnh của test (tác tử AI chấm, không phải người; hai lượt đồng thuận 92%), chỉ 36% câu lệnh nhãn 1 thật sự có thể tràn, còn 26% câu lệnh ứng viên nhãn 0 lại có thể tràn.
 - Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
 
-**Nguồn:** báo cáo phần 4, mục 4.12; `implement/docs/reports/experiments.md` mục 14; `implement/docs/specs/overflow-label-spec.md`; `implement/results/x04/`.
+**Nguồn:** báo cáo phần 4, mục 4.12; `implement/docs/reports/experiments.md` mục 14; `implement/docs/reports/label-audit-io.md`; `implement/docs/specs/overflow-label-spec.md`; `implement/results/x04/`.

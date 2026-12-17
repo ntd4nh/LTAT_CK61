@@ -1,4 +1,4 @@
-"""Chấm tay nhãn tràn số của X-04 (``docs/specs/overflow-label-spec.md`` mục 11, quy trình ``audit-protocol.md`` mục 8).
+"""Kiểm tra nhãn tràn số của X-04 (``docs/specs/overflow-label-spec.md`` mục 11, quy trình ``audit-protocol.md`` mục 8).
 
 Cùng quy trình hai lượt độc lập với D-07 (``sbpvd.data.audit``), khác ở tổng thể, tầng và mã kết quả:
 
@@ -233,19 +233,33 @@ def summarize(items: list[dict[str, str]], a1: list[dict[str, str]], a2: list[di
     kappa = A.cohen_kappa([k1[i] for i in order], [k2[i] for i in order])
     return {"format": "x04-audit-v1", "strata": by, "kappa_4_codes": kappa,
             "agreement": sum(k1[i] == k2[i] for i in order) / len(order) if order else None,
+            "disagreements": sum(k1[i] != k2[i] for i in order),
             "raters": sorted({r["nguoi_cham"] for r in a1} | {r["nguoi_cham"] for r in a2})}
 
 
+def is_ai(name: str) -> bool:
+    """Người chấm là tác tử AI khi tên theo quy ước ``AI-<số> (<mô hình>)`` của ``audit-protocol.md`` mục 3."""
+    return name.strip().startswith("AI-")
+
+
 def report_md(summary: dict[str, Any], sample_info: dict[str, Any]) -> str:
-    lines = ["# Chấm tay nhãn tràn số (X-04)", "",
+    """Báo cáo ngắn. Người chấm là tác tử AI thì ghi rõ và không gọi là chấm tay (``audit-protocol.md`` mục 6)."""
+    people = list(summary["raters"]) + list(summary.get("adjudicators", []))
+    ai = bool(people) and all(is_ai(x) for x in people)
+    lines = ["# Kiểm tra nhãn tràn số (X-04)", "",
              "Sinh bởi `python -m sbpvd.data.audit_io report`. Không sửa tay. Quy trình: `docs/specs/audit-protocol.md` "
-             "mục 8; câu hỏi chấm: phép trần ở câu lệnh có thể tràn khi không có SafeMath không.", "",
-             f"- Mẫu: {sample_info['n_per_stratum']} câu lệnh mỗi tầng từ `{sample_info['graphs']}` (sha256 "
-             f"`{sample_info['graphs_sha256'][:16]}…`), seed {sample_info['seed']}; tổng thể: "
-             + ", ".join(f"{s} {sample_info['population'][s]}" for s in STRATA) + ".",
-             f"- Người chấm: {', '.join(summary['raters'])}.",
-             f"- Đồng thuận giữa hai lượt: {A._pct(summary['agreement'])}; Cohen's kappa (4 mã): "
-             f"{A._num(summary['kappa_4_codes'])}.", "",
+             "mục 8; câu hỏi chấm: phép trần ở câu lệnh có thể tràn khi không có SafeMath không.", ""]
+    if ai:
+        lines += ["**Người chấm là tác tử AI, không phải người.** Đọc mọi con số dưới đây là kết quả chấm của mô hình "
+                  "ngôn ngữ theo cùng một giao thức; chúng không thay được kiểm tra của chuyên gia.", ""]
+    lines += [f"- Mẫu: {sample_info['n_per_stratum']} câu lệnh mỗi tầng từ `{sample_info['graphs']}` (sha256 "
+              f"`{sample_info['graphs_sha256'][:16]}…`), seed {sample_info['seed']}; tổng thể: "
+              + ", ".join(f"{s} {sample_info['population'][s]}" for s in STRATA) + ".",
+              f"- Người chấm: {', '.join(summary['raters'])}; phân xử: "
+              f"{', '.join(summary.get('adjudicators', [])) or 'không cần (hai lượt trùng nhau)'}.",
+              f"- Lượt 1 khóa bằng sha256 `{summary.get('audit_1_sha256', '')[:16]}…` trước khi đọc lượt 2.",
+              f"- Đồng thuận giữa hai lượt: {A._pct(summary['agreement'])} ({summary.get('disagreements', 0)} mục bất "
+              f"đồng, đã phân xử); Cohen's kappa (4 mã): {A._num(summary['kappa_4_codes'])}.", "",
              "| Tầng | n | " + " | ".join(f"`{c}`" for c in CODES) + " |",
              "| --- | --- |" + " --- |" * len(CODES)]
     for s in STRATA:
@@ -272,11 +286,14 @@ def run_report(audit_dir: Path = AUDIT_DIR, results_json: Path = RESULTS_JSON, r
         if issues:
             raise A.AuditError(f"{name}: {len(issues)} lỗi, ví dụ {issues[0]}")
     adj_path = audit_dir / "adjudication.csv"
-    final = final_rows(items, a1, a2, A.read_csv(adj_path) if adj_path.exists() else [])
+    adj = A.read_csv(adj_path) if adj_path.exists() else []
+    final = final_rows(items, a1, a2, adj)
     A.write_csv(audit_dir / "audit_final.csv", final, ("item_id", "stratum", "graph_id", "node_id", "auto_label",
                                                        "ket_qua", "cach"))
     sample_info = json.loads((audit_dir / "sample.json").read_text(encoding="utf-8"))
     summary = summarize(items, a1, a2, final)
+    used = {r["item_id"] for r in final if r["cach"] == "phan_xu"}
+    summary["adjudicators"] = sorted({r["nguoi_phan_xu"] for r in adj if r["item_id"] in used and r.get("nguoi_phan_xu")})
     summary["sample"] = sample_info
     summary["audit_1_sha256"] = lock["sha256"]
     results_json.parent.mkdir(parents=True, exist_ok=True)

@@ -4,10 +4,10 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 
 ## 1. Hiện trạng
 
-**Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08 và X-05. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4). X-04 đã huấn luyện và có bảng kết quả, còn chấm tay 100 nút nên vẫn 🟦 (mục 1a).
+**Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08, X-05 và X-04 (mục 1a). Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
 - Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124).
-- Nhánh đang làm: `task/X-05-dac-ta-mo-rong` (đặc tả, mã và kết quả của X-08, X-05, X-04; nhật ký dòng 125–130), chưa gộp vào `main`, chưa push, chờ Danh duyệt. Nhánh nằm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
+- Nhánh đang làm: `task/X-05-dac-ta-mo-rong` (đặc tả, mã và kết quả của X-08, X-05, X-04; nhật ký dòng 125–131), chưa gộp vào `main`, chưa push, chờ Danh duyệt. Nhánh nằm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
 - **Phạm vi mở rộng:** ngày 11/12 Danh chốt dừng ở X-01 và X-06. Ngày 17/12 Danh mở lại cho X-05, X-04 và việc mới X-08; X-02, X-03, X-07 vẫn không làm. Kế hoạch chỉ sửa ở mục 6.9 (thêm X-08, ghi chú phạm vi).
 - **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01, 184 dòng (41 dòng test) sau X-08, X-05, X-04; `run_full --verify` đạt.
 - **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
@@ -32,7 +32,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 - **X-01:** bốn GNN phổ biến đạt F1 test 0,4861–0,5165; cả 8 phép so với B2 và SS-GNN đều chưa thấy khác biệt rõ (báo cáo mục 4.9).
 - **X-08:** luật SmartCheck gần nhất đạt F1 câu lệnh 0,0079 (bản ba luật 0,0137); SS-GNN hơn rõ (báo cáo mục 4.10).
 - **X-05:** thêm cạnh def-use, F1 0,5235 ± 0,0282 so với 0,5166 ± 0,0344; theo luật chốt trước, chưa thấy khác biệt rõ (báo cáo mục 4.11).
-- **X-04 (tràn số, dữ liệu và mô hình riêng):** SS-GNN F1 0,8680 ± 0,0030, hơn rõ B2 0,8469, B3 0,8217 và B0-io 0,4934; đọc kèm dấu vết của phép gỡ và việc chưa chấm tay (báo cáo mục 4.12).
+- **X-04 (tràn số, dữ liệu và mô hình riêng):** SS-GNN F1 0,8680 ± 0,0030, hơn rõ B2 0,8469, B3 0,8217 và B0-io 0,4934; đọc kèm dấu vết của phép gỡ và kết quả kiểm tra nhãn: chỉ 36% câu lệnh nhãn 1 trong mẫu thật sự có thể tràn (báo cáo mục 4.12).
 
 **Trạng thái** (bảng đầy đủ ở `plan/trang-thai-cong-viec.md`):
 
@@ -42,7 +42,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
 | R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04); ngân hàng 35 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
 | X-08, X-05 | ✅ | Báo cáo `plan/bao-cao-viec/X-08.md`, `X-05.md`; kết quả ở `implement/results/x08/`, `x05/` | Danh duyệt để gộp nhánh vào `main` |
-| X-04 | 🟦 | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; báo cáo `plan/bao-cao-viec/X-04.md` | **Chấm tay 100 phiếu** ở `implement/data/audit-io/` (hai người chấm, một người phân xử, `audit-protocol.md` mục 8), rồi `audit_io report` |
+| X-04 | ✅ | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; kiểm tra nhãn 100 câu lệnh (tác tử AI chấm) ở `implement/docs/reports/label-audit-io.md`; báo cáo `plan/bao-cao-viec/X-04.md` | Danh duyệt để gộp nhánh vào `main` |
 | X-02, X-03, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
 
 ## 1a. Ba việc mở rộng mở lại: X-08, X-05, X-04
@@ -53,11 +53,11 @@ Danh mở lại ngày 17/12, duyệt đặc tả giai đoạn 1, rồi cho làm 
 | --- | --- | --- | --- |
 | X-08, SmartCheck ✅ | `implement/docs/specs/smartcheck-protocol.md` | B4 F1 0,0079, B4e 0,0137; `results/x08/` | — |
 | X-05, cạnh def-use ✅ | `implement/docs/specs/def-use-spec.md` | `ssgnn-du` 0,5235 so với SS-GNN 0,5166, chưa thấy khác biệt rõ; `results/x05/` | — |
-| X-04, tràn số 🟦 | `implement/docs/specs/overflow-label-spec.md` | io-ssgnn 0,8680, hơn rõ io-b2, io-b3, B0-io; `results/x04/` | Chấm tay 100 phiếu |
+| X-04, tràn số ✅ | `implement/docs/specs/overflow-label-spec.md` | io-ssgnn 0,8680, hơn rõ io-b2, io-b3, B0-io; `results/x04/`. Kiểm tra nhãn: 36% nhãn 1 có thể tràn, kappa 0,864 | — |
 
 - Bản giải thích cho nhóm: `implement/docs/ly-thuyet-mo-rong.md`. Câu trả lời khi bị hỏi: Q33–Q35 trong `implement/docs/qa-bank.md`.
 - Chạy lại: `implement/docs/reproduce.md` mục 8. SmartCheck cần JDK 8 và hai jar ở `C:\work\tools\smartcheck\` (GPL-3.0, chỉ gọi như công cụ ngoài).
-- Test trên worktree: 1807 passed, 3 skipped, 1 failed. Test hỏng (`test_rel_path_hides_machine_specific_prefix`) chỉ vì `data/` là junction; khi gộp vào cây chính thì không còn.
+- Test trên worktree: 1808 passed, 3 skipped, 1 failed. Test hỏng (`test_rel_path_hides_machine_specific_prefix`) chỉ vì `data/` là junction; khi gộp vào cây chính thì không còn.
 - `data-v1`, checkpoint final, các dòng registry cũ, slide và demo giữ nguyên. Slide PPTX chưa có trang cho ba việc này, vì bộ dựng slide đang có thay đổi chưa commit của nhánh R-06 ở cây chính.
 
 ## 2. Demo khi trình bày

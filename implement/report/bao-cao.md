@@ -1463,7 +1463,7 @@ F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / 
 
 - SS-GNN cho tràn số đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B0-io (0,4934), B2 (0,8469) và B3 (0,8217) (Bảng 4.14, 4.15). B0-io bắt mọi nút nhãn 1 nhưng chỉ đúng một phần ba số cảnh báo; mô hình giữ recall 0,90 và nâng precision lên 0,84, tức là phân biệt được phép đã được bảo vệ với phép không được bảo vệ.
 - Với tràn số, cả hai thành phần đều có hiệu rõ: Tree-LSTM (SS-GNN − B2) và ngữ cảnh đồ thị (SS-GNN − B3). Với reentrancy, hiệu SS-GNN − B2 chưa rõ (mục 4.4.1). Kết quả đều nhau giữa ba phép `+`, `-`, `*` (Bảng 4.16), và độ lệch giữa các seed nhỏ hơn reentrancy khoảng mười lần.
-- Cần đọc kèm hai lưu ý. Thứ nhất, phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 của train nhưng chỉ ở 4,2% nút ứng viên nhãn 0. Riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt, và mô hình hơn luật đó nhiều, nhưng chưa đo được mô hình dựa vào dấu vết bao nhiêu (`implement/docs/reports/experiments.md` mục 14). Thứ hai, nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", và đợt chấm tay 100 nút chưa làm.
+- Cần đọc kèm hai lưu ý. Thứ nhất, phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 của train nhưng chỉ ở 4,2% nút ứng viên nhãn 0. Riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt, và mô hình hơn luật đó nhiều, nhưng chưa đo được mô hình dựa vào dấu vết bao nhiêu (`implement/docs/reports/experiments.md` mục 14). Thứ hai, nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này". Kiểm tra 100 câu lệnh của test (tác tử AI chấm theo `audit-protocol.md` mục 8, hai lượt đồng thuận 92%) cho thấy chỉ 36% câu lệnh nhãn 1 thật sự có thể tràn khi bỏ SafeMath, còn 26% câu lệnh ứng viên nhãn 0 lại có thể tràn (`implement/docs/reports/label-audit-io.md`). Như với reentrancy (mục 4.4.5), mô hình học chỗ người viết đặt bảo vệ, không học lỗi đã xác nhận.
 - Không so với số IO trong bài báo: khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc (mục 4.5).
 
 # 5. Kết luận
@@ -1578,7 +1578,7 @@ Sinh từ nhật ký của `plan/trang-thai-cong-viec.md` và phân công ban đ
 | --- | ---: | ---: | ---: | ---: |
 | Nhi | 15 | 10 | 0 | 0 |
 | Trường | 13 | 16 | 7 | 7 |
-| Danh | 14 | 17 | 1 | 3 |
+| Danh | 14 | 19 | 1 | 3 |
 
 # Phụ lục B. Danh mục nguồn
 

@@ -1,0 +1,99 @@
+{
+ "format": "x04-audit-v1",
+ "strata": {
+  "duong": {
+   "n": 50,
+   "counts": {
+    "co_the_tran": 18,
+    "da_kiem_tra_truoc": 20,
+    "khong_ro": 12,
+    "loi_anh_xa": 0
+   },
+   "share": {
+    "co_the_tran": 0.36,
+    "da_kiem_tra_truoc": 0.4,
+    "khong_ro": 0.24,
+    "loi_anh_xa": 0.0
+   },
+   "wilson": {
+    "co_the_tran": [
+     0.24138749651846741,
+     0.49858983123887307
+    ],
+    "da_kiem_tra_truoc": [
+     0.27608389730256544,
+     0.5381856225241064
+    ],
+    "khong_ro": [
+     0.1429739139699173,
+     0.3741268375794292
+    ],
+    "loi_anh_xa": [
+     6.938893903907228e-18,
+     0.07134759913335872
+    ]
+   },
+   "agrees_with_label": "co_the_tran"
+  },
+  "ung_vien": {
+   "n": 50,
+   "counts": {
+    "co_the_tran": 13,
+    "da_kiem_tra_truoc": 32,
+    "khong_ro": 5,
+    "loi_anh_xa": 0
+   },
+   "share": {
+    "co_the_tran": 0.26,
+    "da_kiem_tra_truoc": 0.64,
+    "khong_ro": 0.1,
+    "loi_anh_xa": 0.0
+   },
+   "wilson": {
+    "co_the_tran": [
+     0.15871527493552393,
+     0.39553157264848837
+    ],
+    "da_kiem_tra_truoc": [
+     0.501410168761127,
+     0.7586125034815325
+    ],
+    "khong_ro": [
+     0.04347576493189041,
+     0.21360231437479654
+    ],
+    "loi_anh_xa": [
+     6.938893903907228e-18,
+     0.07134759913335872
+    ]
+   },
+   "agrees_with_label": "da_kiem_tra_truoc"
+  }
+ },
+ "kappa_4_codes": 0.8636208660075009,
+ "agreement": 0.92,
+ "disagreements": 8,
+ "raters": [
+  "AI-1 (Claude Opus 5.5)",
+  "AI-2 (Claude Opus 5.5)"
+ ],
+ "adjudicators": [
+  "AI-3 (Claude Opus 5.5)"
+ ],
+ "sample": {
+  "seed": 20261217,
+  "n_per_stratum": 50,
+  "population": {
+   "duong": 3723,
+   "ung_vien": 7645
+  },
+  "graphs": "test.jsonl",
+  "graphs_sha256": "7221a2f529de767962a1497ce6af1ddef2f1b4aecb5c29c4f5aae52d7e60ad9a",
+  "items_sha256": "78200dffd14c8b9dce42cf1cf99294ac6391cd90a64610593d9ecd89a99663d5",
+  "strata_in_items": {
+   "ung_vien": 50,
+   "duong": 50
+  }
+ },
+ "audit_1_sha256": "613aa757d34629cbf1b9575ca5758cef6236fbf64ace0e349fbb8fc77813dd12"
+}

@@ -108,5 +108,5 @@ Dòng thứ hai mang nhãn 1, dù `require` ở dòng đầu đã chặn trườ
 | Sao không gộp tràn số vào cùng mô hình với reentrancy? | Hai loại nhãn khác nhau về bản chất. Mô hình riêng thì so được với baseline riêng (B0-io), và không làm thay đổi kết quả reentrancy đã có |
 | Def-use có giúp không? | Đến giờ chưa biết. Luật kết luận đã chốt trước khi chạy; dự đoán trước là giúp ít với reentrancy, vì lần ghi trạng thái sau lời gọi không tạo cạnh |
 | Sao kết quả SmartCheck không so được với bài báo? | Bài báo không nói phiên bản và cách ánh xạ của SmartCheck; dữ liệu và nhãn cũng khác |
-| Nhãn 1 có phải là lỗi thật không? | Không chắc. Nó chỉ nói lập trình viên đã thấy chỗ đó cần bảo vệ. Với reentrancy, chấm tay cho thấy chỉ 2/75 câu lệnh nhãn 1 là khai thác được; X-04 cũng sẽ chấm tay một mẫu |
+| Nhãn 1 có phải là lỗi thật không? | Không chắc. Nó chỉ nói lập trình viên đã thấy chỗ đó cần bảo vệ. Với reentrancy, đợt kiểm tra nhãn cho thấy chỉ 2/75 câu lệnh nhãn 1 là khai thác được. Với tràn số, đợt kiểm tra 100 câu lệnh (tác tử AI chấm) cho thấy chỉ 18/50 câu lệnh nhãn 1 thật sự có thể tràn |
 | Có so số với Table 6 của bài báo không? | Không: khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản |

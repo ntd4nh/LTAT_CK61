@@ -140,6 +140,14 @@ Phiếu `data/audit-io/sheets/T###.md` trích mã từ tệp chứa đúng các 
 - `do_tin_cay`, `ghi_chu`, `nguoi_cham` như mục 3. Hướng dẫn ở Phụ lục A dùng được, thay đường dẫn `data/audit/` bằng `data/audit-io/`.
 - Kết quả ghi ở `results/x04/audit.json` và `docs/reports/label-audit-io.md`; không dùng để chọn siêu tham số, ngưỡng hay cấu hình.
 
+**Ghi nhận khi chạy (18/12).** Người chấm là tác tử AI như D-07: lượt 1 AI-1, lượt 2 AI-2, mỗi lượt chia hai phiên song song (T001–T050, T051–T100), mỗi phiên chỉ được giao phiếu của mình và ghi kết quả vào một thư mục riêng; phân xử AI-3. Lượt 1 khóa trước khi `audit_2.csv` được đưa vào `data/audit-io/`. Hai lượt bất đồng 8/100 mục. Người phân xử chỉ ra năm chỗ giao thức chưa nói rõ; nên bổ sung trước đợt chấm sau:
+
+1. **Trạng thái do hàm khác, constructor hay hợp đồng ngoài đặt**, không có cận, có thể dẫn tới tràn. Người phân xử chọn `khong_ro` và chỉ chọn `co_the_tran` khi đầu vào của chính lần gọi (tham số, `msg.value`) đủ gây tràn. Hai lượt chấm cũng theo cách này ở phần lớn mục, nhưng không đều. Nên có quy tắc về vai trò đặc quyền như quy tắc `onlyOwner` ở mục 3.
+2. **Cận nằm ngoài hàm** (ở hàm gọi, ở setter, ở hợp đồng khác). Mã `da_kiem_tra_truoc` ghi "trong hàm", nên người phân xử chọn `khong_ro` khi cận chỉ có ở ngoài hàm.
+3. **Kiểm tra nằm sau phép tính, hoặc giao dịch revert ngay sau khi quay vòng** (ví dụ `assert(a + b >= a)`). Người phân xử không tính là tràn nếu giá trị quay vòng không bao giờ có tác dụng. Hai lượt hiểu ngược nhau ở điểm này; nên bổ sung trước tiên.
+4. **Tham số của hàm `internal`**: có được tính là đầu vào như tham số của hàm `external` không.
+5. **Tràn dây chuyền**: phép được đánh dấu chỉ tràn vì một phép đã gỡ ở dòng trước đã quay vòng. Người phân xử xét phép được đánh dấu với giá trị nó thực sự nhận được.
+
 ## Phụ lục A. Hướng dẫn giao cho người chấm
 
 Dùng nguyên văn khi giao việc chấm, cho người hay cho tác tử AI.
