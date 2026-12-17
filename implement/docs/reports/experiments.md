@@ -310,3 +310,67 @@ Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản ch
 - Luật đo một điều khác nhãn: `SOLIDITY_UNCHECKED_CALL` là SWC-104 (không kiểm tra giá trị trả về), không xét thứ tự "gọi ra ngoài rồi ghi trạng thái". Vì vậy không nên đọc kết quả là "SmartCheck kém về reentrancy", mà là luật thay thế không đo được nhãn này. Cùng lưu ý đã ghi cho B1 ở mục 4.
 - Bản chính chạy được 2.461/2.461 tệp ở mọi phiên bản solc. Bản `7b02010` không in lỗi cú pháp của ANTLR và luôn thoát với mã 0, nên "chạy được" ở đây chỉ nghĩa là không quá thời gian, không lỗi Java; cây cú pháp của tệp solc ≥ 0.6 có thể không đầy đủ mà không được báo (README của SmartCheck tự nhận điều này). Bản npm 2.0.1 báo lỗi cú pháp ở phần lớn tệp từ 0.5 trở lên, nên B4-npm và B4e-npm chủ yếu tính trên tệp solc 0.4.
 - Không so với số SmartCheck của bài báo: cấu hình của tác giả chưa rõ (CXM-08), và dữ liệu, nhãn khác (K9).
+
+## 13. Cạnh phụ thuộc dữ liệu (X-05, việc mở rộng)
+
+Bài báo dựng đồ thị có cả cạnh luồng điều khiển lẫn cạnh phụ thuộc dữ liệu (TLT-04). SS-GNN của nhóm đến E-04 chỉ có cạnh luồng điều khiển. X-05 thêm cạnh def-use giữa các câu lệnh trong một hàm (reaching definitions, `docs/specs/def-use-spec.md`) để trả lời: thêm cạnh này có làm F1 mức câu lệnh tốt hơn không.
+
+- **Dữ liệu:** `splits-v2` (`graph-v2`) gồm đúng các đồ thị và cách chia của `data-v1`, thêm trường `data_edges`; khóa `configs/data-v1-du.lock.json`. Từ vựng dựng lại trùng từ vựng của E-04 (`446bb26ce9143dc0`). Train có 482.266 cạnh dữ liệu đưa vào mô hình (D', các cặp chưa có trong CFG), bên cạnh 990.264 cạnh CFG (`results/x05/check.json`).
+- **Mô hình:** `ssgnn-du` là SS-GNN với D' thêm vào tập láng giềng; công thức và mọi siêu tham số khác giữ nguyên (đặc tả mục 8.1).
+- **Thí nghiệm:** X5-tune trên lưới full 24 cấu hình, như SS-GNN của E-04; X5-main 3 seed, mỗi seed chạy test một lần qua khóa test. So với SS-GNN của E4-main trên cùng `graph_id`.
+- **Luật kết luận chốt trước (đặc tả mục 8.3):** "cạnh def-use giúp" khi khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương ở cả 3 seed; "làm giảm" khi điều ngược lại đúng cho cả hai điều kiện; các trường hợp khác là "chưa thấy khác biệt rõ".
+
+<!-- AUTO:x05-main -->
+<!-- /AUTO:x05-main -->
+
+<!-- AUTO:x05-bootstrap -->
+<!-- /AUTO:x05-bootstrap -->
+
+**Kết luận theo luật:**
+
+<!-- AUTO:x05-verdict -->
+<!-- /AUTO:x05-verdict -->
+
+**Tách theo nhóm đồ thị** (D' rỗng và D' khác rỗng):
+
+<!-- AUTO:x05-groups -->
+<!-- /AUTO:x05-groups -->
+
+**Chọn cấu hình:**
+
+<!-- AUTO:x05-tune -->
+<!-- /AUTO:x05-tune -->
+
+## 14. Lỗ hổng thứ hai: tràn số nguyên với SBP SafeMath (X-04, việc mở rộng)
+
+Bài báo xét 7 loại lỗ hổng; đến E-04 nhóm chỉ xét reentrancy. X-04 thêm tràn số nguyên ở mã solc < 0.8, theo cùng ý tưởng SBP: lời gọi `add`, `sub`, `mul` của thư viện kiểu SafeMath (nhận theo hành vi) được gỡ thành phép `+`, `-`, `*` trần, và câu lệnh chứa phép đã gỡ mang nhãn 1 (luật L2, `docs/specs/overflow-label-spec.md`). Mô hình nhị phân riêng, dữ liệu riêng; không gộp bảng với reentrancy.
+
+- **Dữ liệu:** `data-io-v1` gồm 96.909 hàm sau lọc trùng (train 77.783, val 9.366, test 9.760), 657.915 câu lệnh, trong đó 37.758 câu lệnh nhãn 1 (5,7%). Hợp đồng đã có trong `data-v1` giữ đúng tập cũ (`docs/reports/split-io-report.md`). Nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận.
+- **Mô hình:** io-ssgnn, io-b2, io-b3, cùng cấu hình với SS-GNN, B2, B3; lưới thu gọn, 3 seed. B0-io là luật báo mọi câu lệnh có `+`, `-` hoặc `*`.
+- **Chỉ số:** như reentrancy; tập ứng viên là các câu lệnh có phép số học. Hiệu được gọi là "rõ" khi khoảng bootstrap 95% không chứa 0. Bảng tách theo phép thay cho bảng theo `call_kind`.
+
+<!-- AUTO:x04-main -->
+<!-- /AUTO:x04-main -->
+
+<!-- AUTO:x04-bootstrap -->
+<!-- /AUTO:x04-bootstrap -->
+
+**Theo phép số học:**
+
+<!-- AUTO:x04-arith -->
+<!-- /AUTO:x04-arith -->
+
+**Cảnh báo nhầm theo nguồn của mẫu nhãn 0:**
+
+<!-- AUTO:x04-neutral -->
+<!-- /AUTO:x04-neutral -->
+
+**Dấu vết học tắt** (đo trên train và validation trước khi huấn luyện, đặc tả mục 10):
+
+<!-- AUTO:x04-shortcuts -->
+<!-- /AUTO:x04-shortcuts -->
+
+**Chọn cấu hình:**
+
+<!-- AUTO:x04-tune -->
+<!-- /AUTO:x04-tune -->

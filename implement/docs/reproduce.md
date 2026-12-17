@@ -297,7 +297,15 @@ Cần `data/manifest.csv` đúng sha256 ghi ở `docs/reports/compile-stats.md` 
 .venv\Scripts\python -m sbpvd.data.dedup_split lock --splits data/splits-io --tag data-io-v1 --out configs/data-io-v1.lock.json
 ```
 
-Liệt kê rõ hai tệp mẫu như D-06: thư mục `data/io/samples/` còn có `excluded.jsonl`. `--forced-from` giữ hợp đồng đã có trong `data-v1` ở đúng tập cũ của nó (ưu tiên test, rồi val, rồi train). Sau đó:
+Liệt kê rõ hai tệp mẫu như D-06: thư mục `data/io/samples/` còn có `excluded.jsonl`. `--forced-from` giữ hợp đồng đã có trong `data-v1` ở đúng tập cũ của nó (ưu tiên test, rồi val, rồi train). Kiểm tra lại khóa và rò rỉ:
+
+```powershell
+.venv\Scripts\python -m sbpvd.data.dedup_split verify-lock --splits data/splits-io --lock configs/data-io-v1.lock.json
+.venv\Scripts\python -m sbpvd.data.dedup_split check --manifest data/splits-io/manifest.json --graphs data/io/graphs/sbp_dataset.jsonl data/io/graphs/smartbugs_wild.jsonl --sources data/manifest.csv
+```
+
+Sau đó:
 
 1. Ước tính thời gian: `.\run-full.ps1 -X04 -Check`.
 2. Chạy: `.\run-full.ps1 -X04 -Grid reduced` (io-ssgnn, io-b2, io-b3 trên lưới thu gọn, 3 seed, cùng B0-io).
+3. Chấm tay (cần người chấm, `docs/specs/audit-protocol.md` mục 8): `.venv\Scripts\python -m sbpvd.data.audit_io sample` sinh 100 phiếu ở `data/audit-io/`; sau hai lượt chấm và phân xử, `... audit_io report` ghi `results/x04/audit.json` và `docs/reports/label-audit-io.md`.
