@@ -4,7 +4,7 @@
 | --- | --- |
 | Mã việc | X-08 (việc mở rộng mới, Danh thêm khi mở lại phạm vi) |
 | Phiên bản | `smartcheck-protocol-v1` |
-| Trạng thái | Bản giai đoạn 1 (lý thuyết), chờ duyệt. Chưa chạy SmartCheck lần nào |
+| Trạng thái | Đã chạy ở giai đoạn 2 (`run_full --x08`, kết quả ở `results/x08/` và `docs/reports/experiments.md` mục 12). Ánh xạ ở mục 4 giữ nguyên như đã chốt; điểm khác khi chạy ghi ở mục 9 |
 | Đặc tả liên quan | [`model-eval-protocol.md`](model-eval-protocol.md) (P-04: mục 3.2 baseline, 5.2 khóa test, 7 chỉ số), [`sbp-label-spec.md`](sbp-label-spec.md) (P-02: nhãn L1, `call_kind`) |
 | Dùng bởi | X-08: `eval/smartcheck_baseline.py`, phương pháp `b4`/`b4e`, `prediction-v2`, `metrics-v2` |
 
@@ -145,4 +145,14 @@ Không thêm, bớt hay đổi luật sau khi đã thấy kết quả trên vali
 | --- | --- |
 | Tác giả dùng phiên bản và cấu hình SmartCheck nào, ánh xạ cảnh báo vào nhãn câu lệnh ra sao (CXM-08) | Không so được với số của bài báo; X-08 là phiên bản của nhóm |
 | Ảnh `smartbugs/smartcheck:latest` có đúng gói npm 2.0.1 không | Chỉ ảnh hưởng bản phụ |
-| Bản dựng từ commit `7b02010` có chạy được với một JDK 8 mới hơn 8u102 không | Nếu không, dùng ảnh Docker JDK 8 bản cũ hoặc ghi lại là không chạy được |
+| ~~Bản dựng từ commit `7b02010` có chạy được với một JDK 8 mới hơn 8u102 không~~ | Đã đóng: dựng bằng Maven 3.9 và chạy được với Temurin `1.8.0_514` (mục 9) |
+
+---
+
+## 9. Ghi nhận khi chạy (giai đoạn 2)
+
+- **Cách chạy thực tế:** không dùng Docker. Bản chính dựng từ commit `7b02010c…` bằng Maven 3.9 với JDK 8 portable (Temurin `1.8.0_514`); bản phụ là jar trong gói npm 2.0.1, chạy bằng cùng JDK. Hướng dẫn ở `docs/reproduce.md` mục 8.
+- **sha256 tệp luật** trong cả hai jar trùng giá trị ở mục 2. Phải clone bằng `git -c core.autocrlf=false`: nếu Git đổi xuống dòng thành CRLF lúc clone trên Windows, tệp luật đóng vào jar có sha256 khác và lệnh dừng.
+- **Khác mục 5 [ĐX]:** bản `7b02010` đã gỡ bộ báo lỗi của ANTLR, nên không in lỗi cú pháp nào và luôn thoát với mã 0, kể cả với tệp rác. Với bản này chỉ "quá thời gian" và "mã thoát khác 0" được tính là lỗi; kết quả là 2.461/2.461 tệp chạy được. Bản npm 2.0.1 vẫn in lỗi cú pháp ra stderr, nên áp dụng đủ ba quy tắc của mục 5 (1.799/2.461 tệp chạy được). Hệ quả: với bản chính, cây cú pháp của tệp solc ≥ 0.6 có thể không đầy đủ mà không bị loại.
+- **Chạy theo lô:** bản `7b02010` chạy một lần trên cả thư mục (mỗi tệp tên `<sha256>.sol`) rồi tách kết quả theo dòng đường dẫn; lô quá thời gian thì chạy lại từng tệp. Bản npm chạy từng tệp, vì lỗi cú pháp in ra stderr không tách được theo tệp khi chạy cả thư mục. Cách chạy không đổi kết quả của từng tệp.
+- **Số liệu:** bảng và nhận xét ở `docs/reports/experiments.md` mục 12. Câu chữ theo đúng mục 6: không viết "SmartCheck kém về reentrancy", không so với số của bài báo.

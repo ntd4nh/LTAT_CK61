@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm (E-04, E-05, X-01)
+# Báo cáo thí nghiệm (E-04, E-05, X-01, X-08)
 
-> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`). Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`); mục 12 là baseline SmartCheck của X-08 (`run_full --x08`, `results/x08/`), sau X-08 registry có 124 dòng, 28 dòng test. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
@@ -248,3 +248,65 @@ Xem `docs/reproduce.md`. Lệnh chính, chạy từ gốc repo:
 ```powershell
 .\run-full.ps1 -Grid full
 ```
+
+## 12. Baseline SmartCheck như RQ2 của bài báo (X-08, việc mở rộng)
+
+Bài báo dùng SmartCheck và Slither làm baseline của RQ2 (TL tr. 9). SmartCheck không có luật reentrancy, nên X-08 dùng luật gần nhất, chốt trước khi chạy (`docs/specs/smartcheck-protocol.md` mục 3–4):
+
+- **B4:** `SOLIDITY_UNCHECKED_CALL`, bản chính dựng từ commit `7b02010` (tệp luật sha256 `e22b7418…`);
+- **B4e:** thêm `SOLIDITY_CALL_WITHOUT_DATA` và `SOLIDITY_SEND`, chỉ báo cáo phụ;
+- **B4-npm, B4e-npm:** cùng tập luật với gói npm 2.0.1 (bộ luật SmartBugs dùng), chỉ để xem kết quả có phụ thuộc phiên bản không.
+
+Nút câu lệnh được báo khi có cảnh báo của tập luật ở đúng tệp chứa hàm, trên một dòng thuộc span của nút. Tệp SmartCheck chạy lỗi bị loại khỏi phép so, như B1. Mỗi phương pháp chạy test một lần (`X8-main`, `X8-sens`). Hàng SS-GNN là dự đoán test của E4-main chấm lại trên cùng tập con, không phải lần chạy test mới.
+
+<!-- AUTO:x08-main -->
+Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản chính) chạy được. Hàng SS-GNN là dự đoán test của E4-main chấm lại trên đúng tập con này (không phải lần chạy test mới). B4-npm, B4e-npm tính trên tập con của bản npm, có thể khác.
+
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B4 (SmartCheck, UNCHECKED_CALL) | 1 | 0,0682 | 0,0042 | 0,0079 | — | 0,0079 | 0,0197 | `smartcheck-test-b4` |
+| B4e (SmartCheck, 3 luật) | 1 | 0,0370 | 0,0084 | 0,0137 | — | 0,0138 | 0,0219 | `smartcheck-test-b4e` |
+| B4 (SmartCheck npm 2.0.1) | 1 | 0,0299 | 0,0282 | 0,0290 | — | 0,0339 | 0,0270 | `smartcheck-npm-test-b4` |
+| B4e (SmartCheck npm 2.0.1) | 1 | 0,0113 | 0,0282 | 0,0161 | — | 0,0183 | 0,0143 | `smartcheck-npm-test-b4e` |
+<!-- /AUTO:x08-main -->
+
+<!-- AUTO:x08-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN − B4 (SmartCheck, UNCHECKED_CALL) | 0,5061 | [0,4219; 0,5945] | có | 3000 |
+| SS-GNN − B4e (SmartCheck, 3 luật) | 0,5003 | [0,4166; 0,5872] | có | 3000 |
+<!-- /AUTO:x08-bootstrap -->
+
+**Theo `call_kind`** (bản chính):
+
+<!-- AUTO:x08-callkind -->
+| `call_kind` | Nhãn 1 / nhãn 0 | B4: P / R / F1 | B4e: P / R / F1 |
+| --- | --- | --- | --- |
+| `delegatecall` | 1 / 16 | 0,5000 / 1,0000 / 0,6667 | 0,5000 / 1,0000 / 0,6667 |
+| `external-call` | 381 / 3679 | 1,0000 / 0,0026 / 0,0052 | 1,0000 / 0,0026 / 0,0052 |
+| `low-level-call` | 0 / 40 | 0,0000 / — / — | 0,0000 / — / — |
+| `low-level-call-value` | 38 / 159 | 0,2000 / 0,0263 / 0,0465 | 0,0755 / 0,1053 / 0,0879 |
+| `send` | 0 / 266 | 0,0000 / — / — | 0,0000 / — / — |
+| `transfer` | 47 / 1325 | — / 0,0000 / 0,0000 | — / 0,0000 / 0,0000 |
+| `wrapper` | 250 / 386 | — / 0,0000 / 0,0000 | — / 0,0000 / 0,0000 |
+<!-- /AUTO:x08-callkind -->
+
+**Tỷ lệ chạy được theo phiên bản solc:**
+
+<!-- AUTO:x08-coverage -->
+| Phiên bản solc | Đồ thị test | Chạy được (bản chính) | Tệp chứa hàm | Tệp chạy được (bản chính) | Đồ thị chạy được (npm 2.0.1) |
+| --- | --- | --- | --- | --- | --- |
+| 0.4 | 8823 | 8823 (100,0%) | 1664 | 1664 (100,0%) | 8823 (100,0%) |
+| 0.5 | 1134 | 1134 (100,0%) | 207 | 207 (100,0%) | 238 (21,0%) |
+| 0.6 | 771 | 771 (100,0%) | 104 | 104 (100,0%) | 78 (10,1%) |
+| 0.7 | 441 | 441 (100,0%) | 97 | 97 (100,0%) | 38 (8,6%) |
+| 0.8 | 1968 | 1968 (100,0%) | 389 | 389 (100,0%) | 133 (6,8%) |
+<!-- /AUTO:x08-coverage -->
+
+**Nhận xét:** bộ luật SmartCheck gần nhất (`SOLIDITY_UNCHECKED_CALL`) không bắt được nhãn reentrancy theo SBP: F1 mức câu lệnh của B4 là 0,0079, của B4e là 0,0137, trong khi SS-GNN đạt 0,5166 ± 0,0344 trên cùng tập con. Cả hai hiệu SS-GNN − B4 và SS-GNN − B4e đều rõ (khoảng 95% nằm hẳn trên 0).
+
+- Kết quả này đúng như dự đoán trước khi chạy. Ba luật chỉ khớp lời gọi cấp thấp, tức 39/717 nút nhãn 1 của test (đặc tả mục 3). Bảng theo `call_kind` cho thấy đúng điều đó: B4 không báo nút `transfer` hay `wrapper` nào, và chỉ bắt 1/38 nút `low-level-call-value`; B4e bắt 4/38.
+- Luật đo một điều khác nhãn: `SOLIDITY_UNCHECKED_CALL` là SWC-104 (không kiểm tra giá trị trả về), không xét thứ tự "gọi ra ngoài rồi ghi trạng thái". Vì vậy không nên đọc kết quả là "SmartCheck kém về reentrancy", mà là luật thay thế không đo được nhãn này. Cùng lưu ý đã ghi cho B1 ở mục 4.
+- Bản chính chạy được 2.461/2.461 tệp ở mọi phiên bản solc. Bản `7b02010` không in lỗi cú pháp của ANTLR và luôn thoát với mã 0, nên "chạy được" ở đây chỉ nghĩa là không quá thời gian, không lỗi Java; cây cú pháp của tệp solc ≥ 0.6 có thể không đầy đủ mà không được báo (README của SmartCheck tự nhận điều này). Bản npm 2.0.1 báo lỗi cú pháp ở phần lớn tệp từ 0.5 trở lên, nên B4-npm và B4e-npm chủ yếu tính trên tệp solc 0.4.
+- Không so với số SmartCheck của bài báo: cấu hình của tác giả chưa rõ (CXM-08), và dữ liệu, nhãn khác (K9).

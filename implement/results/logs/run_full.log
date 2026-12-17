@@ -6640,3 +6640,27 @@
 22:22:04 [X-01] bảng → results/x01/tables, hình → results/x01/figures; đã điền experiments.md
 22:22:04 [X-01] XONG → results/x01/DONE.json
 22:22:20 [verify] 120 dòng (24 dòng test): đạt
+20:53:22 [X-08] b4: F1 câu lệnh 0.00788436268068331 trên 13137 đồ thị → registry
+20:53:42 [X-08] b4e: F1 câu lệnh 0.013651877133105802 trên 13137 đồ thị → registry
+20:53:58 [X-08] b4-npm: F1 câu lệnh 0.028985507246376812 trên 9310 đồ thị → registry
+20:54:11 [X-08] b4e-npm: F1 câu lệnh 0.016129032258064516 trên 9310 đồ thị → registry
+20:54:25 [X-08] bootstrap: 2 phép so sánh trên 13137 đồ thị → results/x08/bootstrap.json
+20:56:20 [X-08] bảng → results/x08/tables
+20:56:21 [X-08] XONG → results/x08/DONE.json
+21:25:18 [X-08] bootstrap: 2 phép so sánh trên 13137 đồ thị → results/x08/bootstrap.json
+21:27:10 [X-08] bảng → results/x08/tables; đã điền experiments.md
+21:27:10 [X-08] XONG → results/x08/DONE.json
+21:28:23 [X-08] bootstrap: 2 phép so sánh trên 13137 đồ thị → results/x08/bootstrap.json
+21:29:59 [X-08] bảng → results/x08/tables; đã điền 04-mo-hinh-thuc-nghiem.md
+21:30:00 [X-08] XONG → results/x08/DONE.json
+22:00:24 [verify] 124 dòng (28 dòng test): đạt
+23:04:00 [0] môi trường: Python 3.12.10, torch 2.15.0+cu132, PyG 2.8.1, thiết bị cuda (NVIDIA GeForce RTX 5060 Laptop GPU, 7.9 GB), 8 luồng CPU
+23:04:00 [0] dữ liệu khớp tag data-v1-du (manifest 31aa331131ea…); đĩa trống 102.5 GB; lưới full
+23:04:15 [1] từ vựng 446bb26ce9143dc0 (38 types, 1815 values); train 104283 đồ thị (5775 nhãn 1 / 768308 nhãn 0), val 13100 đồ thị; bản đóng gói 161 MB
+23:04:18 [X-05 check] d_h=64 K=1: SS-GNN 52 ms/lô, ssgnn-du 54 ms/lô (×1.04)
+23:04:19 [X-05 check] d_h=64 K=2: SS-GNN 57 ms/lô, ssgnn-du 55 ms/lô (×0.97)
+23:04:20 [X-05 check] d_h=64 K=3: SS-GNN 56 ms/lô, ssgnn-du 56 ms/lô (×0.99)
+23:04:21 [X-05 check] d_h=128 K=1: SS-GNN 88 ms/lô, ssgnn-du 85 ms/lô (×0.98)
+23:04:22 [X-05 check] d_h=128 K=2: SS-GNN 89 ms/lô, ssgnn-du 90 ms/lô (×1.02)
+23:04:24 [X-05 check] d_h=128 K=3: SS-GNN 91 ms/lô, ssgnn-du 92 ms/lô (×1.01)
+23:04:24 [X-05 check] ước tính X-05 theo máy của E-04: 4 giờ 36 phút; trên thiết bị này (NVIDIA GeForce RTX 5060 Laptop GPU): 3 giờ 25 phút → results/x05/check.json

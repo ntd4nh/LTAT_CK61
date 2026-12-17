@@ -967,7 +967,7 @@ Mỗi phương pháp so sánh trả lời một câu hỏi riêng (P-04 mục 3.
 - B2 và B3 khác SS-GNN **đúng một thành phần**. Test `test_config_files_differ_only_in_the_removed_component` và `test_parameter_sets_differ_only_in_the_removed_component` (`implement/tests/test_ssgnn_paper.py`) kiểm tra điều này trên tệp cấu hình và trên tập tham số.
 - B0 và B1 chỉ cho điểm 0 hoặc 1, nên không có PR-AUC.
 
-**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Ở RQ1 bài báo so với TMP, Peculiar, CBGRU, Smartcheck và Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Nhóm dùng Slither làm B1; Smartcheck không được cài lại. Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. So sánh với bốn GNN của RQ3 là việc mở rộng X-01 (mục 4.9).
+**Vì sao không dùng đúng các phương pháp đối chứng của bài báo.** Ở RQ1 bài báo so với TMP, Peculiar, CBGRU, Smartcheck và Slither; ở RQ2 (mức câu lệnh) với Smartcheck và Slither [TLT-16]. Ba phương pháp học sâu chỉ làm cấp hợp đồng [TL, trang 2; TL-07], nên không cho được dự đoán mức câu lệnh. Nhóm dùng Slither làm B1; SmartCheck được thêm sau ở việc mở rộng X-08 (mục 4.10). Thay cho các đối chứng còn lại, nhóm dùng B2 và B3 để tách vai trò từng thành phần, và B0 để có mốc so sánh rẻ nhất [ĐX]. So sánh với bốn GNN của RQ3 là việc mở rộng X-01 (mục 4.9).
 
 ## 4.3. Thiết lập thực nghiệm
 
@@ -1325,6 +1325,49 @@ Kết quả này cùng chiều với Q1 (mục 4.4.1): Tree-LSTM cũng chưa cho
 
 **Quá trình chạy.** 24 run tune và 8 run main mới; run seed 0 của mỗi phương pháp là run tune được chọn, như E-04. Tổng 2.075 epoch, khoảng 2,3 giờ GPU (cộng trường `seconds` trong `train_log.jsonl` của 32 run). Lệnh bị ngắt ba lần và chạy tiếp từ trạng thái đã lưu: máy tắt giữa chừng, người dùng dừng để dùng máy, và cửa sổ chạy bị đóng. Lần ngắt thứ ba rơi vào lúc đang dự đoán test của `x01-main-rq3-ggnn-s2-1fbaf0ff`, trước khi dòng test được ghi vào registry; khi chạy tiếp, lệnh dự đoán lại với checkpoint và ngưỡng đã cố định, và ghi đúng một dòng test cho cặp này.
 
+## 4.10. Việc mở rộng: baseline SmartCheck như RQ2 của bài báo (X-08)
+
+**Vì sao làm.** Ở RQ2 (mức câu lệnh), bài báo so với SmartCheck và Slither [TLT-16]. Nhóm đã có Slither (B1, mục 4.4.4); X-08 thêm SmartCheck để đủ hai baseline của RQ2.
+
+**Thiết kế (chốt trước khi chạy, `implement/docs/specs/smartcheck-protocol.md`).**
+
+- SmartCheck không có luật reentrancy: tệp luật bản cuối có 44 luật, không luật nào nhắc tới reentrancy hay tràn số. Nhóm dùng luật gần nhất là `SOLIDITY_UNCHECKED_CALL` (B4). Bản mở rộng B4e thêm `SOLIDITY_CALL_WITHOUT_DATA` và `SOLIDITY_SEND`, chỉ để báo cáo phụ [ĐX].
+- Bản chính dựng từ commit cuối `7b02010` của SmartCheck, tệp luật ghim bằng sha256. Bản phụ là gói npm 2.0.1, cũng là bộ luật SmartBugs dùng, chỉ để xem kết quả có phụ thuộc phiên bản không.
+- Ánh xạ cảnh báo vào nút câu lệnh giống B1: cảnh báo ở đúng tệp chứa hàm, trên một dòng thuộc span của câu lệnh. Tệp SmartCheck chạy lỗi bị loại khỏi phép so. Mỗi phương pháp chạy test một lần (`X8-main`, `X8-sens` trong registry).
+- Trước khi chạy đã tính được trần: ba luật chỉ khớp lời gọi cấp thấp, tức 39/717 nút nhãn 1 của test (5,4%), nên recall khó vượt khoảng 5%.
+
+**Kết quả trên test.** Hai bảng dưới chép nguyên từ `implement/results/x08/tables/`, sinh từ registry. Hàng SS-GNN là dự đoán test của E4-main chấm lại trên cùng tập con, không phải lần chạy test mới.
+
+**Bảng 4.10. SmartCheck trên test (X8-main, X8-sens), cùng SS-GNN của E-04**
+
+<!-- AUTO:x08-main -->
+Tập con: **13137** đồ thị test có tệp chứa hàm SmartCheck (bản chính) chạy được. Hàng SS-GNN là dự đoán test của E4-main chấm lại trên đúng tập con này (không phải lần chạy test mới). B4-npm, B4e-npm tính trên tập con của bản npm, có thể khác.
+
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| B4 (SmartCheck, UNCHECKED_CALL) | 1 | 0,0682 | 0,0042 | 0,0079 | — | 0,0079 | 0,0197 | `smartcheck-test-b4` |
+| B4e (SmartCheck, 3 luật) | 1 | 0,0370 | 0,0084 | 0,0137 | — | 0,0138 | 0,0219 | `smartcheck-test-b4e` |
+| B4 (SmartCheck npm 2.0.1) | 1 | 0,0299 | 0,0282 | 0,0290 | — | 0,0339 | 0,0270 | `smartcheck-npm-test-b4` |
+| B4e (SmartCheck npm 2.0.1) | 1 | 0,0113 | 0,0282 | 0,0161 | — | 0,0183 | 0,0143 | `smartcheck-npm-test-b4e` |
+<!-- /AUTO:x08-main -->
+
+**Bảng 4.11. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-08)**
+
+<!-- AUTO:x08-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| SS-GNN − B4 (SmartCheck, UNCHECKED_CALL) | 0,5061 | [0,4219; 0,5945] | có | 3000 |
+| SS-GNN − B4e (SmartCheck, 3 luật) | 0,5003 | [0,4166; 0,5872] | có | 3000 |
+<!-- /AUTO:x08-bootstrap -->
+
+**Đọc kết quả.**
+
+- Bộ luật SmartCheck gần nhất không bắt được nhãn reentrancy theo SBP: F1 câu lệnh của B4 là 0,0079, của B4e là 0,0137. SS-GNN − B4 và SS-GNN − B4e đều rõ (Bảng 4.11).
+- Đây là kết quả đã đoán trước từ thiết kế luật, không phải phát hiện mới. `SOLIDITY_UNCHECKED_CALL` bắt lời gọi không kiểm tra giá trị trả về (SWC-104), không xét thứ tự "gọi ra ngoài rồi ghi trạng thái"; B4 không báo nút `transfer` hay `wrapper` nào (`implement/docs/reports/experiments.md` mục 12). Vì vậy không đọc kết quả là "SmartCheck kém về reentrancy", mà là luật thay thế không đo được nhãn này. Cùng lưu ý với B1 ở mục 4.4.4.
+- Bản chính phân tích được mọi tệp ở mọi phiên bản solc, nhưng không báo lỗi cú pháp, nên cây cú pháp của tệp solc ≥ 0.6 có thể không đầy đủ mà không bị loại. Bản npm 2.0.1 báo lỗi cú pháp ở phần lớn tệp từ solc 0.5 trở lên, nên hai hàng npm chủ yếu tính trên tệp solc 0.4.
+- Không so với số SmartCheck trong bài báo: cấu hình của tác giả chưa rõ (CXM-08), dữ liệu và nhãn khác (mục 4.5).
+
 # 5. Kết luận
 
 ## 5.1. Nhóm đã làm được gì
@@ -1437,7 +1480,7 @@ Sinh từ nhật ký của `plan/trang-thai-cong-viec.md` và phân công ban đ
 | --- | ---: | ---: | ---: | ---: |
 | Nhi | 15 | 10 | 0 | 0 |
 | Trường | 13 | 16 | 7 | 7 |
-| Danh | 14 | 16 | 1 | 3 |
+| Danh | 14 | 17 | 1 | 3 |
 
 # Phụ lục B. Danh mục nguồn
 

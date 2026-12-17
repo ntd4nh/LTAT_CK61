@@ -79,7 +79,7 @@ Chuyển sang 🟩 khi mọi mã ở cột "Cần xong trước" đã ✅ (luôn
 | X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả (v_modifier) | E-04, G-03, D-10 | sau 8 | 🟩 Sẵn sàng | — |
 | X-01 | So sánh 4 loại GNN | E-04 | sau 8 | ✅ Xong | [X-01](bao-cao-viec/X-01.md) |
 | X-05 | Thêm cạnh phụ thuộc dữ liệu | E-04, G-03 | sau 8 | 🟦 Đang làm | — (đặc tả: `implement/docs/specs/def-use-spec.md`) |
-| X-08 | Baseline SmartCheck (luật gần nhất) | E-04, E-03 | sau 8 | 🟦 Đang làm | — (đặc tả: `implement/docs/specs/smartcheck-protocol.md`) |
+| X-08 | Baseline SmartCheck (luật gần nhất) | E-04, E-03 | sau 8 | ✅ Xong | [X-08](bao-cao-viec/X-08.md) |
 
 ## Nhật ký bàn giao
 
@@ -214,3 +214,4 @@ AI agent thêm một dòng mỗi khi trạng thái một việc thay đổi. Dò
 | 125 | X-05 | 🟩 → 🟦 Đang làm | Danh | nhánh `task/X-05-dac-ta-mo-rong` | Danh mở lại phạm vi mở rộng cho X-05, X-04 và việc mới X-08; làm hai giai đoạn, giai đoạn 1 chỉ viết đặc tả rồi dừng chờ Danh duyệt. Đặc tả `implement/docs/specs/def-use-spec.md`: reaching definitions trên nút G-02 và CFG G-03, schema `graph-v2` dùng chung với X-04 (`data_edges`, `vulnerability`, `arith_ops`), luật kết luận chốt trước. Ví dụ tính tay kiểm bằng nguyên mẫu trên AST thật (solc 0.4.26, 0.5.17, 0.8.34). Chưa có mã |
 | 126 | X-04 | 🟩 → 🟦 Đang làm | Danh | nhánh `task/X-05-dac-ta-mo-rong` | Đặc tả `implement/docs/specs/overflow-label-spec.md`: R2 nhận hàm kiểu SafeMath theo hành vi, gỡ `+`/`-`/`*` ở solc < 0.8, nhãn L2, `sample-v2`, dữ liệu riêng `data-io-v1`, mô hình nhị phân riêng (Danh chọn), baseline B0-io và tập ứng viên. Ví dụ gỡ tay biên dịch được với solc 0.4.26 và 0.5.17. Chưa có mã |
 | 127 | X-08 | — → 🟦 Đang làm | Danh | nhánh `task/X-05-dac-ta-mo-rong` | Việc mới, thêm dòng ở mục 6.9 của kế hoạch theo yêu cầu của Danh. Đặc tả `implement/docs/specs/smartcheck-protocol.md`: đã đọc nguyên văn tệp luật bản cuối (44 luật) và gói npm 2.0.1 (40 luật), không có luật reentrancy hay tràn số; ánh xạ chốt trước `SOLIDITY_UNCHECKED_CALL` (Danh chọn "luật gần nhất"). Chưa chạy SmartCheck |
+| 128 | X-08 | 🟦 → ✅ Xong | Danh | nhánh `task/X-05-dac-ta-mo-rong` (chưa gộp, chờ Danh duyệt) | SmartCheck bản chính dựng từ commit `7b02010` (JDK 8, tệp luật sha256 `e22b7418…`), bản phụ npm 2.0.1; ánh xạ chốt ở đặc tả (commit `810d252`) trước lần chạy đầu. `run_full --x08`: 4 dòng test (`b4`, `b4e`: X8-main; `b4-npm`, `b4e-npm`: X8-sens). F1 câu lệnh B4 0,0079, B4e 0,0137, SS-GNN 0,5166 trên cùng tập con; SS-GNN − B4 = 0,5061 [0,4219; 0,5945], rõ. Bản chính chạy được 2.461/2.461 tệp (bản này không báo lỗi cú pháp, ghi ở đặc tả mục 9), npm 1.799/2.461. Schema lên `prediction-v2`, `metrics-v2`. Báo cáo thí nghiệm mục 12, báo cáo phần 4 mục 4.10, Q33. Không mở khóa việc nào |

@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> 32 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
+> 33 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -17,6 +17,7 @@
 | 4. Mô hình và thực nghiệm | Q16–Q22 |
 | Chung | Q23–Q24 |
 | 5. Nền tảng học máy (câu hỏi kiểu môn nhập môn AI) | Q25–Q32 |
+| Việc mở rộng sau E-04 | Q33 |
 
 ## Phần 1. Bối cảnh và bài toán
 
@@ -327,3 +328,15 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 - Nói thẳng hạn chế: mô hình của nhóm chỉ thấy thân một hàm, nên không bắt được reentrancy đi qua nhiều hàm hay nhiều hợp đồng; nó còn báo cả bản d2 đã sửa đúng thứ tự (Q14). Nguồn về GMX không mô tả chi tiết đường gọi lại, nên đừng nói vụ đó thuộc dạng nào.
 
 **Nguồn:** sổ căn cứ NTC-18 ([Halborn, Month in Review: Top DeFi Hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025)), NTC-19 ([OWASP SC05:2025 - Reentrancy](https://owasp.github.io/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md)). Bản xếp hạng sau 2025 nhóm chưa xác minh trên trang của OWASP.
+
+## Việc mở rộng sau E-04
+
+### Q33. Bài báo so với SmartCheck ở RQ2. Nhóm có so không?
+
+- Có, ở việc mở rộng X-08 [TLT-16, trang 9: baseline RQ2 là SmartCheck và Slither].
+- SmartCheck không có luật reentrancy (44 luật của bản cuối, không luật nào về reentrancy hay tràn số), nên nhóm dùng luật gần nhất `SOLIDITY_UNCHECKED_CALL`, chốt trước khi chạy [ĐX].
+- Trên test, F1 câu lệnh của luật đó là 0,0079 (bản mở rộng ba luật: 0,0137), SS-GNN 0,5166 trên cùng tập con; hiệu rõ (khoảng 95% của SS-GNN − B4 là [0,4219; 0,5945]).
+- Cách nói đúng: luật thay thế không bắt được nhãn reentrancy theo SBP, vì nó bắt "không kiểm tra giá trị trả về" (SWC-104), không xét thứ tự gọi rồi ghi. Đừng nói "SmartCheck kém về reentrancy".
+- Không so với số SmartCheck trong bài báo: không rõ tác giả cấu hình SmartCheck thế nào (CXM-08).
+
+**Nguồn:** báo cáo phần 4, mục 4.10; `implement/docs/reports/experiments.md` mục 12; `implement/docs/specs/smartcheck-protocol.md`; `implement/results/x08/`.

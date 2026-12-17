@@ -51,3 +51,4 @@ AI agent tự tạo tệp tóm tắt và thêm dòng vào bảng dưới theo [A
 | 40 | [R-02](R-02.md) | Báo cáo và slide phần đồ thị và demo | Danh | ✅ Xong | Phần 3 của báo cáo và slide: cách biến mã thành đồ thị, Slither, kịch bản demo có phương án dự phòng và tóm tắt phân tích lỗi |
 | 41 | [X-06](X-06.md) | Giao diện web cho demo | Danh | ✅ Xong | Trang web chạy demo ngay trên máy, không cần Internet, cho cùng kết quả với lệnh demo; dùng để trình bày và quay video |
 | 42 | [X-01](X-01.md) | So sánh 4 loại GNN | Danh | ✅ Xong | Có câu trả lời cho kịch bản RQ3 của bài báo: lớp attention theo loại câu lệnh chưa hơn rõ bốn GNN phổ biến trên dữ liệu của nhóm |
+| 43 | [X-08](X-08.md) | Baseline SmartCheck (luật gần nhất) | Danh | ✅ Xong | Có đủ hai công cụ so sánh của RQ2 như bài báo: luật SmartCheck gần nhất không bắt được nhãn reentrancy của nhóm (F1 0,008 so với 0,517 của SS-GNN) |
