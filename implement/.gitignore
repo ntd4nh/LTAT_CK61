@@ -27,3 +27,6 @@ dist/
 
 # Từ vựng của lần chạy chính thức: sinh từ mã của dữ liệu, dựng lại được từ train; hash đã ghi trong registry
 /results/vocab.json
+# Từ vựng của X-04 (data-io-v1), cùng lý do; hash ghi trong registry và results/x04/check.json
+/results/x04/vocab.json
+/results/x04/check/vocab.json

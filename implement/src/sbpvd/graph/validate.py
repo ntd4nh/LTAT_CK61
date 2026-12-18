@@ -1,4 +1,4 @@
-"""Validator cho schema ``graph-v1`` (việc S-02).
+"""Validator cho schema ``graph-v1`` (việc S-02) và ``graph-v2`` (X-05, X-04).
 
 Kiểm tra hai lớp:
 
@@ -15,6 +15,14 @@ Kiểm tra hai lớp:
      mục 3.2, ``unreachable`` khớp với việc đến được từ ENTRY, EXIT đến được;
    - nhãn 1 chỉ ở nút có ``call_kind``; ``unsupported`` khớp nút InlineAssembly;
      ``sample_id`` khớp ``contract``/``function``.
+
+``graph-v2`` (``schemas/graph-v2.schema.json``, ``docs/specs/def-use-spec.md`` mục 6) giữ mọi luật trên và thêm:
+
+   - ``data_edges``: hai đầu khác nhau, là nút câu lệnh sống; không trùng; sắp theo (nguồn, đích); có đường CFG từ
+     nguồn tới đích;
+   - ``arith_ops``: đã sắp, nút ảo là ``[]``;
+   - luật nhãn theo ``vulnerability``: ``reentrancy`` như ``graph-v1``; ``integer-overflow`` thì nhãn 1 chỉ ở nút
+     có ``arith_ops`` khác rỗng; ``sample_id`` nhận thêm hậu tố ``strip-R2``.
 
 Mỗi lỗi là một ``Issue`` (dùng chung với validator ``sample-v1``) có ``path`` chỉ đúng chỗ sai,
 ví dụ ``nodes[3].ast.parent`` hoặc ``edges[5][1]``.
@@ -47,8 +55,10 @@ from sbpvd.graph.tree import TRUNC, depths, preorder_error
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = ROOT / "schemas" / "graph.schema.json"
+SCHEMA_PATH_V2 = ROOT / "schemas" / "graph-v2.schema.json"
 CONFIG_PATH = ROOT / "configs" / "graph.yaml"
 SCHEMA_VERSION = "graph-v1"
+SCHEMA_VERSIONS = ("graph-v1", "graph-v2")
 
 VIRTUAL_KINDS = ("ENTRY", "EXIT")
 LOOP_HEADERS = {"WhileStatement", "ForStatement", "DoWhileStatement"}
@@ -56,17 +66,20 @@ ONE_PART_HEADERS = {"IfStatement", "WhileStatement", "DoWhileStatement", "TrySta
 LEAF_KINDS = {"Break", "Continue", "Throw", "InlineAssembly"}
 FOR_STATEMENT_PARTS = {"VariableDeclarationStatement", "ExpressionStatement"}
 SAMPLE_TAGS = ("strip-R1a", "strip-R1b", "orig")
+SAMPLE_TAGS_V2 = SAMPLE_TAGS + ("strip-R2",)
+ARITH_ORDER = ("*", "+", "-")
 VIRTUAL_FIELDS = (
     ("src", None), ("span", None), ("label", -1), ("call_kind", None),
     ("writes_state", False), ("unreachable", False), ("truncated", False),
 )
 
 
-@lru_cache(maxsize=1)
-def _validator():
+@lru_cache(maxsize=2)
+def _validator(version: str = SCHEMA_VERSION):
     import jsonschema
 
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    path = SCHEMA_PATH_V2 if version == "graph-v2" else SCHEMA_PATH
+    schema = json.loads(path.read_text(encoding="utf-8"))
     cls = jsonschema.validators.validator_for(schema)
     cls.check_schema(schema)
     return cls(schema)
@@ -86,9 +99,15 @@ def _join(parts: Iterable[Any]) -> str:
     return out
 
 
+def _version(record: Any) -> str:
+    v = record.get("schema_version") if isinstance(record, dict) else None
+    return v if v in SCHEMA_VERSIONS else SCHEMA_VERSION
+
+
 def _schema_issues(record: Any) -> list[Issue]:
     issues = []
-    for err in _validator().iter_errors(record):
+    version = _version(record)
+    for err in _validator(version).iter_errors(record):
         parts = list(err.absolute_path)
         if err.validator == "required":
             missing = re.match(r"'([^']+)' is a required property", err.message)
@@ -98,7 +117,7 @@ def _schema_issues(record: Any) -> list[Issue]:
         elif err.validator == "additionalProperties":
             known = set(err.schema.get("properties", {}))
             for name in sorted(k for k in err.instance if k not in known):
-                issues.append(Issue(_join(parts + [name]), f"trường không có trong {SCHEMA_VERSION}"))
+                issues.append(Issue(_join(parts + [name]), f"trường không có trong {version}"))
             continue
         else:
             msg = err.message
@@ -283,6 +302,8 @@ def _semantic_issues(g: dict[str, Any], limits: dict[str, int]) -> list[Issue]:
 
     nodes = g["nodes"]
     n = len(nodes)
+    v2 = g["schema_version"] == "graph-v2"
+    overflow = v2 and g["vulnerability"] == "integer-overflow"
     for i, node in enumerate(nodes):
         if node["id"] != i:
             add(f"nodes[{i}].id", f"phải là {i}: nút sắp theo id, đánh số liên tục từ 0")
@@ -304,7 +325,9 @@ def _semantic_issues(g: dict[str, Any], limits: dict[str, int]) -> list[Issue]:
             add(f"{p}.virtual", "chỉ ENTRY và EXIT là nút ảo")
         if node["label"] == -1:
             add(f"{p}.label", "nút câu lệnh có nhãn 0 hoặc 1; -1 chỉ dành cho nút ảo")
-        if node["label"] == 1 and node["call_kind"] is None:
+        if node["label"] == 1 and overflow and not node["arith_ops"]:
+            add(f"{p}.label", "nhãn 1 chỉ đặt ở câu lệnh có phép số học thô (arith_ops khác rỗng, luật L2)")
+        if node["label"] == 1 and not overflow and node["call_kind"] is None:
             add(f"{p}.label", "nhãn 1 chỉ đặt ở câu lệnh có lời gọi ra ngoài (call_kind khác null, luật L1)")
         if node["src"] is None:
             add(f"{p}.src", "nút câu lệnh phải có src")
@@ -323,6 +346,8 @@ def _semantic_issues(g: dict[str, Any], limits: dict[str, int]) -> list[Issue]:
         tree_ok[i] = _check_tree(i, node, limits, add)
 
     _check_edges(g, tree_ok, add)
+    if v2:
+        _check_v2(g, add)
 
     has_asm = any(node["kind"] == "InlineAssembly" for node in nodes)
     if has_asm != ("InlineAssembly" in g["unsupported"]):
@@ -330,10 +355,48 @@ def _semantic_issues(g: dict[str, Any], limits: dict[str, int]) -> list[Issue]:
 
     sid, start = g["sample_id"], g["function_src"].split(":")[0]
     tails = [f"__{g['contract']}__{fn}__{tag}" for fn in (g["function"], f"{g['function']}@{start}")
-             for tag in SAMPLE_TAGS]
+             for tag in (SAMPLE_TAGS_V2 if v2 else SAMPLE_TAGS)]
     if not any(sid.endswith(tail) and len(sid) > len(tail) for tail in tails):
         add("sample_id", f"phải có dạng <contract_uid>__{g['contract']}__{g['function']}[@{start}]__<loại biến thể>")
     return issues
+
+
+def _check_v2(g: dict[str, Any], add) -> None:
+    """Bất biến riêng của ``graph-v2`` (def-use-spec.md mục 6): ``arith_ops`` và ``data_edges``."""
+    nodes = g["nodes"]
+    n = len(nodes)
+    for i, node in enumerate(nodes):
+        ops = node["arith_ops"]
+        if node["virtual"] and ops:
+            add(f"nodes[{i}].arith_ops", "nút ảo phải có arith_ops = []")
+        if list(ops) != sorted(ops, key=ARITH_ORDER.index):
+            add(f"nodes[{i}].arith_ops", f"phải sắp theo thứ tự {list(ARITH_ORDER)}")
+    succ: dict[int, set[int]] = {}
+    for s, d, _ in g["edges"]:
+        if 0 <= s < n and 0 <= d < n:
+            succ.setdefault(s, set()).add(d)
+    prev = None
+    for k, (s, d) in enumerate(g["data_edges"]):
+        p = f"data_edges[{k}]"
+        if s == d:
+            add(p, "không có cạnh dữ liệu tự nối")
+        for j, x in ((0, s), (1, d)):
+            if not 0 < x < n - 1:
+                add(f"{p}[{j}]", f"phải là id của nút câu lệnh (1…{n - 2})")
+            elif nodes[x]["unreachable"]:
+                add(f"{p}[{j}]", "nút không đến được từ ENTRY không có cạnh dữ liệu")
+        if prev is not None and (s, d) <= prev:
+            add(p, "cạnh dữ liệu phải không trùng và sắp theo (nguồn, đích)")
+        prev = (s, d)
+        if 0 < s < n - 1 and 0 < d < n - 1 and s != d:
+            seen, queue = {s}, deque([s])
+            while queue and d not in seen:
+                for m in succ.get(queue.popleft(), ()):
+                    if m not in seen:
+                        seen.add(m)
+                        queue.append(m)
+            if d not in seen:
+                add(p, f"không có đường CFG từ nút {s} tới nút {d}")
 
 
 def _dedupe(issues: list[Issue]) -> list[Issue]:
@@ -379,13 +442,13 @@ def read_jsonl(path: str | Path) -> tuple[list[tuple[int, Any]], list[Issue]]:
 
 
 def validate_jsonl(path: str | Path, limits: dict[str, int] | None = None) -> list[Issue]:
-    """Kiểm tra một tệp JSONL, mỗi dòng một đồ thị graph-v1."""
+    """Kiểm tra một tệp JSONL, mỗi dòng một đồ thị graph-v1 hoặc graph-v2."""
     records, issues = read_jsonl(path)
     return issues + validate_records(records, limits)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Kiểm tra tệp đồ thị theo schema graph-v1.")
+    parser = argparse.ArgumentParser(description="Kiểm tra tệp đồ thị theo schema graph-v1 hoặc graph-v2.")
     parser.add_argument("files", nargs="+", help="Tệp .jsonl (mỗi dòng một đồ thị) hoặc .json (một đồ thị)")
     parser.add_argument("--show", type=int, default=20, help="Số lỗi tối đa in ra cho mỗi tệp (mặc định 20)")
     args = parser.parse_args(argv)

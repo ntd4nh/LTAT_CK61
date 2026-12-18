@@ -1,0 +1,89 @@
+{
+ "format": "x05-check-v1",
+ "mock": false,
+ "note": "Ước tính, không phải kết quả: giả định mỗi run ssgnn-du chạy đúng số epoch của run SS-GNN cùng điểm lưới ở E-04 [ĐX].",
+ "preflight": {
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.15.0+cu132",
+  "torch_geometric": "2.8.1",
+  "cuda_available": true,
+  "grid": "full",
+  "mock": false,
+  "torch_threads": 8,
+  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "gpu": {
+   "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+   "vram_gb": 7.9
+  },
+  "device": "cuda",
+  "data": {
+   "tag": "data-v1-du",
+   "lock": "configs/data-v1-du.lock.json",
+   "manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7"
+  },
+  "disk_free_gb": 102.5
+ },
+ "load_seconds": 14.8,
+ "data": {
+  "train_graphs": 104283,
+  "val_graphs": 13100,
+  "train_extra_edges": 482266,
+  "train_cfg_edges": 990264,
+  "packed_mb": 161.2
+ },
+ "timing": {
+  "device": "cuda",
+  "ms_per_batch": {
+   "d_h=64/K=1": {
+    "ssgnn": 52.1,
+    "ssgnn-du": 54.5,
+    "ratio": 1.045
+   },
+   "d_h=64/K=2": {
+    "ssgnn": 56.9,
+    "ssgnn-du": 55.3,
+    "ratio": 0.971
+   },
+   "d_h=64/K=3": {
+    "ssgnn": 56.4,
+    "ssgnn-du": 56.0,
+    "ratio": 0.992
+   },
+   "d_h=128/K=1": {
+    "ssgnn": 87.7,
+    "ssgnn-du": 85.5,
+    "ratio": 0.975
+   },
+   "d_h=128/K=2": {
+    "ssgnn": 88.8,
+    "ssgnn-du": 90.2,
+    "ratio": 1.016
+   },
+   "d_h=128/K=3": {
+    "ssgnn": 91.2,
+    "ssgnn-du": 92.4,
+    "ratio": 1.013
+   }
+  },
+  "e04_ssgnn_runs": 26,
+  "e04_ssgnn_train_seconds": 15375.6,
+  "x05_train_seconds": 15446.6,
+  "predict_eval_seconds_per_split": 39.7,
+  "evaluations": 29
+ },
+ "estimate_seconds": 16612.7,
+ "estimate_note": "Huấn luyện: thời gian thật của 26 run SS-GNN ở E-04 nhân tỉ lệ thời gian một lô đo trên máy này; cộng dự đoán + E-01 cho 29 lần đánh giá (đo ở results/check/technical-check.json) và thời gian nạp dữ liệu. E-04 chạy trên GPU; chạy X-05 trên thiết bị khác thì ước tính không còn đúng.",
+ "this_device": {
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "calibration": {
+   "calibration": 1.0,
+   "source": null
+  },
+  "train_seconds": 11141.2,
+  "estimate_seconds": 12307.3,
+  "note": "Cho chính thiết bị đang chạy: mỗi run ssgnn-du chạy đúng số epoch của run SS-GNN cùng điểm lưới ở E-04, mỗi epoch = số lô × thời gian một lô đo ở đây × hệ số hiệu chỉnh (epoch thật / ước tính theo lô) của technical-check.json nếu đo trên cùng GPU [ĐX]."
+ },
+ "seconds": 37.1
+}

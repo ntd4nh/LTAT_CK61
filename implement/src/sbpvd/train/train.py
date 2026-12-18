@@ -71,6 +71,7 @@ from sbpvd.train.packed import PackError, PackedGraphs, iter_jsonl
 ROOT = Path(__file__).resolve().parents[3]
 CHECKPOINT_FORMAT = "checkpoint-v1"
 GRAPH_SCHEMA = "graph-v1"
+GRAPH_SCHEMAS = ("graph-v1", "graph-v2")  # graph-v2: X-05 (cạnh def-use), X-04 (tràn số)
 PREDICTION_SCHEMA = "prediction-v1"
 TRAIN_DEFAULTS: dict[str, Any] = {
     "lr": 0.001, "batch_size": 32, "max_epochs": 100, "patience": 10, "pos_weight_cap": 50, "grad_clip": 1.0,
@@ -291,10 +292,14 @@ class GraphSet:
 
     @classmethod
     def build(cls, graphs: Sequence[dict[str, Any]], vocabs: Vocabs) -> "GraphSet":
+        seen = {g.get("schema_version", GRAPH_SCHEMA) for g in graphs}
         for g in graphs:
             version = g.get("schema_version", GRAPH_SCHEMA)
-            if version != GRAPH_SCHEMA:
-                raise TrainError(f"đồ thị {g.get('graph_id')}: schema {version!r}, mô hình chỉ nhận {GRAPH_SCHEMA}")
+            if version not in GRAPH_SCHEMAS:
+                raise TrainError(f"đồ thị {g.get('graph_id')}: schema {version!r}, mô hình chỉ nhận "
+                                 f"{list(GRAPH_SCHEMAS)}")
+        if len(seen) > 1:
+            raise TrainError(f"lẫn nhiều schema đồ thị trong cùng một lần chạy: {sorted(seen)}")
         return cls(T.tensorize(graphs, vocabs), [(g["file_path"], g["contract"]) for g in graphs])
 
     def __len__(self) -> int:
@@ -445,6 +450,24 @@ def _as_packed(graphs: GraphsIn, vocabs: Vocabs, split: str, split_manifest: dic
         raise TrainError(str(exc)) from exc
 
 
+def _graph_schema(train_set: PackedGraphs, val_set: PackedGraphs, cfg: dict[str, Any]) -> str:
+    """Schema đồ thị chung của train và val (``graph-v1`` cho ``packed-v2``, ``graph-v2`` cho ``packed-v3``).
+
+    Train và val phải cùng schema và cùng loại lỗ hổng; ``data_edges: true`` cần ``graph-v2`` (X-05)."""
+    def schema(p: PackedGraphs) -> tuple[str, str]:
+        if p.has_data_edges:
+            return "graph-v2", p.meta.get("vulnerability", "reentrancy")
+        return GRAPH_SCHEMA, "reentrancy"
+
+    tr, va = schema(train_set), schema(val_set)
+    if tr != va:
+        raise TrainError(f"train là {tr[0]} ({tr[1]}), val là {va[0]} ({va[1]}): phải cùng schema và cùng loại lỗ hổng")
+    if cfg["model"].get("data_edges") and tr[0] != "graph-v2":
+        raise TrainError("cấu hình có data_edges: true nhưng đồ thị là graph-v1 (không có cạnh def-use); "
+                         "dùng data/splits-v2")
+    return tr[0]
+
+
 def _rng_state(shuffle: torch.Generator) -> dict[str, Any]:
     """Mọi trạng thái ngẫu nhiên, ở dạng nạp được với ``weights_only=True`` (tensor, số, chuỗi)."""
     import numpy as np
@@ -528,6 +551,7 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
         vocabs = build_vocabs(train_graphs, split="train", min_freq=min_freq)
     train_set = _as_packed(train_graphs, vocabs, "train", split_manifest, manifest_hash)
     val_set = _as_packed(val_graphs, vocabs, "val", split_manifest, manifest_hash)
+    graph_schema = _graph_schema(train_set, val_set, cfg)
     w_pos = pos_weight(train_set, t["pos_weight_cap"])
     run_id = run_id or default_run_id(cfg, vocabs)
 
@@ -626,6 +650,8 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
     for split, packed in (("train", train_set), ("val", val_set)):
         if packed.meta.get("source_sha256"):
             data[f"{split}_sha256"] = packed.meta["source_sha256"]
+    if graph_schema != GRAPH_SCHEMA:  # chỉ ghi với graph-v2, để checkpoint graph-v1 giữ đúng các khóa cũ
+        data["vulnerability"] = train_set.meta.get("vulnerability", "reentrancy")
     ckpt = {
         "format": CHECKPOINT_FORMAT,
         "run_id": run_id,
@@ -636,8 +662,8 @@ def train_model(cfg: dict[str, Any], train_graphs: GraphsIn, val_graphs: GraphsI
         "config_hash": config_hash(cfg),
         "vocab": vocabs.to_dict(),
         "vocab_hash": vocabs.hash,
-        "schema_versions": {"graph": GRAPH_SCHEMA, "prediction": PREDICTION_SCHEMA, "vocab": vocabs.to_dict()["format"],
-                            "stmt_types": STMT_TYPES_VERSION, "tensor": T.TENSOR_FORMAT},
+        "schema_versions": {"graph": graph_schema, "prediction": PREDICTION_SCHEMA, "vocab": vocabs.to_dict()["format"],
+                            "stmt_types": STMT_TYPES_VERSION, "tensor": T.TENSOR_FORMATS[graph_schema]},
         "optimizer_steps": step,
         "commit": git_commit(),
         "threshold": final["threshold"],
@@ -718,9 +744,9 @@ def load_checkpoint(path: str | Path, vocabs: Vocabs | None = None, device: str 
         raise CheckpointError(f"{path}: không đọc được checkpoint ({exc})") from exc
     if not isinstance(ckpt, dict) or ckpt.get("format") != CHECKPOINT_FORMAT:
         raise CheckpointError(f"{path}: không phải checkpoint {CHECKPOINT_FORMAT}")
-    if ckpt["schema_versions"].get("graph") != GRAPH_SCHEMA:
+    if ckpt["schema_versions"].get("graph") not in GRAPH_SCHEMAS:
         raise CheckpointError(f"{path}: checkpoint dựng cho {ckpt['schema_versions'].get('graph')}, "
-                              f"mã hiện tại dùng {GRAPH_SCHEMA}")
+                              f"mã hiện tại dùng {list(GRAPH_SCHEMAS)}")
     try:
         stored = Vocabs.from_dict(ckpt["vocab"])
     except ValueError as exc:  # VocabError: định dạng sai hoặc hash ghi trong từ vựng không khớp nội dung

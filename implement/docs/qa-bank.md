@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> 32 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
+> 35 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -17,6 +17,7 @@
 | 4. Mô hình và thực nghiệm | Q16–Q22 |
 | Chung | Q23–Q24 |
 | 5. Nền tảng học máy (câu hỏi kiểu môn nhập môn AI) | Q25–Q32 |
+| Việc mở rộng sau E-04 | Q33–Q35 |
 
 ## Phần 1. Bối cảnh và bài toán
 
@@ -327,3 +328,35 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 - Nói thẳng hạn chế: mô hình của nhóm chỉ thấy thân một hàm, nên không bắt được reentrancy đi qua nhiều hàm hay nhiều hợp đồng; nó còn báo cả bản d2 đã sửa đúng thứ tự (Q14). Nguồn về GMX không mô tả chi tiết đường gọi lại, nên đừng nói vụ đó thuộc dạng nào.
 
 **Nguồn:** sổ căn cứ NTC-18 ([Halborn, Month in Review: Top DeFi Hacks of July 2025](https://www.halborn.com/blog/post/month-in-review-top-defi-hacks-of-july-2025)), NTC-19 ([OWASP SC05:2025 - Reentrancy](https://owasp.github.io/www-project-smart-contract-top-10/2025/en/src/SC05-reentrancy-attacks.md)). Bản xếp hạng sau 2025 nhóm chưa xác minh trên trang của OWASP.
+
+## Việc mở rộng sau E-04
+
+### Q33. Bài báo so với SmartCheck ở RQ2. Nhóm có so không?
+
+- Có, ở việc mở rộng X-08 [TLT-16, trang 9: baseline RQ2 là SmartCheck và Slither].
+- SmartCheck không có luật reentrancy (44 luật của bản cuối, không luật nào về reentrancy hay tràn số), nên nhóm dùng luật gần nhất `SOLIDITY_UNCHECKED_CALL`, chốt trước khi chạy [ĐX].
+- Trên test, F1 câu lệnh của luật đó là 0,0079 (bản mở rộng ba luật: 0,0137), SS-GNN 0,5166 trên cùng tập con; hiệu rõ (khoảng 95% của SS-GNN − B4 là [0,4219; 0,5945]).
+- Cách nói đúng: luật thay thế không bắt được nhãn reentrancy theo SBP, vì nó bắt "không kiểm tra giá trị trả về" (SWC-104), không xét thứ tự gọi rồi ghi. Đừng nói "SmartCheck kém về reentrancy".
+- Không so với số SmartCheck trong bài báo: không rõ tác giả cấu hình SmartCheck thế nào (CXM-08).
+
+**Nguồn:** báo cáo phần 4, mục 4.10; `implement/docs/reports/experiments.md` mục 12; `implement/docs/specs/smartcheck-protocol.md`; `implement/results/x08/`.
+
+### Q34. Bài báo có cạnh phụ thuộc dữ liệu, đồ thị của nhóm có không?
+
+- Đến E-04 thì chưa: đồ thị chỉ có cạnh luồng điều khiển. Việc mở rộng X-05 thêm cạnh def-use giữa các câu lệnh trong một hàm [TLT-04: đồ thị của bài báo có cả hai loại cạnh; định nghĩa def-use là của nhóm, ĐX].
+- Cạnh def-use nối câu lệnh gán biến x với câu lệnh đọc x, khi trên đường đi giữa hai câu lệnh x không bị gán lại (reaching definitions). Mô hình chỉ thêm các cặp chưa có trong CFG; công thức của bài báo giữ nguyên.
+- Phép so: cùng dữ liệu, cùng cách chia, cùng lưới 24 cấu hình và 3 seed như SS-GNN; tune chọn đúng cấu hình của SS-GNN, nên hai mô hình chỉ khác nhau ở cạnh mới.
+- Kết quả: F1 câu lệnh 0,5235 ± 0,0282 so với 0,5166 ± 0,0344; hiệu +0,0069, khoảng 95% [−0,0327; 0,0541] chứa 0, hiệu dương ở seed 0 nhưng âm nhẹ ở seed 1, 2. Theo luật chốt trước khi chạy: chưa thấy khác biệt rõ.
+- Cách nói đúng: với định nghĩa def-use của nhóm và dữ liệu reentrancy này, thêm cạnh chưa đo được lợi ích. Không nói "cạnh dữ liệu vô ích" nói chung, và không so với số của bài báo (K9). Nhóm chưa biết tác giả dựng cạnh dữ liệu thế nào (CXM ở `def-use-spec.md` mục 10).
+
+**Nguồn:** báo cáo phần 4, mục 4.11; `implement/docs/reports/experiments.md` mục 13; `implement/docs/specs/def-use-spec.md`; `implement/results/x05/`.
+
+### Q35. Bài báo xét 7 loại lỗ hổng. Nhóm có làm loại nào ngoài reentrancy không?
+
+- Có một loại, ở việc mở rộng X-04: tràn số nguyên ở mã solc < 0.8, với cơ chế bảo vệ là thư viện kiểu SafeMath. Cách nhận thư viện "bảo vệ tràn số" theo hành vi của thân hàm và luật nhãn là của nhóm [ĐX, `overflow-label-spec.md`].
+- Cách làm giống reentrancy: gỡ lời gọi `a.add(b)` thành `a + b`, câu lệnh chứa phép đã gỡ mang nhãn 1. Dữ liệu riêng `data-io-v1` (96.909 hàm sau lọc trùng), mô hình nhị phân riêng; hợp đồng đã ở test của reentrancy không vào train của tràn số.
+- Kết quả trên test: SS-GNN đạt F1 câu lệnh 0,8680 ± 0,0030, hơn rõ B2 (0,8469), B3 (0,8217) và luật B0-io báo mọi phép số học (0,4934).
+- Hai lưu ý phải nói kèm. Phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 nhưng chỉ ở 4,2% nút ứng viên nhãn 0; riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt trước. Và nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này", không phải lỗi đã xác nhận: khi kiểm tra 100 câu lệnh của test (tác tử AI chấm, không phải người; hai lượt đồng thuận 92%), chỉ 36% câu lệnh nhãn 1 thật sự có thể tràn, còn 26% câu lệnh ứng viên nhãn 0 lại có thể tràn.
+- Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
+
+**Nguồn:** báo cáo phần 4, mục 4.12; `implement/docs/reports/experiments.md` mục 14; `implement/docs/reports/label-audit-io.md`; `implement/docs/specs/overflow-label-spec.md`; `implement/results/x04/`.

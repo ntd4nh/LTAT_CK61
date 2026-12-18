@@ -68,7 +68,7 @@ def test_b0b_is_subset_of_b0a_on_mock(tmp_path):
 
 def test_output_passes_validator_and_e01(fixture_graphs, tmp_path):
     graphs = list(fixture_graphs.values())
-    for method in B0.METHODS:
+    for method in B0.REENTRANCY_METHODS:  # b0io cần graph-v2, xem test riêng ở dưới
         rows = list(B0.predict(graphs, method, f"b0-{method}-fx"))
         assert validate_prediction_records(enumerate(rows, start=1), graphs) == []
         metrics, _ = E.evaluate(rows, graphs, split="val")
@@ -103,10 +103,19 @@ def test_cli_writes_predictions_and_val_metrics(tmp_path, capsys):
     graphs = mock.generate(30, seed=2)
     path = mock.write_jsonl(graphs, tmp_path / "val.jsonl")
     assert B0.main([str(path), "--out", str(tmp_path / "out"), "--eval-split", "val"]) == 0
-    for method in B0.METHODS:
+    for method in B0.REENTRANCY_METHODS:  # mặc định của CLI: hai luật reentrancy
         m = json.loads((tmp_path / "out" / method / "metrics.json").read_text(encoding="utf-8"))
         assert m["split"] == "val" and m["method"] == method
     assert "b0b:" in capsys.readouterr().out
+
+
+def test_b0io_flags_every_arithmetic_statement_and_needs_graph_v2():
+    g = _graph([[0, 1, "seq"], [1, 2, "seq"], [2, 3, "seq"]], writes=set(), calls={2})
+    with pytest.raises(ValueError, match="graph-v2"):
+        B0.node_scores(g, "b0io")
+    g = {**g, "schema_version": "graph-v2", "vulnerability": "integer-overflow",
+         "nodes": [{**n, "arith_ops": ["+"] if n["id"] == 1 else []} for n in g["nodes"]]}
+    assert B0.node_scores(g, "b0io") == {1: 1, 2: 0}  # lời gọi ra ngoài không liên quan tới B0-io
 
 
 def test_cli_refuses_test_split(tmp_path):

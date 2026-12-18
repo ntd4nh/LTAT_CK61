@@ -1,0 +1,22 @@
+{
+ "format": "run-full-x08-done-v1",
+ "mock": false,
+ "data_manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7",
+ "registry": "results/registry.csv",
+ "x08_test_rows": 4,
+ "smartcheck": {
+  "version": "7b02010",
+  "java": "openjdk version \"1.8.0_514\"",
+  "rules_sha256": "e22b741811eba41f2fec45d64cc759a577412d0c19e7bbf4926ddc463f47bb1f",
+  "files": 2461,
+  "files_ok": 2461
+ },
+ "sens": true,
+ "steps": [
+  "x08-bootstrap",
+  "x08-main",
+  "x08-sens",
+  "x08-tables"
+ ],
+ "seconds_this_session": 143.0
+}

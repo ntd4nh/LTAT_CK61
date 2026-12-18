@@ -1,0 +1,78 @@
+{
+ "io-ssgnn": [
+  {
+   "run_id": "x04-tune-io-ssgnn-00-4df0f86d",
+   "val_f1": 0.8591645121785277,
+   "config_hash": "4df0f86dcc839125"
+  },
+  {
+   "run_id": "x04-tune-io-ssgnn-01-f682a898",
+   "val_f1": 0.8579489349696713,
+   "config_hash": "f682a8983fdd08df"
+  },
+  {
+   "run_id": "x04-tune-io-ssgnn-02-159ddf96",
+   "val_f1": 0.8837209302325582,
+   "config_hash": "159ddf9657a5ccce"
+  },
+  {
+   "run_id": "x04-tune-io-ssgnn-03-f3d05aa5",
+   "val_f1": 0.8761230601687994,
+   "config_hash": "f3d05aa549dfd78c"
+  },
+  {
+   "run_id": "x04-tune-io-ssgnn-04-1e1efa52",
+   "val_f1": 0.8785390713476784,
+   "config_hash": "1e1efa528a411803"
+  },
+  {
+   "run_id": "x04-tune-io-ssgnn-05-39c6280c",
+   "val_f1": 0.8717379233759023,
+   "config_hash": "39c6280c70b1d9ab"
+  }
+ ],
+ "io-b2": [
+  {
+   "run_id": "x04-tune-io-b2-00-23aa1351",
+   "val_f1": 0.8430444774908746,
+   "config_hash": "23aa1351f06c0fc0"
+  },
+  {
+   "run_id": "x04-tune-io-b2-01-7a1933ed",
+   "val_f1": 0.8272867348368119,
+   "config_hash": "7a1933ede4c22536"
+  },
+  {
+   "run_id": "x04-tune-io-b2-02-3aaca457",
+   "val_f1": 0.8773118734999295,
+   "config_hash": "3aaca457851cafc3"
+  },
+  {
+   "run_id": "x04-tune-io-b2-03-7367a114",
+   "val_f1": 0.85997171145686,
+   "config_hash": "7367a114e0432c68"
+  },
+  {
+   "run_id": "x04-tune-io-b2-04-e896ec02",
+   "val_f1": 0.8743338008415147,
+   "config_hash": "e896ec02ed80b614"
+  },
+  {
+   "run_id": "x04-tune-io-b2-05-60c16f7a",
+   "val_f1": 0.8610917213458048,
+   "config_hash": "60c16f7a490e38d9"
+  }
+ ],
+ "io-b3": [
+  {
+   "run_id": "x04-tune-io-b3-00-7b56ec70",
+   "val_f1": 0.8319721515597804,
+   "config_hash": "7b56ec70b71f60da"
+  },
+  {
+   "run_id": "x04-tune-io-b3-01-ef566af0",
+   "val_f1": 0.8260809504075148,
+   "config_hash": "ef566af0e6998db5"
+  }
+ ]
+}

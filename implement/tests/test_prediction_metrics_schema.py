@@ -69,7 +69,8 @@ def test_b0a_mock_follows_the_rule(graphs):
 def test_schema_version_is_optional(preds):
     row = {k: v for k, v in preds[0].items() if k != "schema_version"}
     assert V.validate_prediction(row) == []
-    assert "schema_version" in paths(V.validate_prediction({**row, "schema_version": "prediction-v2"}))
+    assert V.validate_prediction({**row, "schema_version": "prediction-v2"}) == []  # v2 gồm cả v1
+    assert "schema_version" in paths(V.validate_prediction({**row, "schema_version": "prediction-v3"}))
 
 
 # ---------------------------------------------------------------------------

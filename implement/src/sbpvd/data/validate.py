@@ -1,10 +1,12 @@
-"""Validator cho schema ``sample-v1`` (việc S-01).
+"""Validator cho schema ``sample-v1`` (việc S-01) và ``sample-v2`` (X-04, tràn số nguyên).
 
 Kiểm tra hai lớp:
 
-1. Cấu trúc theo ``schemas/sample.schema.json`` (JSON Schema 2020-12).
-2. Luật liên trường của đặc tả P-02 (``docs/specs/sbp-label-spec.md``) mà JSON Schema
-   không diễn đạt gọn được, ví dụ "nhãn 1 khi và chỉ khi câu lệnh có lời gọi ra ngoài".
+1. Cấu trúc theo ``schemas/sample.schema.json`` (v1) hoặc ``schemas/sample-v2.schema.json`` (v2), chọn theo
+   ``schema_version`` của bản ghi (JSON Schema 2020-12).
+2. Luật liên trường mà JSON Schema không diễn đạt gọn được: luật L1 của P-02 (``docs/specs/sbp-label-spec.md``) cho
+   v1, ví dụ "nhãn 1 khi và chỉ khi câu lệnh có lời gọi ra ngoài"; luật L2 của ``overflow-label-spec.md`` (mục 6, 7.1)
+   cho v2: câu lệnh nhãn 1 phải có trong ``statement_arith`` và chứa đúng các phép đã gỡ.
 
 Mỗi lỗi là một ``Issue`` có ``path`` chỉ đúng trường sai, ví dụ ``statement_labels[0].call_kind``.
 
@@ -31,7 +33,9 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = ROOT / "schemas" / "sample.schema.json"
+SCHEMA_V2_PATH = ROOT / "schemas" / "sample-v2.schema.json"
 SCHEMA_VERSION = "sample-v1"
+SCHEMA_VERSIONS = {"sample-v1": SCHEMA_PATH, "sample-v2": SCHEMA_V2_PATH}
 
 VARIANT_TAG = {"R1a": "strip-R1a", "R1b": "strip-R1b"}
 R1A_PATTERNS = {"flag", "counter", "flag-via-helpers"}
@@ -50,11 +54,11 @@ class Issue:
         return f"{where}{self.path or '<bản ghi>'}: {self.message}"
 
 
-@lru_cache(maxsize=1)
-def _validator():
+@lru_cache(maxsize=2)
+def _validator(version: str = SCHEMA_VERSION):
     import jsonschema
 
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    schema = json.loads(SCHEMA_VERSIONS[version].read_text(encoding="utf-8"))
     cls = jsonschema.validators.validator_for(schema)
     cls.check_schema(schema)
     return cls(schema)
@@ -67,9 +71,15 @@ def _join(parts: Iterable[Any]) -> str:
     return out
 
 
+def _version(record: Any) -> str:
+    v = record.get("schema_version") if isinstance(record, dict) else None
+    return v if v in SCHEMA_VERSIONS else SCHEMA_VERSION
+
+
 def _schema_issues(record: Any) -> list[Issue]:
     issues = []
-    for err in _validator().iter_errors(record):
+    version = _version(record)
+    for err in _validator(version).iter_errors(record):
         parts = list(err.absolute_path)
         if err.validator == "required":
             missing = re.match(r"'([^']+)' is a required property", err.message)
@@ -80,7 +90,7 @@ def _schema_issues(record: Any) -> list[Issue]:
             known = set(err.schema.get("properties", {}))
             extra = sorted(k for k in err.instance if k not in known)
             for name in extra:
-                issues.append(Issue(_join(parts + [name]), "trường không có trong sample-v1"))
+                issues.append(Issue(_join(parts + [name]), f"trường không có trong {version}"))
             continue
         else:
             msg = err.message
@@ -175,11 +185,73 @@ def _semantic_issues(r: dict[str, Any]) -> list[Issue]:
     return issues
 
 
+def _stmt_span_issues(r: dict[str, Any], fields: Iterable[str]) -> list[Issue]:
+    """Mọi stmt_src nằm trong function_src, cùng tệp, không trùng trong cùng một trường."""
+    issues: list[Issue] = []
+    f_start, f_len, f_file = _parse_src(r["function_src"])
+    for field in fields:
+        seen: set[str] = set()
+        for i, item in enumerate(r[field]):
+            src = item["stmt_src"]
+            start, length, file_index = _parse_src(src)
+            path = f"{field}[{i}].stmt_src"
+            if src in seen:
+                issues.append(Issue(path, f"stmt_src {src} bị lặp"))
+            seen.add(src)
+            if file_index != f_file or start < f_start or start + length > f_start + f_len:
+                issues.append(Issue(path, f"stmt_src {src} nằm ngoài function_src {r['function_src']}"))
+    return issues
+
+
+def _semantic_issues_v2(r: dict[str, Any]) -> list[Issue]:
+    """Luật liên trường của sample-v2 (overflow-label-spec.md mục 5–7). Chỉ gọi khi bản ghi đã đúng cấu trúc."""
+    issues: list[Issue] = []
+    add = lambda path, msg: issues.append(Issue(path, msg))  # noqa: E731
+
+    variant, sbp, labels = r["variant"], r["sbp"], r["statement_labels"]
+    if variant == "stripped":
+        if not sbp:
+            add("sbp", "mẫu stripped phải ghi ít nhất một lời gọi R2 đã thay")
+        if r["neutral_source"] is not None:
+            add("neutral_source", "mẫu stripped phải có neutral_source = null")
+        if not labels:
+            add("statement_labels", "mẫu stripped phải có ≥1 nhãn 1 (luật L2)")
+    else:
+        if sbp:
+            add("sbp", "mẫu original_unguarded không được có lời gọi R2")
+        if r["neutral_source"] is None:
+            add("neutral_source", "mẫu original_unguarded phải ghi neutral_source")
+        if labels:
+            add("statement_labels", "mẫu neutral không được có nhãn 1")
+
+    tag = "strip-R2" if variant == "stripped" else "orig"
+    start = r["function_src"].split(":")[0]
+    base = f"{r['contract_uid']}__{r['contract']}__{r['function']}"
+    if r["sample_id"] not in (f"{base}__{tag}", f"{base}@{start}__{tag}"):
+        add("sample_id", f"phải là {base}__{tag} (hoặc {base}@{start}__{tag} nếu hàm nạp chồng)")
+
+    issues += _stmt_span_issues(r, ("statement_labels", "statement_arith", "statement_calls"))
+
+    arith = {a["stmt_src"]: set(a["ops"]) for a in r["statement_arith"]}
+    kind_of = {c["stmt_src"]: c["call_kind"] for c in r["statement_calls"]}
+    for i, lab in enumerate(labels):
+        ops = arith.get(lab["stmt_src"])
+        if ops is None:
+            add(f"statement_labels[{i}].stmt_src", "câu lệnh nhãn 1 phải có trong statement_arith (luật L2)")
+        elif not set(lab["ops"]) <= ops:
+            add(f"statement_labels[{i}].ops", f"phép đã gỡ phải nằm trong statement_arith ({sorted(ops)})")
+        if lab["call_kind"] != kind_of.get(lab["stmt_src"]):
+            add(f"statement_labels[{i}].call_kind", f"khác call_kind trong statement_calls ({kind_of.get(lab['stmt_src'])})")
+    return issues
+
+
 def validate_sample(record: Any) -> list[Issue]:
-    """Trả về danh sách lỗi của một bản ghi; rỗng nghĩa là hợp lệ."""
+    """Trả về danh sách lỗi của một bản ghi (sample-v1 hoặc sample-v2); rỗng nghĩa là hợp lệ."""
     issues = _schema_issues(record)
     if issues:
         return issues
+    if record["schema_version"] == "sample-v2":
+        return _semantic_issues_v2(record)
     return _semantic_issues(record)
 
 
@@ -199,7 +271,7 @@ def validate_records(records: Iterable[tuple[int, Any]]) -> list[Issue]:
 
 
 def validate_jsonl(path: str | Path) -> list[Issue]:
-    """Kiểm tra một tệp JSONL, mỗi dòng một bản ghi sample-v1."""
+    """Kiểm tra một tệp JSONL, mỗi dòng một bản ghi sample-v1 hoặc sample-v2."""
     records: list[tuple[int, Any]] = []
     issues: list[Issue] = []
     with open(path, encoding="utf-8") as f:
@@ -217,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):                     # Windows: tránh lỗi cp1252 khi in tiếng Việt
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Kiểm tra tệp samples theo schema sample-v1.")
+    parser = argparse.ArgumentParser(description="Kiểm tra tệp samples theo schema sample-v1 hoặc sample-v2.")
     parser.add_argument("files", nargs="+", help="Tệp .jsonl (mỗi dòng một mẫu) hoặc .json (một mẫu)")
     args = parser.parse_args(argv)
 

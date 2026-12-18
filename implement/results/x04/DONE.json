@@ -1,0 +1,35 @@
+{
+ "format": "run-full-x04-done-v1",
+ "grid": "reduced",
+ "mock": false,
+ "device": "cuda",
+ "data": {
+  "tag": "data-io-v1",
+  "lock": "configs/data-io-v1.lock.json",
+  "manifest_sha256": "eda4010d35c2f18c273fe99eb6c9cf7d46866631bbbc4dc58e72065272222e2c"
+ },
+ "vocab": {
+  "path": "results/x04/vocab.json",
+  "hash": "31973825bd7bc315"
+ },
+ "registry": "results/registry.csv",
+ "x04_test_rows": 10,
+ "finals": {
+  "io-ssgnn": "x04-tune-io-ssgnn-02-159ddf96",
+  "io-b2": "x04-tune-io-b2-02-3aaca457",
+  "io-b3": "x04-tune-io-b3-00-7b56ec70"
+ },
+ "shortcuts": "Luật «x = x op y» đạt F1 0.6628 < 0.9 trên tập ứng viên của validation: dạng câu lệnh một mình chưa suy ra được nhãn.",
+ "steps": [
+  "x04-analyses",
+  "x04-baseline",
+  "x04-bootstrap",
+  "x04-main",
+  "x04-preflight",
+  "x04-select",
+  "x04-shortcuts",
+  "x04-tables",
+  "x04-tune"
+ ],
+ "seconds_this_session": 25.0
+}

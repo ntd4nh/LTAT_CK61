@@ -462,19 +462,27 @@ Mỗi phần báo cáo có slide tương ứng. Slide dùng một mẫu thống 
 
 Chỉ bắt đầu khi E-04 đã xong. Việc mở rộng không được làm chậm việc cốt lõi: việc cốt lõi nào đang sẵn sàng thì làm trước. Thứ tự ưu tiên, theo giá trị với tiêu chí điểm cộng ("thực nghiệm kịch bản được đề cập trong tài liệu"):
 
-1. X-01, X-07, X-02;
+1. X-01, X-07, X-02, X-08;
 2. X-03, X-05;
 3. X-04, X-06.
+
+**Phạm vi đã chốt:** Danh chọn làm X-01 và X-06 (đã xong), sau đó mở lại phạm vi cho X-05, X-04 và việc mới X-08. X-02, X-03, X-07 không làm. Ba việc mở lại đi theo hai giai đoạn:
+
+- Giai đoạn 1 viết đặc tả: `docs/specs/def-use-spec.md`, `docs/specs/overflow-label-spec.md`, `docs/specs/smartcheck-protocol.md`, cùng bản giải thích cho nhóm `docs/ly-thuyet-mo-rong.md`.
+- Giai đoạn 2 viết mã và huấn luyện, chỉ bắt đầu sau khi Danh duyệt đặc tả, theo thứ tự X-08 → X-05 → X-04.
+
+`data-v1`, checkpoint final và các dòng registry đã có giữ nguyên; kết quả của các việc này báo cáo riêng.
 
 | Mã | Việc và phạm vi | Cần xong trước | Sản phẩm | Tiêu chí hoàn thành |
 | --- | --- | --- | --- | --- |
 | X-01 | So lớp GNN như RQ3 của bài báo [TLT-14, TLT-23]. `rq3-gcn`, `rq3-ggnn`, `rq3-gat`, `rq3-gatv2` là khung B2 (túi token mỗi câu lệnh), chỉ đổi lớp GNN, trên cùng đồ thị và cùng đầu phân loại. So hai cặp: B2 − rq3-\* (chỉ đổi lớp GNN) và SS-GNN − rq3-\* (đổi cả biểu diễn nút lẫn lớp GNN, như bài báo). Lưới thu gọn, 3 seed; chạy bằng `run_full --x01` | E-04 | `configs/model/rq3-*.yaml`; `results/x01/`; mục 8 của `docs/reports/experiments.md` | Cùng split, cùng giao thức seed, chọn ngưỡng, khóa test và bootstrap như E-04; mọi lần chạy có trong registry (`X1-tune`, `X1-main`); không so với số của bài báo |
 | X-02 | Tập kiểm thử ngoài có nhãn do con người gán: nhóm reentrancy của SmartBugs-curated (kiểm tra cách chú thích dòng và giấy phép); biên dịch, ánh xạ dòng được chú thích về nút, đánh giá mô hình đã huấn luyện, phân tích chênh lệch so với nhãn SBP | E-04, I-03 | `docs/reports/external-test.md` | Báo cáo tỷ lệ hợp đồng xử lý được; chỉ số báo cáo riêng, có cảnh báo cỡ mẫu nhỏ; không dùng tập này để chỉnh mô hình |
 | X-03 | SBP thứ hai cho reentrancy, mẫu checks-effects-interactions: nhận diện hàm cập nhật trạng thái trước lời gọi ra ngoài; đảo thứ tự để tạo biến thể; kiểm chứng biên dịch; đo tác động lên dữ liệu và mô hình | E-04, G-03, D-04 | Mã nhận diện và biến đổi; báo cáo tác động | Có test fixture cho biến đổi; biến thể biên dịch được; so kết quả có và không có dữ liệu X-03 trên cùng tập test |
-| X-04 | Loại lỗ hổng thứ hai: tràn số nguyên với SBP SafeMath (solc < 0.8): đổi `a.add(b)` thành `a + b`, gán nhãn câu lệnh, huấn luyện mô hình riêng hoặc đa lớp | E-04, D-05 | Mã gán nhãn mở rộng; bảng kết quả | Đúng 100% trên fixture; chỉ số báo cáo riêng cho loại lỗ hổng mới |
-| X-05 | Thêm cạnh phụ thuộc dữ liệu (def-use giữa câu lệnh) như bài báo [TLT-04]. Cần đồ thị giữ được tên biến, tức tăng phiên bản schema (`graph-v2`) và cập nhật mọi module dùng nó; chạy thí nghiệm bỏ bớt | E-04, G-03 | Mã dựng cạnh; schema mới; bảng ablation | Fixture có cạnh def-use mong đợi; so có và không có cạnh trên cùng tập test |
+| X-04 | Loại lỗ hổng thứ hai: tràn số nguyên với SBP SafeMath (solc < 0.8): đổi `a.add(b)` thành `a + b`, gán nhãn câu lệnh, huấn luyện mô hình riêng hoặc đa lớp | E-04, D-05 | `docs/specs/overflow-label-spec.md`; mã gán nhãn mở rộng; bảng kết quả | Đúng 100% trên fixture; chỉ số báo cáo riêng cho loại lỗ hổng mới |
+| X-05 | Thêm cạnh phụ thuộc dữ liệu (def-use giữa câu lệnh) như bài báo [TLT-04]. Cần đồ thị giữ được tên biến, tức tăng phiên bản schema (`graph-v2`) và cập nhật mọi module dùng nó; chạy thí nghiệm bỏ bớt | E-04, G-03 | `docs/specs/def-use-spec.md`; mã dựng cạnh; schema mới; bảng ablation | Fixture có cạnh def-use mong đợi; so có và không có cạnh trên cùng tập test |
 | X-06 | Giao diện web đơn giản (Streamlit hoặc Gradio) bọc CLI của I-03 | I-03 | `src/sbpvd/demo/webapp.py` | Chạy 5 mẫu demo cho cùng kết quả với CLI |
 | X-07 | Thử cách gán nhãn và dựng đồ thị của tác giả [NTC]: thêm nút ảo `v_modifier`, chèn thân modifier quanh thân hàm, gán nhãn `nonReentrant` tại `v_modifier`; huấn luyện lại và so với cách cốt lõi trên cùng nguồn hợp đồng | E-04, G-03, D-10 | Cấu hình đồ thị và nhãn thay thế; bảng so sánh | Fixture có nút `v_modifier` và cạnh mong đợi; cùng giao thức như E-04; nêu rõ hai cách đo trên hai đơn vị nhãn khác nhau, không gộp làm một bảng |
+| X-08 | Baseline SmartCheck cho RQ2 [TLT-16]. SmartCheck không có luật reentrancy, nên dùng luật gần nhất `SOLIDITY_UNCHECKED_CALL` (bản mở rộng thêm `SOLIDITY_CALL_WITHOUT_DATA`, `SOLIDITY_SEND`); ánh xạ dòng cảnh báo vào nút như B1; tệp lỗi loại khỏi phép so, báo tỷ lệ chạy được theo phiên bản solc | E-04, E-03 | `docs/specs/smartcheck-protocol.md`; `src/sbpvd/eval/smartcheck_baseline.py`; `results/x08/` | Phiên bản và tệp luật ghim bằng sha256; ánh xạ chốt trước khi chạy; test ánh xạ chạy trên đầu ra ghi sẵn, không cần Docker hay Java; mỗi phương pháp chạy test một lần và có trong registry (`X8-main`); báo cáo không viết "SmartCheck kém về reentrancy"; không so với số của bài báo |
 
 ---
 

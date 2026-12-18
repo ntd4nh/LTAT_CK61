@@ -25,6 +25,11 @@ Có hai kiến trúc, chọn bằng khóa ``arch`` của phần ``model``:
   ``logit_v = MLP(h_v^syn)``. Bỏ đúng thành phần ngữ nghĩa.
 - **X-01** (RQ3 của bài báo): ``gnn_type`` ∈ {gcn, ggnn, gat, gatv2} thay lớp attention theo loại câu lệnh bằng GNN
   phổ biến trên cùng đồ thị, cùng đầu vào và cùng đầu phân loại (``configs/model/rq3-*.yaml``).
+- **X-05** (cạnh def-use, def-use-spec.md mục 8.1): khóa tùy chọn ``data_edges: true`` thêm vào N(i) các cạnh def-use
+  D' (``batch.data_edge_index``, cần đồ thị ``graph-v2``) ngay sau cạnh CFG, trước cạnh tới nút ảo; chiều ngược và
+  vòng tự thân thêm như cũ. Công thức không đổi, chỉ tập láng giềng lớn thêm. Khóa này không có trong
+  ``PAPER_DEFAULTS``: cấu hình không ghi nó (hoặc ghi ``false``) giữ nguyên ``config_hash`` và cách dựng đồ thị
+  (``configs/model/ssgnn-du.yaml``).
 
 **``arch`` không ghi** (kiến trúc cũ của nhóm, giữ để nạp và tái lập cấu hình cũ, ``configs/model/legacy/``): như
 M-02 ban đầu: Tree-LSTM d_h 150 → GNN (mặc định GGNN K = 3) trên CFG hai chiều, bỏ loại cạnh → MLP chỉ trên h^(K).
@@ -68,6 +73,8 @@ PAPER_DEFAULTS: dict[str, Any] = {
     "num_layers": 2, "heads": 4, "edge_direction": "both", "virtual_nodes": True, "self_loops": True,
     "dropout": 0.1,
 }
+# Khóa tùy chọn của arch paper: không điền mặc định, để config_hash của cấu hình không ghi khóa vẫn như cũ
+PAPER_OPTIONAL: dict[str, Any] = {"data_edges": False}
 
 
 class ConfigError(ValueError):
@@ -82,6 +89,8 @@ def architecture_id(m: dict[str, Any]) -> str:
     """Định danh kiến trúc ghi vào checkpoint và registry: ``paper/typeattn/stmt-types-v1`` hoặc ``legacy/ggnn``."""
     if arch_of(m) == "paper":
         backbone = m["gnn_type"] if m["num_layers"] > 0 else "none"
+        if m.get("data_edges"):
+            backbone += "+du"
         return f"paper/{backbone}/{STMT_TYPES_VERSION}"
     return f"legacy/{m['gnn_type']}"
 
@@ -105,11 +114,12 @@ def load_config(path: str | Path) -> dict[str, Any]:
 
 def check_model_config(m: dict[str, Any]) -> dict[str, Any]:
     paper = arch_of(m) == "paper"
-    allowed = set(PAPER_DEFAULTS) if paper else set(MODEL_DEFAULTS)
+    required = set(PAPER_DEFAULTS) if paper else set(MODEL_DEFAULTS)
+    allowed = required | (set(PAPER_OPTIONAL) if paper else set())
     unknown = set(m) - allowed
     if unknown:
         raise ConfigError(f"khóa lạ trong model ({'paper' if paper else 'kiến trúc cũ'}): {sorted(unknown)}")
-    missing = allowed - set(m)
+    missing = required - set(m)
     if missing:
         raise ConfigError(f"thiếu khóa trong model: {sorted(missing)}")
     if m["variant"] not in VARIANTS:
@@ -133,6 +143,13 @@ def check_model_config(m: dict[str, Any]) -> dict[str, Any]:
         for key in ("virtual_nodes", "self_loops"):
             if not isinstance(m[key], bool):
                 raise ConfigError(f"{key} phải là true hoặc false")
+        if "data_edges" in m:
+            if not isinstance(m["data_edges"], bool):
+                raise ConfigError("data_edges phải là true hoặc false")
+            if not m["data_edges"]:
+                del m["data_edges"]  # false và không ghi là một: cùng config_hash
+            elif m["num_layers"] == 0:
+                raise ConfigError("data_edges cần phần học trên đồ thị (num_layers ≥ 1); b3 không dùng cạnh nào")
     if not 0 <= m["dropout"] < 1:
         raise ConfigError("dropout phải trong [0, 1)")
     return m
@@ -259,6 +276,11 @@ class SSGNN(nn.Module):
         """(cạnh trên N + V nút, loại câu lệnh của N + V nút, V) cho kiến trúc theo bài báo."""
         n = int(batch.num_nodes)
         parts = [batch.edge_index]
+        if self.cfg.get("data_edges"):
+            de = getattr(batch, "data_edge_index", None)
+            if de is None:
+                raise ValueError("cấu hình có data_edges: true nhưng lô không có data_edge_index (cần đồ thị graph-v2)")
+            parts.append(de)
         types = [batch.stmt_type]
         v = 0
         if self.cfg["virtual_nodes"]:

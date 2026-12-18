@@ -13,6 +13,9 @@
   .\run-full.ps1 -Grid reduced       #    hoặc lưới thu gọn (ghi rõ trong registry và báo cáo)
   .\run-full.ps1 -Mock               # chạy thử trọn chuỗi trên dữ liệu giả (vài phút)
   .\run-full.ps1 -X01 -Grid reduced  # X-01 (so lớp GNN như RQ3 của bài báo), chỉ sau khi E-04 xong
+  .\run-full.ps1 -X08                # X-08 (SmartCheck), sau khi chạy sbpvd.eval.smartcheck_baseline; không huấn luyện
+  .\run-full.ps1 -X05 -Check         # X-05 (cạnh def-use): ước tính thời gian; bỏ -Check để chạy (lưới full)
+  .\run-full.ps1 -X04 -Check         # X-04 (tràn số): ước tính thời gian; chạy thật: -X04 -Grid reduced
 
   Nếu Windows chặn chạy script: powershell -ExecutionPolicy Bypass -File .\run-full.ps1 -Grid full
 #>
@@ -23,6 +26,9 @@ param(
     [switch] $Mock,
     [switch] $PostTrainAgent,
     [switch] $X01,
+    [switch] $X08,
+    [switch] $X05,
+    [switch] $X04,
     [string] $Python = ""
 )
 
@@ -44,6 +50,9 @@ if ($Mock) { $cliArgs += @("--mock", "--grid", "smoke", "--report-mock") } else 
 if ($Check) { $cliArgs += "--check" }
 if ($PostTrainAgent) { $cliArgs += "--post-train-agent" }
 if ($X01) { $cliArgs += "--x01" }
+if ($X08) { $cliArgs += "--x08" }
+if ($X05) { $cliArgs += "--x05" }
+if ($X04) { $cliArgs += "--x04" }
 
 Write-Host "Python: $Python"
 Write-Host "Lệnh:   python $($cliArgs -join ' ')   (trong implement/)"

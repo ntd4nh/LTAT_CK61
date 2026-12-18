@@ -11,8 +11,14 @@ Cách cũ giữ mỗi đồ thị là một ``CodeGraphData`` của PyG (vài KB
 | ``virt_type`` | [V] | nút ảo ``v_fun``/``v_loop`` của bài báo (``stmt_types.virtual_layout``) |
 | ``virt_src``, ``virt_dst`` | [M] | cạnh nút câu lệnh → nút ảo |
 | ``t_off``, ``n_off``, ``e_off``, ``v_off``, ``m_off`` | [G + 1] | độ dời của từng đồ thị trong năm nhóm mảng trên |
+| ``data_src``, ``data_dst``; ``d_off`` | [D]; [G + 1] | chỉ ``packed-v3``: cạnh def-use D' (``defuse.extra_data_edges``) |
 
-``packed-v2`` = ``packed-v1`` cộng loại câu lệnh và nút ảo (giống ``tensorize`` từ ``tensor-v2``).
+``packed-v2`` = ``packed-v1`` cộng loại câu lệnh và nút ảo (giống ``tensorize`` từ ``tensor-v2``). Đồ thị
+``graph-v1`` luôn cho ``packed-v2``, đúng mảng và đúng ``digest`` như trước X-05.
+
+``packed-v3`` (X-05, def-use-spec.md mục 8.1) là định dạng của đồ thị ``graph-v2``: ``packed-v2`` cộng ba mảng cạnh
+def-use. Lô của nó có thêm ``data_edge_index`` (chỉ số nút câu lệnh, dời như ``edge_index``); mô hình chỉ dùng tensor
+này khi cấu hình có ``data_edges: true``. Một tệp chỉ được chứa một phiên bản schema.
 
 ``batch(idx)`` ghép một lô bằng cách cắt đoạn của từng đồ thị rồi cộng độ dời đúng như ``Batch.from_data_list`` làm
 với ``CodeGraphData`` (``tensorize.CodeGraphData.__inc__``): chỉ số nút cây dời theo số nút cây, chỉ số nút câu lệnh
@@ -38,9 +44,13 @@ import torch
 from sbpvd.features import tensorize as T
 from sbpvd.features.stmt_types import STMT_TYPES_VERSION, virtual_layout
 from sbpvd.features.vocab import Vocabs
+from sbpvd.graph.defuse import extra_data_edges
 
-FORMAT = "packed-v2"
+FORMAT = "packed-v2"  # đồ thị graph-v1
+FORMAT_V3 = "packed-v3"  # đồ thị graph-v2: thêm cạnh def-use D' (X-05)
 GRAPH_SCHEMA = "graph-v1"
+GRAPH_SCHEMAS = {"graph-v1": FORMAT, "graph-v2": FORMAT_V3}
+DATA_ARRAYS = ("data_src", "data_dst", "d_off")
 
 
 class PackError(ValueError):
@@ -69,13 +79,15 @@ class PackedBatch:
     ptr: torch.Tensor
     num_nodes: int
     num_graphs: int
+    data_edge_index: torch.Tensor | None = None  # chỉ lô của packed-v3
 
     TENSORS = ("x_type", "x_value", "tree_edge_index", "tree_height", "tree_owner", "tree_root", "edge_index",
                "edge_type", "y", "stmt_mask", "has_call", "stmt_type", "virt_type", "virt_src", "virt_dst", "ptr")
 
     def to(self, device: str | torch.device) -> "PackedBatch":
         moved = {k: getattr(self, k).to(device) for k in self.TENSORS}
-        return PackedBatch(**moved, num_nodes=self.num_nodes, num_graphs=self.num_graphs)
+        de = None if self.data_edge_index is None else self.data_edge_index.to(device)
+        return PackedBatch(**moved, num_nodes=self.num_nodes, num_graphs=self.num_graphs, data_edge_index=de)
 
 
 @dataclass
@@ -105,6 +117,9 @@ class PackedGraphs:
     contract_keys: list[tuple[str, str]]
     graph_ids: list[str]
     meta: dict[str, Any] = field(default_factory=dict)
+    data_src: np.ndarray | None = None  # ba mảng của packed-v3; None ở packed-v2
+    data_dst: np.ndarray | None = None
+    d_off: np.ndarray | None = None
 
     ARRAYS = ("x_type", "x_value", "tree_height", "tree_owner", "tree_parent", "y", "stmt_mask", "has_call",
               "tree_root", "stmt_type", "edge_src", "edge_dst", "edge_type", "virt_type", "virt_src", "virt_dst",
@@ -120,13 +135,26 @@ class PackedGraphs:
         """(file_path, contract) của từng đồ thị, theo thứ tự."""
         return [self.contract_keys[i] for i in self.contract_idx.tolist()]
 
+    @property
+    def format(self) -> str:
+        return FORMAT if self.d_off is None else FORMAT_V3
+
+    @property
+    def has_data_edges(self) -> bool:
+        return self.d_off is not None
+
+    def arrays(self) -> tuple[str, ...]:
+        """Tên các mảng có mặt: ``ARRAYS``, cộng ``DATA_ARRAYS`` với ``packed-v3``."""
+        return self.ARRAYS + (DATA_ARRAYS if self.has_data_edges else ())
+
     def nbytes(self) -> int:
-        return int(sum(getattr(self, k).nbytes for k in self.ARRAYS))
+        return int(sum(getattr(self, k).nbytes for k in self.arrays()))
 
     def digest(self) -> str:
-        """sha256 của toàn bộ nội dung (mảng, khóa hợp đồng, id đồ thị): dấu vân tay dữ liệu cho việc chạy tiếp."""
-        h = hashlib.sha256(FORMAT.encode())
-        for k in self.ARRAYS:
+        """sha256 của toàn bộ nội dung (mảng, khóa hợp đồng, id đồ thị): dấu vân tay dữ liệu cho việc chạy tiếp.
+        Với ``packed-v2`` giá trị không đổi so với trước X-05."""
+        h = hashlib.sha256(self.format.encode())
+        for k in self.arrays():
             a = np.ascontiguousarray(getattr(self, k))
             h.update(f"{k}:{a.dtype}:{a.size};".encode())
             h.update(memoryview(a).cast("B"))
@@ -166,6 +194,12 @@ class PackedGraphs:
         ei = np.stack([take(self.edge_src, e0, e1).astype(np.int64) + np.repeat(n_shift, ec),
                        take(self.edge_dst, e0, e1).astype(np.int64) + np.repeat(n_shift, ec)])
         long = lambda a: torch.from_numpy(np.ascontiguousarray(a, dtype=np.int64))  # noqa: E731
+        de = None
+        if self.has_data_edges:
+            d0, d1 = self.d_off[idx], self.d_off[idx + 1]
+            dc = d1 - d0
+            de = long(np.stack([take(self.data_src, d0, d1).astype(np.int64) + np.repeat(n_shift, dc),
+                                take(self.data_dst, d0, d1).astype(np.int64) + np.repeat(n_shift, dc)]).reshape(2, -1))
         return PackedBatch(
             x_type=long(take(self.x_type, t0, t1)),
             x_value=long(take(self.x_value, t0, t1)),
@@ -185,6 +219,7 @@ class PackedGraphs:
             ptr=long(np.concatenate([[0], np.cumsum(nc)])),
             num_nodes=int(nc.sum()),
             num_graphs=len(idx),
+            data_edge_index=de,
         )
 
     def batches(self, batch_size: int, order: Sequence[int] | None = None) -> Iterator[PackedBatch]:
@@ -198,19 +233,38 @@ class PackedGraphs:
     def from_graphs(cls, graphs: Iterable[dict[str, Any]], vocabs: Vocabs, *,
                     check: Callable[[dict[str, Any]], None] | None = None, meta: dict[str, Any] | None = None
                     ) -> "PackedGraphs":
-        """Đóng gói theo luồng. ``check(g)`` (nếu có) được gọi với từng đồ thị trước khi đóng gói (kiểm tra split)."""
+        """Đóng gói theo luồng. ``check(g)`` (nếu có) được gọi với từng đồ thị trước khi đóng gói (kiểm tra split).
+
+        Mọi đồ thị phải cùng một schema: ``graph-v1`` cho ``packed-v2``, ``graph-v2`` cho ``packed-v3``."""
         b = {k: array("i") for k in ("x_type", "x_value", "tree_height", "tree_owner", "tree_parent", "tree_root",
-                                     "edge_src", "edge_dst", "virt_src", "virt_dst")}
+                                     "edge_src", "edge_dst", "virt_src", "virt_dst", "data_src", "data_dst")}
         y, mask, call, etype, stype, vtype = array("b"), array("b"), array("b"), array("b"), array("b"), array("b")
         t_off, n_off, e_off, cidx = array("q", [0]), array("q", [0]), array("q", [0]), array("i")
-        v_off, m_off = array("q", [0]), array("q", [0])
+        v_off, m_off, d_off = array("q", [0]), array("q", [0]), array("q", [0])
         keys: dict[tuple[str, str], int] = {}
         gids: list[str] = []
+        schema: str | None = None
+        vulns: set[str] = set()
         enc_t, enc_v = vocabs.types.encode, vocabs.values.encode
         for g in graphs:
             version = g.get("schema_version", GRAPH_SCHEMA)
-            if version != GRAPH_SCHEMA:
-                raise PackError(f"đồ thị {g.get('graph_id')}: schema {version!r}, mô hình chỉ nhận {GRAPH_SCHEMA}")
+            if version not in GRAPH_SCHEMAS:
+                raise PackError(f"đồ thị {g.get('graph_id')}: schema {version!r}, mô hình chỉ nhận "
+                                f"{sorted(GRAPH_SCHEMAS)}")
+            if schema is None:
+                schema = version
+            elif version != schema:
+                raise PackError(f"đồ thị {g.get('graph_id')}: schema {version!r} lẫn với {schema!r} trong cùng một tệp")
+            if version == "graph-v2":
+                if "vulnerability" not in g:
+                    raise PackError(f"đồ thị {g.get('graph_id')}: graph-v2 thiếu trường vulnerability")
+                vulns.add(g["vulnerability"])
+                if len(vulns) > 1:
+                    raise PackError(f"đồ thị {g.get('graph_id')}: lẫn nhiều loại lỗ hổng {sorted(vulns)}")
+                extra = extra_data_edges(g)
+                b["data_src"].extend(d for d, _ in extra)
+                b["data_dst"].extend(u for _, u in extra)
+                d_off.append(d_off[-1] + len(extra))
             if check is not None:
                 check(g)
             nodes = g["nodes"]
@@ -255,6 +309,8 @@ class PackedGraphs:
         if len(gids) == 0:
             raise PackError("không có đồ thị nào")
         arr = lambda a, dt: np.frombuffer(a, dtype=dt).copy() if len(a) else np.zeros(0, dt)  # noqa: E731
+        v3 = schema == "graph-v2"
+        extra_meta: dict[str, Any] = {"graph_schema": schema, "vulnerability": vulns.pop()} if v3 else {}
         return cls(
             x_type=arr(b["x_type"], np.int32), x_value=arr(b["x_value"], np.int32),
             tree_height=arr(b["tree_height"], np.int32), tree_owner=arr(b["tree_owner"], np.int32),
@@ -264,9 +320,12 @@ class PackedGraphs:
             virt_type=arr(vtype, np.int8), virt_src=arr(b["virt_src"], np.int32), virt_dst=arr(b["virt_dst"], np.int32),
             t_off=arr(t_off, np.int64), n_off=arr(n_off, np.int64), e_off=arr(e_off, np.int64),
             v_off=arr(v_off, np.int64), m_off=arr(m_off, np.int64), contract_idx=arr(cidx, np.int32),
-            contract_keys=list(keys), graph_ids=gids, meta={**(meta or {}), "format": FORMAT,
+            contract_keys=list(keys), graph_ids=gids, meta={**(meta or {}), "format": GRAPH_SCHEMAS[schema],
                                                             "stmt_types": STMT_TYPES_VERSION,
-                                                            "vocab_hash": vocabs.hash, "graphs": len(gids)})
+                                                            "vocab_hash": vocabs.hash, "graphs": len(gids),
+                                                            **extra_meta},
+            data_src=arr(b["data_src"], np.int32) if v3 else None, data_dst=arr(b["data_dst"], np.int32) if v3 else None,
+            d_off=arr(d_off, np.int64) if v3 else None)
 
     @classmethod
     def from_file(cls, path: str | Path, vocabs: Vocabs, *, split: str | None = None,
@@ -282,9 +341,10 @@ class PackedGraphs:
                 "split_check": "manifest" if manifest is not None else "skipped"}
         cache = None
         if cache_dir is not None:
-            key = hashlib.sha256(json.dumps([FORMAT, STMT_TYPES_VERSION, file_hash, vocabs.hash, split,
+            fmt = GRAPH_SCHEMAS.get(peek_schema(path), FORMAT)
+            key = hashlib.sha256(json.dumps([fmt, STMT_TYPES_VERSION, file_hash, vocabs.hash, split,
                                              manifest_hash]).encode()).hexdigest()
-            cache = Path(cache_dir) / f"{FORMAT}-{key[:24]}.npz"
+            cache = Path(cache_dir) / f"{fmt}-{key[:24]}.npz"
             if cache.exists():
                 if log:
                     log(f"nạp bản đóng gói từ cache {cache.name}")
@@ -309,7 +369,7 @@ class PackedGraphs:
         tmp = path.with_name(path.stem + ".tmp.npz")
         extra = json.dumps({"meta": self.meta, "contract_keys": self.contract_keys, "graph_ids": self.graph_ids},
                            ensure_ascii=False)
-        np.savez(tmp, **{k: getattr(self, k) for k in self.ARRAYS},
+        np.savez(tmp, **{k: getattr(self, k) for k in self.arrays()},
                  _extra=np.frombuffer(extra.encode("utf-8"), dtype=np.uint8))
         tmp.replace(path)
         return path
@@ -317,10 +377,12 @@ class PackedGraphs:
     @classmethod
     def load(cls, path: str | Path) -> "PackedGraphs":
         with np.load(path, allow_pickle=False) as z:
-            arrays = {k: z[k] for k in cls.ARRAYS}
             extra = json.loads(bytes(z["_extra"]).decode("utf-8"))
-        if extra["meta"].get("format") != FORMAT or extra["meta"].get("stmt_types") != STMT_TYPES_VERSION:
-            raise PackError(f"{path}: không phải bản đóng gói {FORMAT} với {STMT_TYPES_VERSION}")
+            fmt = extra["meta"].get("format")
+            if fmt not in (FORMAT, FORMAT_V3) or extra["meta"].get("stmt_types") != STMT_TYPES_VERSION:
+                raise PackError(f"{path}: không phải bản đóng gói {FORMAT}/{FORMAT_V3} với {STMT_TYPES_VERSION}")
+            names = cls.ARRAYS + (DATA_ARRAYS if fmt == FORMAT_V3 else ())
+            arrays = {k: z[k] for k in names}
         return cls(**arrays, contract_keys=[tuple(k) for k in extra["contract_keys"]], graph_ids=extra["graph_ids"],
                    meta=extra["meta"])
 
@@ -337,6 +399,15 @@ def _split_checker(expected: str, manifest: dict[str, str]) -> Callable[[dict[st
             raise SplitLeakError(f"đồ thị {g['graph_id']} thuộc tập {actual!r} theo split manifest, "
                                  f"không được đưa vào {expected!r}")
     return check
+
+
+def peek_schema(path: str | Path) -> str | None:
+    """``schema_version`` của dòng đầu tiên (không đọc cả tệp)."""
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                return json.loads(line).get("schema_version", GRAPH_SCHEMA)
+    return None
 
 
 def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:

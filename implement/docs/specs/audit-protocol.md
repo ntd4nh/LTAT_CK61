@@ -1,4 +1,4 @@
-# Giao thức kiểm tra nhãn bằng tay (D-07, D-09)
+# Giao thức kiểm tra nhãn bằng tay (D-07, D-09, X-04)
 
 Mục đích: ước lượng tỷ lệ nhãn tự động của luật L1 (P-02 mục 6) là đúng, và độ đồng thuận giữa hai lượt chấm độc lập. Nhãn tay của 150 câu lệnh còn được E-05 dùng để đánh giá lại mô hình (E5-audit).
 
@@ -112,6 +112,41 @@ Các điểm dưới đây không đổi mã kết quả hay số liệu của �
 2. **Token do admin hoặc người triển khai đặt, không rõ loại.** Tiền lệ duy nhất là F12 ở Phụ lục B, thuộc tầng neutral. Người phân xử áp dụng F12 cho cả tầng dương và cho lời gọi lồng qua hợp đồng con của hệ thống (A021, A068), kèm không chắc.
 3. **Ranh giới giữa `khong_khai_thac` và `khong_lien_quan`** khi lời gọi đi vào hợp đồng của chính hệ thống mà mã không có trong tệp. Người phân xử chọn mã có tiêu chí kiểm chứng được từ mã đang thấy (A054, A127). Nên thêm thứ tự ưu tiên giữa hai mã này.
 4. **Giới hạn vai trò ở tầng dương.** Quy tắc "`onlyOwner` và bên được gọi do chủ đặt" mới chỉ có ở tầng neutral. Hàm tầng dương bị giới hạn vai trò, như `onlyRole(ROLE_AGGREGATOR)` ở A134, thì giao thức chưa nói gì.
+
+## 8. Đợt chấm tràn số (X-04)
+
+Theo `docs/specs/overflow-label-spec.md` mục 11. Công cụ: `python -m sbpvd.data.audit_io` (`src/sbpvd/data/audit_io.py`), tệp chấm ở `data/audit-io/` (không đưa lên Git). Quy trình như mục 4: lấy mẫu, hai lượt độc lập, khóa lượt 1, so hai lượt, phân xử, tổng hợp; các lệnh `sample`, `check`, `lock`, `agree`, `report` tương ứng.
+
+| | |
+| --- | --- |
+| Tổng thể | Nút câu lệnh không ảo trong `data/splits-io/test.jsonl` của `data-io-v1` |
+| Tầng `duong` | Nút nhãn 1: câu lệnh chứa phép đã gỡ khỏi SafeMath (mẫu `stripped`) |
+| Tầng `ung_vien` | Nút nhãn 0 có phép `+`, `-`, `*` trần (`arith_ops` khác rỗng) |
+| Cỡ mẫu | 50 câu lệnh mỗi tầng, ngẫu nhiên đơn, không hoàn lại; trộn rồi đánh số `T001` … `T100` |
+| Seed | `20261217` (hằng `SEED` trong `audit_io.py`) |
+
+Phiếu `data/audit-io/sheets/T###.md` trích mã từ tệp chứa đúng các byte của hàm: tệp biến thể với mẫu `stripped` (mã đã gỡ SafeMath, kèm tên các lời gọi đã gỡ và tệp gốc), tệp `data/raw/<nguồn>/<source_ref>` với mẫu gốc.
+
+**Câu hỏi, cả hai tầng:** *phép `+`, `-`, `*` trần ở câu lệnh được đánh dấu có thể tràn số khi không có SafeMath không?*
+
+| Mã | Nghĩa |
+| --- | --- |
+| `co_the_tran` | Có giá trị đầu vào hợp lệ làm phép tính tràn, hoặc âm với `-` |
+| `da_kiem_tra_truoc` | Không tràn được: giá trị đã được kiểm tra hoặc bị giới hạn trước trong hàm (`require(a >= b)`, cận vòng lặp nhỏ, hằng số, kiểu hẹp được ép lên `uint256`…) |
+| `khong_ro` | Không kết luận được từ mã đang thấy, ví dụ phụ thuộc trạng thái do hàm khác đặt |
+| `loi_anh_xa` | Dòng được đánh dấu không có phép số học trần, hoặc không khớp mã của hàm |
+
+- Nhãn tự động hợp lý khi kết quả là `co_the_tran` ở tầng `duong`, `da_kiem_tra_truoc` ở tầng `ung_vien`. Báo cáo ghi số mục của từng mã trong từng tầng, kèm khoảng Wilson 95%, và Cohen's kappa giữa hai lượt trên 4 mã.
+- `do_tin_cay`, `ghi_chu`, `nguoi_cham` như mục 3. Hướng dẫn ở Phụ lục A dùng được, thay đường dẫn `data/audit/` bằng `data/audit-io/`.
+- Kết quả ghi ở `results/x04/audit.json` và `docs/reports/label-audit-io.md`; không dùng để chọn siêu tham số, ngưỡng hay cấu hình.
+
+**Ghi nhận khi chạy (18/12).** Người chấm là tác tử AI như D-07: lượt 1 AI-1, lượt 2 AI-2, mỗi lượt chia hai phiên song song (T001–T050, T051–T100), mỗi phiên chỉ được giao phiếu của mình và ghi kết quả vào một thư mục riêng; phân xử AI-3. Lượt 1 khóa trước khi `audit_2.csv` được đưa vào `data/audit-io/`. Hai lượt bất đồng 8/100 mục. Người phân xử chỉ ra năm chỗ giao thức chưa nói rõ; nên bổ sung trước đợt chấm sau:
+
+1. **Trạng thái do hàm khác, constructor hay hợp đồng ngoài đặt**, không có cận, có thể dẫn tới tràn. Người phân xử chọn `khong_ro` và chỉ chọn `co_the_tran` khi đầu vào của chính lần gọi (tham số, `msg.value`) đủ gây tràn. Hai lượt chấm cũng theo cách này ở phần lớn mục, nhưng không đều. Nên có quy tắc về vai trò đặc quyền như quy tắc `onlyOwner` ở mục 3.
+2. **Cận nằm ngoài hàm** (ở hàm gọi, ở setter, ở hợp đồng khác). Mã `da_kiem_tra_truoc` ghi "trong hàm", nên người phân xử chọn `khong_ro` khi cận chỉ có ở ngoài hàm.
+3. **Kiểm tra nằm sau phép tính, hoặc giao dịch revert ngay sau khi quay vòng** (ví dụ `assert(a + b >= a)`). Người phân xử không tính là tràn nếu giá trị quay vòng không bao giờ có tác dụng. Hai lượt hiểu ngược nhau ở điểm này; nên bổ sung trước tiên.
+4. **Tham số của hàm `internal`**: có được tính là đầu vào như tham số của hàm `external` không.
+5. **Tràn dây chuyền**: phép được đánh dấu chỉ tràn vì một phép đã gỡ ở dòng trước đã quay vòng. Người phân xử xét phép được đánh dấu với giá trị nó thực sự nhận được.
 
 ## Phụ lục A. Hướng dẫn giao cho người chấm
 

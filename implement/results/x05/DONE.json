@@ -1,0 +1,25 @@
+{
+ "format": "run-full-x05-done-v1",
+ "grid": "full",
+ "mock": false,
+ "device": "cuda",
+ "data": {
+  "tag": "data-v1-du",
+  "lock": "configs/data-v1-du.lock.json",
+  "manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7"
+ },
+ "registry": "results/registry.csv",
+ "x05_test_rows": 3,
+ "final": "x05-tune-ssgnn-du-16-0546ff6b",
+ "verdict": "chưa thấy khác biệt rõ",
+ "steps": [
+  "x05-compare",
+  "x05-main",
+  "x05-preflight",
+  "x05-select",
+  "x05-tables",
+  "x05-tune",
+  "x05-vocab"
+ ],
+ "seconds_this_session": 18.8
+}

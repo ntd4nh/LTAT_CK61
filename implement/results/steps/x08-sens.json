@@ -1,0 +1,6 @@
+{
+ "dir": "runs/smartcheck-npm-test",
+ "version": "npm-2.0.1",
+ "b4-npm": "smartcheck-npm-test-b4",
+ "b4e-npm": "smartcheck-npm-test-b4e"
+}

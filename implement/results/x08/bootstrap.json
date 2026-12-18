@@ -1,0 +1,22 @@
+[
+ {
+  "base": "ssgnn",
+  "other": "b4",
+  "mean": 0.5061233920475529,
+  "low": 0.42189509190722796,
+  "high": 0.5944646179690858,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "13137 đồ thị test có tệp chứa hàm SmartCheck chạy được"
+ },
+ {
+  "base": "ssgnn",
+  "other": "b4e",
+  "mean": 0.5003276018575963,
+  "low": 0.41664847984044445,
+  "high": 0.5871538267105658,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "13137 đồ thị test có tệp chứa hàm SmartCheck chạy được"
+ }
+]
