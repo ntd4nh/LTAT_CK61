@@ -457,3 +457,31 @@ Lưới: **reduced** (lưới thu gọn của P-04 mục 6.1).
 - **Cần đọc kèm dấu vết của phép gỡ.** Dạng `x = x op y` có ở 50,5% nút nhãn 1 của train nhưng chỉ 4,2% nút ứng viên nhãn 0, vì `x = x.add(y)` gỡ thành `x = x + y`, còn mã viết tay thường dùng `x += y`. Riêng luật "dạng `x = x op y` thì nhãn 1" đạt F1 0,6628 trên tập ứng viên của validation (P 0,8807, R 0,5314), dưới ngưỡng 0,9 đã chốt ở đặc tả mục 10, nên theo luật chốt trước chưa phải ghi "nhãn suy được từ dạng câu lệnh". Mô hình hơn luật này nhiều, nhưng chưa đo được mô hình dựa vào dấu vết đó bao nhiêu.
 - **Kiểm tra nhãn trên 100 câu lệnh của test** (`docs/reports/label-audit-io.md`, `results/x04/audit.json`; người chấm là tác tử AI như D-07, không phải người; hai lượt đồng thuận 92%, kappa 0,864). Ở tầng nhãn 1, chỉ 18/50 câu lệnh (36%, khoảng Wilson [24,1%; 49,9%]) được chấm là có thể tràn khi bỏ SafeMath; 20/50 không tràn được vì giá trị đã bị giới hạn, 12/50 không rõ. Ở tầng ứng viên nhãn 0, 32/50 (64%) đã được giới hạn trước, nhưng 13/50 (26%) có thể tràn. Nhãn L2 vì thế đo đúng điều đặc tả nói: chỗ người viết đặt bảo vệ, không phải chỗ phép tính thật sự nguy hiểm. Điều này giống kết luận về nhãn reentrancy ở mục 6. Chưa tính lại chỉ số của mô hình theo nhãn này như E5-audit ở mục 6: đặc tả X-04 mục 11 không có bước đó, và chỉ số trên test chỉ được tính trong `run_full`.
 - Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
+
+## 15. Gộp ba mô hình SS-GNN (X-09, việc mở rộng)
+
+Ba mô hình SS-GNN của E-04 chỉ khác nhau ở seed, nhưng F1 trên test lệch nhau khoảng 0,03. X-09 gộp dự đoán có sẵn của ba mô hình này, không huấn luyện thêm, để trả lời: chỉ báo câu lệnh mà đa số mô hình cùng báo thì F1 mức câu lệnh có tốt hơn một mô hình đơn không.
+
+- **Luật (chốt trước khi chạy test, `docs/specs/ensemble-protocol.md`):** câu lệnh bị báo khi ít nhất 2 trong 3 mô hình báo, mỗi mô hình giữ ngưỡng τ đã chọn trên validation ở E-04. Luật được chọn khi chỉ xem validation; không khớp thêm ngưỡng nào ở mức câu lệnh.
+- **So sánh bổ sung:** tập test đã dùng ở các thí nghiệm trước, nên kết quả này không thay số chính ở mục 2.
+- **Luật kết luận chốt trước:** "gộp giúp" khi khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương so với cả 3 seed; "gộp làm giảm" khi điều ngược lại đúng; còn lại là "chưa thấy khác biệt rõ".
+
+<!-- AUTO:x09-main -->
+(chưa chạy)
+<!-- /AUTO:x09-main -->
+
+<!-- AUTO:x09-bootstrap -->
+(chưa chạy)
+<!-- /AUTO:x09-bootstrap -->
+
+**Kết luận theo luật:**
+
+<!-- AUTO:x09-verdict -->
+(chưa chạy)
+<!-- /AUTO:x09-verdict -->
+
+**Số cảnh báo của từng mô hình** (chỉ mô tả; số trên val lạc quan vì τ chọn trên chính tập này):
+
+<!-- AUTO:x09-counts -->
+(chưa chạy)
+<!-- /AUTO:x09-counts -->

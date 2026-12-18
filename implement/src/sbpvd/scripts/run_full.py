@@ -8,6 +8,7 @@ Dùng (trong ``implement/``; từ gốc repo thì dùng ``run-full.ps1`` hoặc 
     python -m sbpvd.scripts.run_full --check                     # kiểm tra kỹ thuật trên dữ liệu thật + ước tính giờ
     python -m sbpvd.scripts.run_full --x01 --grid reduced        # X-01 (RQ3 của bài báo), chạy sau khi E-04 xong
     python -m sbpvd.scripts.run_full --x08                       # X-08 (SmartCheck), sau khi chạy smartcheck_baseline
+    python -m sbpvd.scripts.run_full --x09                       # X-09 (gộp 3 mô hình SS-GNN), không huấn luyện
 
 **Kiểm tra kỹ thuật (``--check``), chạy trước trên máy sẽ train:** SS-GNN một epoch trên train và val đầy đủ của
 ``data-v1`` (split manifest thật, run ID riêng ``check-…`` trong ``runs/check/``, không ghi registry); nạp lại
@@ -82,6 +83,11 @@ huấn luyện đo dấu vết của phép gỡ trên train và validation (mụ
 bootstrap; bảng theo phép và theo ``neutral_source``. Kết quả ở ``results/x04/``, không gộp bảng với reentrancy.
 ``--x04 --check``: ước tính thời gian, không huấn luyện, không đọc test.
 
+``--x09`` (việc mở rộng X-09, sau E-04): gộp ba mô hình SS-GNN của E4-main (``ensemble-protocol.md``). Không huấn luyện:
+đọc dự đoán đã có trong ``runs/``, báo câu lệnh khi ít nhất 2 trong 3 mô hình báo, mỗi mô hình giữ τ của nó. Định nghĩa
+bộ gộp ghi vào ``results/x09/ensemble.json`` trước khi đọc test; ``ssgnn-ens`` có một dòng val và một dòng test
+(``X9-main``). So với SS-GNN đơn bằng bootstrap và luật kết luận chốt trước (mục 6). Kết quả ở ``results/x09/``.
+
 Nhật ký ghi vào ``results/logs/run_full.log``; màn hình in run đang chạy, epoch và thời gian còn lại ước tính.
 """
 
@@ -114,6 +120,7 @@ RQ3_METHODS = ("rq3-gcn", "rq3-ggnn", "rq3-gat", "rq3-gatv2")  # X-01: B2 với 
 X08_EXPERIMENT = {"b4": "X8-main", "b4e": "X8-main", "b4-npm": "X8-sens", "b4e-npm": "X8-sens"}  # X-08: SmartCheck
 X05_METHOD = "ssgnn-du"  # X-05: SS-GNN thêm cạnh def-use D' (configs/model/ssgnn-du.yaml)
 X04_METHODS = ("io-ssgnn", "io-b2", "io-b3")  # X-04: SS-GNN, B2, B3 nhị phân cho tràn số (configs/model/io-*.yaml)
+X09_METHOD = "ssgnn-ens"  # X-09: gộp đa số 2/3 ba mô hình SS-GNN của E4-main (ensemble-protocol.md)
 X04_BASELINE = "b0io"  # X-04: luật B0-io, báo mọi câu lệnh có phép số học thô (overflow-label-spec.md mục 10)
 SEEDS = (0, 1, 2)
 GRIDS = ("full", "reduced", "smoke")
@@ -1074,8 +1081,8 @@ def verify(ctx: Ctx) -> dict[str, Any]:
     - ``config.yaml`` cạnh checkpoint cho đúng ``config_hash`` và ``architecture`` ghi trong registry;
     - tệp metrics tồn tại, cùng ``run_id``, và sáu cột chỉ số của registry trùng tệp đó;
     - dòng test chỉ thuộc E4-main (X1-main với rq3-* của X-01; X8-main/X8-sens với b4* của X-08; X5-main với ssgnn-du
-      của X-05; X4-main với io-* và b0io của X-04), có ``final = true``, mỗi (phương pháp,
-      seed) đúng một dòng; với phương pháp học, ``config_hash`` trùng cấu hình final trong ``configs/experiments/``
+      của X-05; X4-main với io-* và b0io của X-04; X9-main với ssgnn-ens của X-09), có ``final = true``, mỗi (phương
+      pháp, seed) đúng một dòng; với phương pháp học, ``config_hash`` trùng cấu hình final trong ``configs/experiments/``
       với seed của dòng (khóa test, P-04 mục 5.2).
 
     Không đọc tập test, không ghi registry; kết quả ở ``results/verify.json``."""
@@ -1136,6 +1143,12 @@ def verify(ctx: Ctx) -> dict[str, Any]:
                 if TR.config_hash(cfg) != r["config_hash"]:
                     issues.append(f"{tag}: config_hash {r['config_hash']} khác cấu hình final seed {r['seed']}")
             except (RunFullError, ValueError) as exc:
+                issues.append(f"{tag}: {exc}")
+        if r["method"] == X09_METHOD:  # thành viên, τ và luật của bộ gộp phải đúng như E4-main ghi trong registry
+            try:
+                if x09_define(ctx)["config_hash"] != r["config_hash"]:
+                    issues.append(f"{tag}: config_hash {r['config_hash']} khác bộ gộp dựng lại từ E4-main")
+            except RunFullError as exc:
                 issues.append(f"{tag}: {exc}")
     issues += [f"test: ({m}, seed {s or '—'}) có {n} dòng" for (m, s), n in seen.items() if n != 1]
     out = {"registry": _rel(ctx.registry), "rows": len(rows), "test_rows": len(tests), "issues": issues,
@@ -1751,6 +1764,8 @@ def test_experiment(method: str) -> str:
         return "X5-main"
     if method in X04_METHODS or method == X04_BASELINE:
         return "X4-main"
+    if method == X09_METHOD:
+        return "X9-main"
     return "E4-main"
 
 
@@ -1963,6 +1978,222 @@ def run_x08(ctx: Ctx) -> dict[str, Any]:
     path = ctx.results / "x08" / "DONE.json"
     path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     ctx.log(f"[X-08] XONG → {_rel(path)}")
+    return done
+
+
+# ---------------------------------------------------------------------------
+# X-09: gộp ba mô hình SS-GNN (--x09), sau khi E-04 xong (ensemble-protocol.md)
+# ---------------------------------------------------------------------------
+
+X09_STEPS = ("x09-define", "x09-val", "x09-test", "x09-compare", "x09-tables")
+X09_RULE = ("«Gộp giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (bộ gộp − SS-GNN đơn) nằm hẳn trên 0 và (b) "
+            "hiệu dương so với cả 3 seed; «gộp làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa "
+            "thấy khác biệt rõ» (ensemble-protocol.md mục 6, chốt trước khi chạy)")
+
+
+def x09_members(ctx: Ctx) -> list[dict[str, str]]:
+    """Ba dòng test SS-GNN của E4-main, theo seed (chỉ đọc registry, không đọc tập test)."""
+    rows = sorted((r for r in test_rows(ctx) if r["method"] == "ssgnn"), key=lambda r: int(r["seed"]))
+    if [r["seed"] for r in rows] != [str(s) for s in SEEDS]:
+        raise RunFullError(f"X-09 cần đủ SS-GNN seed {SEEDS} của E4-main, đang có {[r['seed'] for r in rows]}")
+    return rows
+
+
+def x09_define(ctx: Ctx) -> dict[str, Any]:
+    """Định nghĩa bộ gộp, ghi ra trước khi đọc test: thành viên, τ_i, luật (mục 2, 3 của đặc tả)."""
+    from sbpvd.eval import ensemble as N
+
+    doc = N.definition([{"run_id": r["run_id"], "seed": int(r["seed"]), "checkpoint_path": r["checkpoint_path"],
+                         "checkpoint_sha256": r["checkpoint_sha256"], "threshold": float(r["threshold"])}
+                        for r in x09_members(ctx)])
+    doc["config_hash"] = N.definition_hash(doc)
+    doc["run_id"] = f"x09-{X09_METHOD}-{doc['config_hash'][:8]}"
+    return doc
+
+
+def _x09_member_preds(ctx: Ctx, doc: dict[str, Any], split: str) -> list[Path]:
+    """Tệp dự đoán đã có của từng thành viên trên ``split``, đúng sha256 ghi trong registry."""
+    from sbpvd.eval import registry as R
+
+    rows, out = R.read(ctx.registry), []
+    for m in doc["members"]:
+        found = R.find(rows, run_id=m["run_id"], split=split)
+        if not found:
+            raise RunFullError(f"registry chưa có dòng {split} của {m['run_id']}")
+        path = _abs(found[0]["predictions_path"])
+        if not path.exists() or sha256_file(path) != found[0]["predictions_sha256"]:
+            raise RunFullError(f"{found[0]['predictions_path']}: thiếu hoặc khác sha256 trong registry")
+        out.append(path)
+    return out
+
+
+def x09_eval(ctx: Ctx, doc: dict[str, Any], split: str) -> dict[str, Any]:
+    """Gộp dự đoán có sẵn của ba mô hình trên ``split``, tính chỉ số, ghi một dòng registry. Với val: chọn luôn τ_c."""
+    from sbpvd.eval import ensemble as N
+    from sbpvd.eval import metrics as E
+    from sbpvd.eval import registry as R
+    from sbpvd.train import train as TR
+
+    rows = R.read(ctx.registry)
+    found = R.find(rows, run_id=doc["run_id"], split=split)
+    if found:
+        return doc
+    if split == "test":  # khóa test: kiểm tra TRƯỚC khi đọc dự đoán và nhãn của test
+        if doc.get("threshold_contract") is None:
+            raise RunFullError("X-09: chưa chọn τ_c trên validation")
+        R.check_test_allowed(rows, method=X09_METHOD, seed=0, final=True, config_hash=doc["config_hash"],
+                             final_config_hash=x09_define(ctx)["config_hash"])
+    pred_path = ctx.runs / doc["run_id"] / "predictions" / f"{split}.jsonl"
+    N.combine_files(_x09_member_preds(ctx, doc, split), pred_path, run_id=doc["run_id"])
+    graphs, preds = TR.read_graphs(ctx.splits / f"{split}.jsonl"), E.read_jsonl(pred_path)
+    if split == "val":
+        nodes, _ = E.join(preds, graphs)
+        gold: dict[tuple[str, str], int] = {}
+        top: dict[tuple[str, str], float] = {}
+        for n in nodes:
+            gold[n.contract] = max(gold.get(n.contract, 0), int(n.label))
+            top[n.contract] = max(top.get(n.contract, 0.0), n.score)
+        keys = sorted(gold)
+        doc = {**doc, "threshold_contract": E.best_threshold([gold[k] for k in keys], [top[k] for k in keys])[0]}
+    metrics, _ = E.evaluate(preds, graphs, split=split, threshold_contract=doc["threshold_contract"])
+    mpath = ctx.results / "x09" / f"metrics-{split}.json"
+    mpath.parent.mkdir(parents=True, exist_ok=True)
+    mpath.write_text(json.dumps(metrics, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    first = x09_members(ctx)[0]
+    note = ("gộp đa số 2/3 của " + ", ".join(m["run_id"] for m in doc["members"])
+            + "; không huấn luyện; seed 0 chỉ là quy ước; so sánh bổ sung (ensemble-protocol.md)")
+    R.append(ctx.registry, registry_row(
+        {"commit": TR.git_commit(), "config_hash": doc["config_hash"], "manifest_hash": first["manifest_hash"],
+         "vocab_hash": first["vocab_hash"], "method": X09_METHOD, "architecture": first["architecture"]},
+        metrics, split=split, experiment="X9-main", grid=ctx.grid, final=True, metrics_path=mpath, pred_path=pred_path,
+        gnn_type=first["gnn_type"] or None, note=note))
+    st = metrics["statement"]
+    ctx.log(f"[X-09] {split}: {st['tp'] + st['fp']} cảnh báo, P {st['precision']}, R {st['recall']}, F1 {st['f1']} "
+            f"→ registry")
+    return doc
+
+
+def x09_verdict(boot: dict[str, Any] | None, per_seed: dict[str, float | None]) -> str:
+    """Luật kết luận của ensemble-protocol.md mục 6 (chốt trước khi chạy)."""
+    diffs = list(per_seed.values())
+    if boot is None or len(diffs) != len(SEEDS) or any(d is None for d in diffs):
+        return "chưa đủ dữ liệu"
+    if boot["low"] > 0 and all(d > 0 for d in diffs):
+        return "gộp giúp"
+    if boot["high"] < 0 and all(d < 0 for d in diffs):
+        return "gộp làm giảm"
+    return "chưa thấy khác biệt rõ"
+
+
+def x09_compare(ctx: Ctx, doc: dict[str, Any]) -> dict[str, Any]:
+    """Hiệu bộ gộp − SS-GNN đơn trên cùng test: bootstrap theo hợp đồng, hiệu từng seed, luật kết luận; số cảnh báo
+    đúng, nhầm, bỏ sót của từng mô hình và của bộ gộp trên val và test (chỉ mô tả)."""
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+    from sbpvd.eval.metrics import join, read_jsonl
+    from sbpvd.train import train as TR
+
+    rows = R.read(ctx.registry)
+    graphs = TR.read_graphs(ctx.splits / "test.jsonl")
+    counts = lambda row: A.contract_counts(join(read_jsonl(_abs(row["predictions_path"])), graphs)[0])  # noqa: E731
+    ens = R.find(rows, run_id=doc["run_id"], split="test")[0]
+    ens_counts, members = counts(ens), x09_members(ctx)
+    boot = _paired_bootstrap({X09_METHOD: {r["seed"]: ens_counts for r in members},
+                              "ssgnn": {r["seed"]: counts(r) for r in members}}, X09_METHOD, "ssgnn")
+    cols = ("statement_f1", "statement_precision", "statement_recall", "statement_pr_auc", "candidate_f1", "contract_f1")
+    diff = {c: {r["seed"]: (float(ens[c]) - float(r[c]) if ens[c] and r[c] else None) for r in members} for c in cols}
+    table: dict[str, list[dict[str, Any]]] = {}
+    for split in ("val", "test"):
+        for run_id, name in [(r["run_id"], f"SS-GNN seed {r['seed']}") for r in members] + [(doc["run_id"], "Gộp 2/3")]:
+            row = R.find(rows, run_id=run_id, split=split)[0]
+            st = json.loads(_abs(row["metrics_path"]).read_text(encoding="utf-8"))["statement"]
+            table.setdefault(split, []).append({"name": name, "run_id": run_id, "alerts": st["tp"] + st["fp"],
+                                                **{k: st[k] for k in ("tp", "fp", "fn", "precision", "recall", "f1")}})
+    out = {"base": f"{X09_METHOD} (X9-main)", "other": "ssgnn (E4-main)", "bootstrap": boot,
+           "per_seed_f1_diff": diff.pop("statement_f1"), "rule": X09_RULE, "secondary_diff_by_seed": diff,
+           "counts": table}
+    out["verdict"] = x09_verdict(boot, out["per_seed_f1_diff"])
+    path = ctx.results / "x09" / "compare.json"
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-09] so với SS-GNN đơn: {out['verdict']} → {_rel(path)}")
+    return out
+
+
+def x09_tables(ctx: Ctx, doc: dict[str, Any], cmp_: dict[str, Any]) -> dict[str, Any]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+
+    tests = [r for r in R.find(R.read(ctx.registry), split="test")
+             if (r["method"], r["experiment"]) in (("ssgnn", "E4-main"), (X09_METHOD, "X9-main"))]
+    boot = [cmp_["bootstrap"]] if cmp_["bootstrap"] else []
+    seeds = sorted(cmp_["per_seed_f1_diff"])
+    verdict_md = ("| So với seed | " + " | ".join(seeds) + " |\n| --- |" + " --- |" * len(seeds) + "\n"
+                  "| Hiệu F1 câu lệnh (gộp − đơn) | "
+                  + " | ".join(A._num(cmp_["per_seed_f1_diff"][s]) for s in seeds) + " |\n\n"
+                  + f"**Kết luận theo luật chốt trước: {cmp_['verdict']}.** {cmp_['rule']}.\n")
+    counts_md = ("| Tập | Mô hình | Cảnh báo | Đúng | Nhầm | Bỏ sót | Precision | Recall | F1 |\n"
+                 "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
+    for split, rows in cmp_["counts"].items():
+        for r in rows:
+            counts_md += (f"| {split} | {r['name']} | {r['alerts']} | {r['tp']} | {r['fp']} | {r['fn']} | "
+                          f"{A._num(r['precision'])} | {A._num(r['recall'])} | {A._num(r['f1'])} |\n")
+    blocks = {"x09-main": A.main_table_md(tests, methods=("ssgnn", X09_METHOD)), "x09-bootstrap": A.bootstrap_table_md(boot),
+              "x09-verdict": verdict_md, "x09-counts": counts_md}
+    tdir = ctx.results / "x09" / "tables"
+    tdir.mkdir(parents=True, exist_ok=True)
+    for name, body in blocks.items():
+        (tdir / f"{name}.md").write_text(body, encoding="utf-8")
+    filled = False
+    if ctx.report is not None and ctx.report.exists():
+        text = ctx.report.read_text(encoding="utf-8")
+        for name in blocks:
+            if f"<!-- AUTO:{name} -->" in text:
+                text = A.replace_block(text, name, (tdir / f"{name}.md").read_text(encoding="utf-8"))
+                filled = True
+        ctx.report.write_text(text, encoding="utf-8", newline="\n")
+    ctx.log(f"[X-09] bảng → {_rel(tdir)}" + (f"; đã điền {ctx.report.name}" if filled else ""))
+    return {"tables": _rel(tdir), "report_filled": filled}
+
+
+def run_x09(ctx: Ctx) -> dict[str, Any]:
+    """X-09 sau E-04: gộp dự đoán có sẵn của ba mô hình SS-GNN, chấm trên test một lần. Không huấn luyện."""
+    from sbpvd.data.dedup_split import verify_lock
+    from sbpvd.eval import registry as R
+
+    started = time.time()
+    if not (ctx.results / "DONE.json").exists():
+        raise RunFullError(f"X-09 chạy sau E-04: chưa có {_rel(ctx.results / 'DONE.json')} (chạy run_full trước)")
+    if not ctx.lock.exists():
+        raise RunFullError(f"thiếu tệp khóa dữ liệu {_rel(ctx.lock)}")
+    problems = verify_lock(json.loads(ctx.lock.read_text(encoding="utf-8")), ctx.splits)
+    if problems:
+        raise RunFullError(f"{_rel(ctx.splits)} không khớp {ctx.lock.name}: " + "; ".join(problems[:5]))
+    ctx.manifest_hash = sha256_file(ctx.splits / "manifest.json")
+    dpath = ctx.results / "x09" / "ensemble.json"
+    dpath.parent.mkdir(parents=True, exist_ok=True)
+    doc = x09_define(ctx)
+    if dpath.exists():
+        old = json.loads(dpath.read_text(encoding="utf-8"))
+        if old["config_hash"] != doc["config_hash"]:
+            raise RunFullError(f"{_rel(dpath)} là của bộ gộp khác ({old['run_id']}, registry cho {doc['run_id']})")
+        doc = old
+    ctx.mark("x09-define", {"run_id": doc["run_id"], "config_hash": doc["config_hash"]})
+    doc = x09_eval(ctx, doc, "val")
+    dpath.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.mark("x09-val", {"threshold_contract": doc["threshold_contract"]})
+    x09_eval(ctx, doc, "test")
+    ctx.mark("x09-test", {"run_id": doc["run_id"]})
+    cmp_ = x09_compare(ctx, doc)
+    ctx.mark("x09-compare", {"verdict": cmp_["verdict"]})
+    ctx.mark("x09-tables", {"result": x09_tables(ctx, doc, cmp_)})
+    done = {"format": "run-full-x09-done-v1", "mock": ctx.mock, "data_manifest_sha256": ctx.manifest_hash,
+            "registry": _rel(ctx.registry), "run_id": doc["run_id"], "members": [m["run_id"] for m in doc["members"]],
+            "x09_test_rows": len(R.find(R.read(ctx.registry), split="test", experiment="X9-main")),
+            "verdict": cmp_["verdict"], "steps": sorted(s for s in X09_STEPS if ctx.step_done(s)),
+            "seconds_this_session": round(time.time() - started, 1)}
+    path = ctx.results / "x09" / "DONE.json"
+    path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-09] XONG → {_rel(path)}")
     return done
 
 
@@ -2817,6 +3048,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--x04-lock", default="configs/data-io-v1.lock.json", help="tệp khóa sha256 của data-io-v1")
     p.add_argument("--x04-samples", default="data/io/samples",
                    help="thư mục sample-v2 của X-04 (neutral_source cho bảng cảnh báo nhầm)")
+    p.add_argument("--x09", action="store_true",
+                   help="X-09 sau E-04: gộp đa số 2/3 ba mô hình SS-GNN của E4-main từ dự đoán đã có; không huấn "
+                        "luyện; kết quả ở results/x09/")
     p.add_argument("--quiet", action="store_true", help="chỉ ghi nhật ký ra tệp")
     p.add_argument("--post-train-agent", action="store_true",
                    help="xong thì mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md (mặc định tắt)")
@@ -2832,10 +3066,10 @@ def main(argv: list[str] | None = None) -> int:
         print("[LỖI] --grid smoke chỉ dùng với --mock", file=sys.stderr)
         return 2
     modes = (args.reproduce, args.verify, args.check and not (args.x05 or args.x04), args.post_train_agent, args.x01,
-             args.x08, args.x05, args.x04)
+             args.x08, args.x05, args.x04, args.x09)
     if sum(map(bool, modes)) > 1:
-        print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01, --x08, --x05, --x04: mỗi lần chỉ dùng "
-              "một (riêng --x05 --check, --x04 --check được dùng cùng nhau)", file=sys.stderr)
+        print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01, --x08, --x05, --x04, --x09: mỗi lần "
+              "chỉ dùng một (riêng --x05 --check, --x04 --check được dùng cùng nhau)", file=sys.stderr)
         return 2
     if args.repeats is not None and (not args.reproduce or args.repeats < 2):
         print("[LỖI] --repeats K chỉ dùng với --reproduce RUN_ID, và K ≥ 2", file=sys.stderr)
@@ -2878,7 +3112,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({k: info[k] for k in ("run", "memory", "estimate_seconds", "estimate_note")},
                              ensure_ascii=False, indent=1))
             return 0
-        fn = run_x01 if args.x01 else run_x08 if args.x08 else run_x05 if args.x05 else run_x04 if args.x04 else None
+        fn = (run_x01 if args.x01 else run_x08 if args.x08 else run_x05 if args.x05 else run_x04 if args.x04
+              else run_x09 if args.x09 else None)
         done = run_with_retry(ctx, fn=fn)
     except KeyboardInterrupt as exc:
         ctx.log(f"BỊ NGẮT ({exc}). Chạy lại đúng lệnh này để chạy tiếp.")

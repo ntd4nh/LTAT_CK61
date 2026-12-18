@@ -8,6 +8,7 @@
 #   ./run-full.sh --mock             # chạy thử trọn chuỗi trên dữ liệu giả
 #   ./run-full.sh --x01 --grid reduced  # X-01 (so lớp GNN như RQ3 của bài báo), chỉ sau khi E-04 xong
 #   ./run-full.sh --x08              # X-08 (SmartCheck), sau khi chạy sbpvd.eval.smartcheck_baseline
+#   ./run-full.sh --x09              # X-09 (gộp 3 mô hình SS-GNN của E-04); không huấn luyện
 #   ./run-full.sh --x05 --check      # X-05 (cạnh def-use): ước tính; bỏ --check để chạy (lưới full)
 #   ./run-full.sh --x04 --check      # X-04 (tràn số): ước tính; chạy thật: --x04 --grid reduced
 #

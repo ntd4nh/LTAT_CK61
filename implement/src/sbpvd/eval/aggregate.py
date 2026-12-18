@@ -29,6 +29,7 @@ METHOD_NAMES = {"ssgnn": "SS-GNN", "b2": "B2 (không Tree-LSTM)", "b3": "B3 (kh�
                 "b4": "B4 (SmartCheck, UNCHECKED_CALL)", "b4e": "B4e (SmartCheck, 3 luật)",
                 "b4-npm": "B4 (SmartCheck npm 2.0.1)", "b4e-npm": "B4e (SmartCheck npm 2.0.1)",
                 "ssgnn-du": "SS-GNN + cạnh def-use",
+                "ssgnn-ens": "Gộp 3 SS-GNN (đa số 2/3)",  # X-09
                 # X-04 (tràn số): cùng mô hình, học riêng trên data-io-v1; B0-io báo mọi câu lệnh có phép số học thô
                 "io-ssgnn": "SS-GNN (tràn số)", "io-b2": "B2 (tràn số)", "io-b3": "B3 (tràn số)",
                 "b0io": "B0-io (mọi phép số học)"}
