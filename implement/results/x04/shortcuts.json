@@ -1,0 +1,72 @@
+{
+ "train": {
+  "graphs": 77783,
+  "candidates": 95693,
+  "positives": 30480,
+  "negatives": 65213,
+  "traces": {
+   "paren": {
+    "label1": 0.2019,
+    "label0": 0.134,
+    "count1": 6154,
+    "count0": 8741
+   },
+   "cast": {
+    "label1": 0.057,
+    "label0": 0.0669,
+    "count1": 1738,
+    "count0": 4365
+   },
+   "self_assign": {
+    "label1": 0.5048,
+    "label0": 0.0421,
+    "count1": 15385,
+    "count0": 2745
+   }
+  },
+  "self_assign_rule": {
+   "tp": 15385,
+   "fp": 2745,
+   "fn": 15095,
+   "precision": 0.8486,
+   "recall": 0.5048,
+   "f1": 0.633
+  }
+ },
+ "val": {
+  "graphs": 9366,
+  "candidates": 12003,
+  "positives": 3555,
+  "negatives": 8448,
+  "traces": {
+   "paren": {
+    "label1": 0.1845,
+    "label0": 0.131,
+    "count1": 656,
+    "count0": 1107
+   },
+   "cast": {
+    "label1": 0.0681,
+    "label0": 0.0672,
+    "count1": 242,
+    "count0": 568
+   },
+   "self_assign": {
+    "label1": 0.5314,
+    "label0": 0.0303,
+    "count1": 1889,
+    "count0": 256
+   }
+  },
+  "self_assign_rule": {
+   "tp": 1889,
+   "fp": 256,
+   "fn": 1666,
+   "precision": 0.8807,
+   "recall": 0.5314,
+   "f1": 0.6628
+  }
+ },
+ "rule_limit": 0.9,
+ "verdict": "Luật «x = x op y» đạt F1 0.6628 < 0.9 trên tập ứng viên của validation: dạng câu lệnh một mình chưa suy ra được nhãn."
+}

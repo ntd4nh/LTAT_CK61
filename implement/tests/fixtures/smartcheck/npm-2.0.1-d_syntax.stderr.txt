@@ -1,0 +1,3 @@
+line 9:13 no viable alternative at input 'functionok'
+line 9:18 mismatched input 'public' expecting ';'
+line 13:0 extraneous input '<EOF>' expecting {'solidity', 'experimental', 'from', '}', '(', 'using', 'struct', 'modifier', 'function', 'constructor', 'event', 'enum', 'block', 'coinbase', 'difficulty'

@@ -596,3 +596,178 @@ def test_x01_runs_after_e04_with_its_own_rows_and_test_lock(straight, tmp_path):
     registry = (clone / "results" / "registry.csv").read_bytes()
     assert RF.main(args + ["--mock-dir", str(clone)]) == 0  # chạy lại: mọi run đã xong, registry không đổi
     assert (clone / "results" / "registry.csv").read_bytes() == registry
+
+
+def test_x08_scores_smartcheck_once_on_the_covered_subset(straight, tmp_path):
+    """X-08 (--x08): chỉ chạy sau E-04; b4, b4e (X8-main) và b4-npm, b4e-npm (X8-sens) mỗi phương pháp một dòng test,
+    tính trên các đồ thị SmartCheck chạy được; bootstrap SS-GNN − B4 trên cùng tập con; --verify đạt; chạy lại không
+    đổi registry; khóa test chặn lần chấm thứ hai."""
+    import shutil
+
+    from sbpvd.eval import metrics as E
+
+    args = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--report-mock", "--x08"]
+    assert RF.main(args + ["--mock-dir", str(tmp_path / "fresh")]) == 1  # chưa có DONE.json của E-04
+    clone = tmp_path / "clone"
+    shutil.copytree(straight[0], clone)
+    before = R.read(clone / "results" / "registry.csv")
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    rows = R.read(clone / "results" / "registry.csv")
+    assert rows[:len(before)] == before
+    new = rows[len(before):]
+    assert sorted((r["method"], r["experiment"], r["split"], r["seed"], r["final"]) for r in new) == sorted(
+        (m, e, "test", "", "true") for m, e in RF.X08_EXPERIMENT.items())
+    for r in new:
+        m = json.loads((clone / r["metrics_path"]).read_text(encoding="utf-8")) if not Path(r["metrics_path"]).is_absolute() \
+            else json.loads(Path(r["metrics_path"]).read_text(encoding="utf-8"))
+        assert m["schema_version"] == "metrics-v2" and m["method"] == r["method"].removesuffix("-npm")
+        preds = E.read_jsonl(Path(r["predictions_path"]) if Path(r["predictions_path"]).is_absolute()
+                             else clone / r["predictions_path"])
+        covered = {p["graph_id"] for p in preds}
+        test = [json.loads(line) for line in (clone / "data" / "splits" / "test.jsonl").read_text(
+            encoding="utf-8").splitlines() if line.strip()]
+        assert 0 < len(covered) < len(test)  # tệp lỗi bị loại khỏi phép so
+        assert m["statement"]["support_pos"] + m["statement"]["support_neg"] == len(preds)
+    boot = json.loads((clone / "results" / "x08" / "bootstrap.json").read_text(encoding="utf-8"))
+    assert sorted(b["other"] for b in boot) == ["b4", "b4e"] and all(b["base"] == "ssgnn" for b in boot)
+    tables = {p.stem for p in (clone / "results" / "x08" / "tables").glob("*.md")}
+    assert tables == {"x08-main", "x08-coverage", "x08-callkind", "x08-bootstrap"}
+    main_md = (clone / "results" / "x08" / "tables" / "x08-main.md").read_text(encoding="utf-8")
+    assert "B4 (SmartCheck, UNCHECKED_CALL)" in main_md and "SS-GNN" in main_md
+    assert RF.main(["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--mock-dir", str(clone),
+                    "--verify"]) == 0
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    assert (clone / "results" / "registry.csv").read_bytes() == registry
+    with pytest.raises(R.TestLockError):
+        R.check_test_allowed(R.read(clone / "results" / "registry.csv"), method="b4", seed=None, final=True)
+
+
+def test_x05_trains_ssgnn_du_on_splits_v2_with_its_own_rows(straight, tmp_path):
+    """X-05 (--x05): chỉ chạy sau E-04; ssgnn-du học trên splits-v2 (graph-v2), dòng X5-tune/X5-main, mỗi seed test một
+    lần; checkpoint ghi graph-v2 và kiến trúc +du; so với SS-GNN của E4-main bằng bootstrap và luật kết luận; --verify
+    đạt; chạy lại không đổi registry; --x05 --check chỉ ước tính, không ghi registry."""
+    import shutil
+
+    from sbpvd.eval import metrics as E
+    from sbpvd.train import train as TR
+
+    args = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--report-mock", "--x05"]
+    assert RF.main(args + ["--mock-dir", str(tmp_path / "fresh")]) == 1  # chưa có DONE.json của E-04
+    clone = tmp_path / "clone"
+    shutil.copytree(straight[0], clone)
+    before = R.read(clone / "results" / "registry.csv")
+    assert RF.main(args + ["--mock-dir", str(clone), "--check"]) == 0
+    check = json.loads((clone / "results" / "x05" / "check.json").read_text(encoding="utf-8"))
+    assert check["data"]["train_extra_edges"] > 0 and check["estimate_seconds"] > 0
+    assert check["this_device"]["estimate_seconds"] > 0 and check["this_device"]["calibration"]["calibration"] > 0
+    assert R.read(clone / "results" / "registry.csv") == before
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    rows = R.read(clone / "results" / "registry.csv")
+    assert rows[:len(before)] == before
+    new = rows[len(before):]
+    assert {r["experiment"] for r in new} == {"X5-tune", "X5-main"} and {r["method"] for r in new} == {"ssgnn-du"}
+    tests = [r for r in new if r["split"] == "test"]
+    assert sorted(r["seed"] for r in tests) == [str(s) for s in RF.SEEDS]
+    assert all(r["architecture"].startswith("paper/typeattn+du/") and r["final"] == "true" for r in tests)
+    for r in tests:
+        path = Path(r["predictions_path"]) if Path(r["predictions_path"]).is_absolute() else clone / r["predictions_path"]
+        assert {p["method"] for p in E.read_jsonl(path)} == {"ssgnn"}
+        ckpt = Path(r["checkpoint_path"]) if Path(r["checkpoint_path"]).is_absolute() else clone / r["checkpoint_path"]
+        _, _, meta = TR.load_checkpoint(ckpt)
+        assert meta["schema_versions"]["graph"] == "graph-v2" and meta["schema_versions"]["tensor"] == "tensor-v3"
+        assert meta["method"] == "ssgnn-du"
+    cmp_ = json.loads((clone / "results" / "x05" / "compare.json").read_text(encoding="utf-8"))
+    assert cmp_["bootstrap"]["base"] == "ssgnn-du" and cmp_["bootstrap"]["other"] == "ssgnn"
+    assert cmp_["bootstrap"]["seeds"] == 3 and set(cmp_["per_seed_f1_diff"]) == {"0", "1", "2"}
+    assert cmp_["verdict"] in ("cạnh def-use giúp", "cạnh def-use làm giảm", "chưa thấy khác biệt rõ")
+    tables = {p.stem for p in (clone / "results" / "x05" / "tables").glob("*.md")}
+    assert tables == {"x05-main", "x05-bootstrap", "x05-verdict", "x05-groups", "x05-tune"}
+    done = json.loads((clone / "results" / "x05" / "DONE.json").read_text(encoding="utf-8"))
+    assert done["x05_test_rows"] == 3 and done["data"]["tag"] == "mock-du"
+    assert RF.main(["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--mock-dir", str(clone),
+                    "--verify"]) == 0
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    assert (clone / "results" / "registry.csv").read_bytes() == registry
+    with pytest.raises(R.TestLockError):
+        R.check_test_allowed(R.read(clone / "results" / "registry.csv"), method="ssgnn-du", seed=0, final=True)
+
+
+def test_x05_verdict_rule():
+    boot = lambda lo, hi: {"low": lo, "high": hi}  # noqa: E731
+    assert RF.x05_verdict(boot(0.01, 0.05), {"0": 0.02, "1": 0.01, "2": 0.03}) == "cạnh def-use giúp"
+    assert RF.x05_verdict(boot(0.01, 0.05), {"0": 0.02, "1": -0.01, "2": 0.03}) == "chưa thấy khác biệt rõ"
+    assert RF.x05_verdict(boot(-0.01, 0.05), {"0": 0.02, "1": 0.01, "2": 0.03}) == "chưa thấy khác biệt rõ"
+    assert RF.x05_verdict(boot(-0.05, -0.01), {"0": -0.02, "1": -0.01, "2": -0.03}) == "cạnh def-use làm giảm"
+    assert RF.x05_verdict(None, {"0": 0.1, "1": 0.1, "2": 0.1}) == "chưa đủ dữ liệu"
+
+
+def test_x04_trains_io_models_on_overflow_data_with_its_own_rows(straight, tmp_path):
+    """X-04 (--x04): chỉ chạy sau E-04; io-ssgnn, io-b2, io-b3 học trên data-io-v1 giả (graph-v2, integer-overflow) với
+    từ vựng riêng, dòng X4-tune/X4-main, mỗi (phương pháp, seed) test một lần, B0-io một lần; chỉ số metrics-v2 có
+    by_arith_op; bootstrap io-ssgnn − {B0-io, io-b2, io-b3}; --verify đạt; chạy lại không đổi registry; --x04 --check chỉ
+    ước tính, không ghi registry, không đụng từ vựng của lần chạy thật."""
+    import shutil
+
+    from sbpvd.eval import metrics as E
+    from sbpvd.train import train as TR
+
+    args = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--report-mock", "--x04"]
+    assert RF.main(args + ["--mock-dir", str(tmp_path / "fresh")]) == 1  # chưa có DONE.json của E-04
+    clone = tmp_path / "clone"
+    shutil.copytree(straight[0], clone)
+    before = R.read(clone / "results" / "registry.csv")
+    assert RF.main(args + ["--mock-dir", str(clone), "--check"]) == 0
+    check = json.loads((clone / "results" / "x04" / "check.json").read_text(encoding="utf-8"))
+    assert check["estimate_seconds"] > 0 and check["data"]["train_label1"] > 0
+    assert check["this_device"]["estimate_seconds"] > 0 and check["this_device"]["calibration"]["calibration"] > 0
+    assert R.read(clone / "results" / "registry.csv") == before
+    assert not (clone / "results" / "x04" / "vocab.json").exists()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    rows = R.read(clone / "results" / "registry.csv")
+    assert rows[:len(before)] == before
+    new = rows[len(before):]
+    assert {r["experiment"] for r in new} == {"X4-tune", "X4-main"}
+    assert {r["method"] for r in new} == set(RF.X04_METHODS) | {"b0io"}
+    tests = [r for r in new if r["split"] == "test"]
+    assert sorted((r["method"], r["seed"]) for r in tests) == sorted(
+        [(m, str(s)) for m in RF.X04_METHODS for s in RF.SEEDS] + [("b0io", "")])
+    resolve = lambda v: Path(v) if Path(v).is_absolute() else clone / v  # noqa: E731
+    for r in tests:
+        m = json.loads(resolve(r["metrics_path"]).read_text(encoding="utf-8"))
+        assert m["schema_version"] == "metrics-v2" and m["vulnerability"] == "integer-overflow" and m["by_arith_op"]
+        assert "by_call_kind" not in m
+        if r["method"] == "b0io":
+            continue
+        assert {p["method"] for p in E.read_jsonl(resolve(r["predictions_path"]))} == {RF.X04_BASE_OF[r["method"]]}
+        _, _, meta = TR.load_checkpoint(resolve(r["checkpoint_path"]))
+        assert meta["method"] == r["method"] and meta["schema_versions"]["graph"] == "graph-v2"
+    done = json.loads((clone / "results" / "x04" / "DONE.json").read_text(encoding="utf-8"))
+    assert done["x04_test_rows"] == 10 and done["data"]["tag"] == "mock-io" and set(done["finals"]) == set(RF.X04_METHODS)
+    assert (clone / "results" / "x04" / "vocab.json").exists()
+    boot = json.loads((clone / "results" / "x04" / "bootstrap.json").read_text(encoding="utf-8"))
+    assert sorted(b["other"] for b in boot) == ["b0io", "io-b2", "io-b3"] and {b["base"] for b in boot} == {"io-ssgnn"}
+    sc = json.loads((clone / "results" / "x04" / "shortcuts.json").read_text(encoding="utf-8"))
+    assert set(sc) >= {"train", "val", "verdict"}
+    tables = {p.stem for p in (clone / "results" / "x04" / "tables").glob("*.md")}
+    assert tables == {"x04-main", "x04-bootstrap", "x04-arith", "x04-neutral", "x04-tune", "x04-shortcuts"}
+    main_md = (clone / "results" / "x04" / "tables" / "x04-main.md").read_text(encoding="utf-8")
+    assert "SS-GNN (tràn số)" in main_md and "B0-io (mọi phép số học)" in main_md
+    assert RF.main(["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--mock-dir", str(clone),
+                    "--verify"]) == 0
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    assert (clone / "results" / "registry.csv").read_bytes() == registry
+    with pytest.raises(R.TestLockError):
+        R.check_test_allowed(R.read(clone / "results" / "registry.csv"), method="io-ssgnn", seed=1, final=True)
+    with pytest.raises(R.TestLockError):
+        R.check_test_allowed(R.read(clone / "results" / "registry.csv"), method="b0io", seed=None, final=True)
+
+
+def test_x04_grid_and_test_experiment():
+    assert [p["model"]["num_layers"] for p in RF.grid_points("io-b3", "reduced")] == [0, 0]
+    assert len(RF.grid_points("io-ssgnn", "reduced")) == len(RF.grid_points("io-b2", "reduced")) == 6
+    assert {RF.test_experiment(m) for m in RF.X04_METHODS + ("b0io",)} == {"X4-main"}
+    assert RF.test_experiment("ssgnn") == "E4-main"
+    assert RF._pct(0.125) == "12,5%" and RF._pct(None) == "—"

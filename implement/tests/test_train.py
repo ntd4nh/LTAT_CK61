@@ -139,7 +139,7 @@ def test_tampered_checkpoint_is_rejected(trained, tmp_path, tamper):
     elif tamper == "format":
         ckpt["format"] = "checkpoint-v0"
     else:
-        ckpt["schema_versions"]["graph"] = "graph-v2"
+        ckpt["schema_versions"]["graph"] = "graph-v9"
     path = TR.save_checkpoint(ckpt, tmp_path / "bad.pt")
     with pytest.raises(TR.CheckpointError):
         TR.load_checkpoint(path)

@@ -1,0 +1,16 @@
+a_v04.sol
+   6:19    severity:2   Use of call function with no data            SOLIDITY_CALL_WITHOUT_DATA_om991k                    
+   10:27   severity:2   Use of call function with no data            SOLIDITY_CALL_WITHOUT_DATA_om991k                    
+   1:16    severity:1   Compiler version not fixed                   SOLIDITY_PRAGMAS_VERSION_23fc32                      
+   12:8    severity:1   Revert inside the if-operator                SOLIDITY_REVERT_REQUIRE_c56b12                       
+   12:24   severity:1   Send instead of transfer                     SOLIDITY_SEND_430636                                 
+   6:19    severity:3   Unchecked low-level call                     SOLIDITY_UNCHECKED_CALL_f39eed                       
+   11:19   severity:3   Unchecked low-level call                     SOLIDITY_UNCHECKED_CALL_f39eed                       
+   13:22   severity:3   Unchecked low-level call                     SOLIDITY_UNCHECKED_CALL_f39eed                       
+   4:4     severity:1   Prefer external to public visibility level   SOLIDITY_UNUSED_FUNCTION_SHOULD_BE_EXTERNAL_73ufc1   
+   9:4     severity:1   Prefer external to public visibility level   SOLIDITY_UNUSED_FUNCTION_SHOULD_BE_EXTERNAL_73ufc1   
+   6:19    severity:1   Upgrade code to Solidity 0.5.x               SOLIDITY_UPGRADE_TO_050_83k1no                       
+   10:27   severity:1   Upgrade code to Solidity 0.5.x               SOLIDITY_UPGRADE_TO_050_83k1no                       
+   3:4     severity:1   Implicit visibility level                    SOLIDITY_VISIBILITY_b51ce0                           
+
+? 13 problems (13 errors)

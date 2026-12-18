@@ -7,6 +7,7 @@ Dùng (trong ``implement/``; từ gốc repo thì dùng ``run-full.ps1`` hoặc 
     python -m sbpvd.scripts.run_full --mock --grid smoke         # chạy thử trọn chuỗi trên dữ liệu giả
     python -m sbpvd.scripts.run_full --check                     # kiểm tra kỹ thuật trên dữ liệu thật + ước tính giờ
     python -m sbpvd.scripts.run_full --x01 --grid reduced        # X-01 (RQ3 của bài báo), chạy sau khi E-04 xong
+    python -m sbpvd.scripts.run_full --x08                       # X-08 (SmartCheck), sau khi chạy smartcheck_baseline
 
 **Kiểm tra kỹ thuật (``--check``), chạy trước trên máy sẽ train:** SS-GNN một epoch trên train và val đầy đủ của
 ``data-v1`` (split manifest thật, run ID riêng ``check-…`` trong ``runs/check/``, không ghi registry); nạp lại
@@ -58,6 +59,29 @@ thay cho attention theo loại câu lệnh; cùng đồ thị, đầu phân lo�
 registry. So sánh: B2 − rq3-* chỉ đổi lớp GNN; SS-GNN − rq3-* đổi cả biểu diễn lẫn lớp GNN (như Table 7 của bài báo).
 Kết quả ở ``results/x01/``; cần ``results/DONE.json`` của E-04.
 
+``--x08`` (việc mở rộng X-08, sau E-04): baseline SmartCheck như RQ2 của bài báo (``smartcheck-protocol.md``). Đọc dự
+đoán đã chạy sẵn bằng ``sbpvd.eval.smartcheck_baseline`` (``--x08-dir``: bản chính ``7b02010``; ``--x08-sens-dir``: bản
+phụ npm 2.0.1, có thì dùng), tính chỉ số trên các đồ thị SmartCheck chạy được, mỗi phương pháp một lần qua khóa test
+(``b4``, ``b4e`` là ``X8-main``; ``b4-npm``, ``b4e-npm`` là ``X8-sens``), bootstrap ``SS-GNN − B4`` trên cùng tập con,
+rồi ghi bảng vào ``results/x08/``. Không huấn luyện gì.
+
+``--x05`` (việc mở rộng X-05, sau E-04): cạnh def-use (``def-use-spec.md`` mục 8). Phương pháp ``ssgnn-du`` là SS-GNN
+thêm cạnh def-use D' vào tập láng giềng (``configs/model/ssgnn-du.yaml``), học trên ``data/splits-v2`` (``graph-v2``,
+khóa ``configs/data-v1-du.lock.json``; cùng đồ thị, cùng cách chia và cùng từ vựng với ``data-v1``, đã kiểm lại trước
+khi huấn luyện). Lưới ``full`` như SS-GNN của E-04, chọn final trên validation, 3 seed, mỗi seed chạy test một lần
+(``X5-tune``/``X5-main``). So với SS-GNN của E4-main bằng bootstrap ghép cặp theo seed và luật kết luận chốt trước
+(mục 8.3). Kết quả ở ``results/x05/``. ``--x05 --check``: ước tính thời gian (đo thời gian một lô của ``ssgnn-du`` so với
+SS-GNN trên mọi điểm của lưới, nhân với thời gian huấn luyện thật của SS-GNN ở E-04), không huấn luyện, không đọc test.
+
+``--x04`` (việc mở rộng X-04, sau E-04): tràn số (``overflow-label-spec.md`` mục 11). Ba phương pháp ``io-ssgnn``,
+``io-b2``, ``io-b3`` là SS-GNN, B2, B3 nhị phân (cùng thân cấu hình với ``configs/model/ssgnn|b2|b3.yaml``) học trên
+``data/splits-io`` (``graph-v2`` với ``vulnerability = integer-overflow``, khóa ``configs/data-io-v1.lock.json``), từ vựng
+riêng dựng chỉ từ train của ``data-io-v1`` (``results/x04/vocab.json``). Lưới ``reduced``, chọn final trên validation,
+3 seed, mỗi (phương pháp, seed) chạy test một lần (``X4-tune``/``X4-main``); ``b0io`` (B0-io) chạy một lần. Trước khi
+huấn luyện đo dấu vết của phép gỡ trên train và validation (mục 10). So ``io-ssgnn`` với B0-io, io-b2, io-b3 bằng
+bootstrap; bảng theo phép và theo ``neutral_source``. Kết quả ở ``results/x04/``, không gộp bảng với reentrancy.
+``--x04 --check``: ước tính thời gian, không huấn luyện, không đọc test.
+
 Nhật ký ghi vào ``results/logs/run_full.log``; màn hình in run đang chạy, epoch và thời gian còn lại ước tính.
 """
 
@@ -87,6 +111,10 @@ REPO = ROOT.parent
 REL_BASE = ROOT  # gốc của mọi đường dẫn ghi ra JSON, CSV, log (_rel); test đổi được
 LEARNED = ("ssgnn", "b2", "b3")
 RQ3_METHODS = ("rq3-gcn", "rq3-ggnn", "rq3-gat", "rq3-gatv2")  # X-01: B2 với lớp GNN khác (configs/model/rq3-*.yaml)
+X08_EXPERIMENT = {"b4": "X8-main", "b4e": "X8-main", "b4-npm": "X8-sens", "b4e-npm": "X8-sens"}  # X-08: SmartCheck
+X05_METHOD = "ssgnn-du"  # X-05: SS-GNN thêm cạnh def-use D' (configs/model/ssgnn-du.yaml)
+X04_METHODS = ("io-ssgnn", "io-b2", "io-b3")  # X-04: SS-GNN, B2, B3 nhị phân cho tràn số (configs/model/io-*.yaml)
+X04_BASELINE = "b0io"  # X-04: luật B0-io, báo mọi câu lệnh có phép số học thô (overflow-label-spec.md mục 10)
 SEEDS = (0, 1, 2)
 GRIDS = ("full", "reduced", "smoke")
 DISK_MIN_GB = 5.0  # dự đoán val, test của 63 run khoảng 3,3 GB (đo bằng --check: 44 MB mỗi tập)
@@ -119,12 +147,13 @@ def grid_points(method: str, grid: str) -> list[dict[str, Any]]:
     L = 1 là đúng một lớp như Eq. 1; L ≥ 2 cho nút ảo v_fun, v_loop trả ngữ cảnh về nút câu lệnh."""
     if grid not in GRIDS:
         raise RunFullError(f"lưới {grid!r} không thuộc {GRIDS}")
+    no_graph = method in ("b3", "io-b3")  # B3 (và B3 của X-04): không học trên đồ thị, L = 0
     if grid == "smoke":
-        ks = [0] if method == "b3" else [1, 2]
+        ks = [0] if no_graph else [1, 2]
         return [{"model": {"d_x": 16, "d_h": 16, "num_layers": k, "dropout": 0.1},
                  "train": {"lr": 0.01, "max_epochs": 3, "patience": 2, "batch_size": 32}} for k in ks]
     d_hs, drops = ([64, 128], [0.1, 0.3]) if grid == "full" else ([64], [0.1])
-    ks = [0] if method == "b3" else [1, 2, 3]
+    ks = [0] if no_graph else [1, 2, 3]
     lrs = [0.002, 0.0005]
     return [{"model": {"d_h": d_h, "num_layers": k, "dropout": p}, "train": {"lr": lr}}
             for d_h, k, p, lr in itertools.product(d_hs, ks, drops, lrs)]
@@ -287,9 +316,103 @@ def build_mock_data(out: Path, *, count: int = 160, seed: int = 0) -> dict[str, 
         f.write("graph_id,node_id,auto_label,manual_label,category\n")
         for i, (gid, nid, y) in enumerate(rows):
             f.write(f"{gid},{nid},{y},{1 - y if i % 10 == 0 else y},gia\n")
-    paths = {"splits": splits, "lock": lock_path, "b1": b1, "audit": audit}
+    # SmartCheck giả (X-08): mọi tệp thứ 4 "lỗi"; nút low-level-call-value được báo (B4), thêm transfer (B4e).
+    sc_dirs = {}
+    for name, version in (("smartcheck-test", "7b02010"), ("smartcheck-npm-test", "npm-2.0.1")):
+        d = out / name
+        d.mkdir(parents=True, exist_ok=True)
+        sc_failed = set(test_files[1::4])
+        for method, kinds in (("b4", {"low-level-call-value"}), ("b4e", {"low-level-call-value", "transfer"})):
+            with open(d / f"predictions-{method}.jsonl", "w", encoding="utf-8", newline="\n") as f:
+                for g in test:
+                    if g["file_path"] in sc_failed:
+                        continue
+                    for node in g["nodes"]:
+                        if node["virtual"]:
+                            continue
+                        hit = int(node["call_kind"] in kinds)
+                        f.write(json.dumps({"schema_version": "prediction-v2", "run_id": f"{name}-mock-{method}",
+                                            "method": method, "seed": None, "graph_id": g["graph_id"],
+                                            "node_id": node["id"], "file_path": g["file_path"],
+                                            "contract": g["contract"], "span": node["span"], "score": float(hit),
+                                            "pred": hit, "threshold": 0.5}) + "\n")
+        (d / "failures.jsonl").write_text("".join(json.dumps({"source": fp, "kind": "syntax", "error": "giả"}) + "\n"
+                                                  for fp in sorted(sc_failed)), encoding="utf-8")
+        cov = {"0.8": {"graphs": len(test), "graphs_ok": sum(g["file_path"] not in sc_failed for g in test),
+                       "files": len(test_files), "files_ok": len(test_files) - len(sc_failed)}}
+        (d / "meta.json").write_text(json.dumps({"run_id": f"{name}-mock", "version": version, "java": "giả",
+                                                 "rules_sha256": "giả", "files": len(test_files),
+                                                 "files_ok": len(test_files) - len(sc_failed),
+                                                 "coverage_by_solc_minor": cov}) + "\n", encoding="utf-8")
+        sc_dirs[name] = d
+    # splits-v2 giả (X-05): cùng đồ thị, cùng tập, thêm phần của graph-v2; cạnh def-use giả là cặp (d, u) có đường CFG
+    splits2 = out / "splits-v2"
+    splits2.mkdir(parents=True, exist_ok=True)
+    for s in ("train", "val", "test"):
+        mock.write_jsonl([_mock_graph_v2(g) for g in graphs if part[g["file_path"]] == s], splits2 / f"{s}.jsonl")
+    shutil.copyfile(splits / "manifest.json", splits2 / "manifest.json")
+    lock2 = out / "data-mock-du.lock.json"
+    lock2.write_text(json.dumps(make_lock(splits2, "mock-du"), ensure_ascii=False, indent=1) + "\n", encoding="utf-8",
+                     newline="\n")
+    # data-io-v1 giả (X-04): cùng đồ thị, cùng tập; nhãn tràn số giả (nút nhãn 1 cũ cộng một phép "+"; nút khác có phép
+    # thô với xác suất 1/3, nhãn 0)
+    splits_io = out / "splits-io"
+    splits_io.mkdir(parents=True, exist_ok=True)
+    for s in ("train", "val", "test"):
+        mock.write_jsonl([_mock_graph_io(g) for g in graphs if part[g["file_path"]] == s], splits_io / f"{s}.jsonl")
+    shutil.copyfile(splits / "manifest.json", splits_io / "manifest.json")
+    lock_io = out / "data-mock-io.lock.json"
+    lock_io.write_text(json.dumps(make_lock(splits_io, "mock-io"), ensure_ascii=False, indent=1) + "\n",
+                       encoding="utf-8", newline="\n")
+    paths = {"splits": splits, "lock": lock_path, "b1": b1, "audit": audit, "x08": sc_dirs["smartcheck-test"],
+             "x08_sens": sc_dirs["smartcheck-npm-test"], "x05_splits": splits2, "x05_lock": lock2,
+             "x04_splits": splits_io, "x04_lock": lock_io}
     index.write_text(json.dumps({k: str(v) for k, v in paths.items()}) + "\n", encoding="utf-8")
     return paths
+
+
+def _mock_graph_v2(g: dict[str, Any]) -> dict[str, Any]:
+    """Đồ thị giả ``graph-v2`` từ đồ thị giả ``graph-v1``: mỗi nút sống nhận tối đa hai cạnh def-use tới nút sống đi
+    tới được trên CFG (chọn tất định theo hash), để thỏa bất biến của ``graph-v2``. Không phải def-use thật."""
+    live = {n["id"] for n in g["nodes"] if not n["virtual"] and not n["unreachable"]}
+    succ: dict[int, list[int]] = {}
+    for a, b, _ in g["edges"]:
+        succ.setdefault(a, []).append(b)
+    pairs: set[tuple[int, int]] = set()
+    for d in sorted(live):
+        seen, stack = set(), list(succ.get(d, []))
+        while stack:
+            x = stack.pop()
+            if x not in seen:
+                seen.add(x)
+                stack.extend(succ.get(x, []))
+        targets = sorted(seen & live - {d}, key=lambda u: hashlib.sha256(f"{g['graph_id']}:{d}:{u}".encode()).hexdigest())
+        pairs |= {(d, u) for u in targets[:2]}
+    out = {"schema_version": "graph-v2", "vulnerability": "reentrancy"}
+    out.update({k: v for k, v in g.items() if k != "schema_version"})
+    out["nodes"] = [{**n, "arith_ops": []} for n in g["nodes"]]
+    out["data_edges"] = [list(e) for e in sorted(pairs)]
+    return out
+
+
+def _mock_graph_io(g: dict[str, Any]) -> dict[str, Any]:
+    """Đồ thị giả ``graph-v2`` của tràn số từ đồ thị giả ``graph-v1``: nút nhãn 1 cũ mang phép ``+`` (giữ nhãn 1, đúng
+    luật L2: nhãn 1 chỉ ở nút có ``arith_ops``); nút sống khác mang một phép thô với xác suất 1/3 (tất định theo hash),
+    nhãn 0. Cạnh def-use giả như ``_mock_graph_v2``. Không phải tràn số thật."""
+    out = _mock_graph_v2(g)
+    out["vulnerability"] = "integer-overflow"
+    nodes = []
+    for n in out["nodes"]:
+        ops: list[str] = []
+        if not n["virtual"]:
+            h = int(hashlib.sha256(f"io:{g['graph_id']}:{n['id']}".encode()).hexdigest(), 16)
+            if n["label"] == 1:
+                ops = ["+"]
+            elif h % 3 == 0:
+                ops = [("*", "+", "-")[(h // 3) % 3]]
+        nodes.append({**n, "arith_ops": ops})
+    out["nodes"] = nodes
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -321,6 +444,13 @@ class Ctx:
     stop_after: str | None = None  # chỉ dùng trong test: giả lập bị ngắt ngay sau một bước
     stop_after_epochs: int | None = None  # chỉ dùng trong test: giả lập bị ngắt sau ngần ấy epoch (state.pt đã ghi)
     epochs_this_session: int = 0
+    x08_dir: Path | None = None       # X-08: dự đoán SmartCheck bản chính (smartcheck_baseline)
+    x08_sens_dir: Path | None = None  # X-08: bản phụ npm 2.0.1
+    x05_splits: Path | None = None    # X-05: data/splits-v2 (graph-v2)
+    x05_lock: Path | None = None      # X-05: configs/data-v1-du.lock.json
+    x04_splits: Path | None = None    # X-04: data/splits-io (graph-v2, integer-overflow)
+    x04_lock: Path | None = None      # X-04: configs/data-io-v1.lock.json
+    x04_samples: list[Path] = field(default_factory=list)  # X-04: sample-v2 (neutral_source cho bảng FPR)
 
     @property
     def registry(self) -> Path:
@@ -361,6 +491,11 @@ def _rel(p: Path) -> str:
 
 def _abs(p: str) -> Path:
     return Path(p) if Path(p).is_absolute() else REL_BASE / p
+
+
+def _pct(x: float | None) -> str:
+    """Tỷ lệ dạng phần trăm, dấu phẩy thập phân như các bảng khác (``12,5%``)."""
+    return "—" if x is None else f"{100 * x:.1f}%".replace(".", ",")
 
 
 # ---------------------------------------------------------------------------
@@ -422,18 +557,21 @@ def preflight(ctx: Ctx, *, step: str = "preflight") -> dict[str, Any]:
 # Bước 1: từ vựng, đóng gói train/val
 # ---------------------------------------------------------------------------
 
-def load_data(ctx: Ctx) -> None:
+def load_data(ctx: Ctx, vocab_path: Path | None = None) -> None:
+    """Từ vựng (dựng một lần từ train rồi lưu ở ``vocab_path``, mặc định ``<results>/vocab.json``) và bản đóng gói
+    train, val. X-04 có từ vựng riêng (``results/x04/vocab.json``), dựng chỉ từ train của ``data-io-v1``."""
     from sbpvd.features.vocab import Vocabs, build_vocabs
     from sbpvd.train import train as TR
     from sbpvd.train.packed import PackedGraphs, iter_jsonl
 
     ctx.split_of, ctx.manifest_hash = TR.load_split_manifest(ctx.splits / "manifest.json")
-    vocab_path = ctx.results / "vocab.json"
+    vocab_path = vocab_path or ctx.results / "vocab.json"
     if vocab_path.exists():
         ctx.vocabs = Vocabs.load(vocab_path)
     else:
         ctx.vocabs = build_vocabs(TR.checked_graphs(iter_jsonl(ctx.splits / "train.jsonl"), "train", ctx.split_of),
                                   split="train")
+        vocab_path.parent.mkdir(parents=True, exist_ok=True)
         ctx.vocabs.save(vocab_path)
     for split in ("train", "val"):
         ctx.packed[split] = PackedGraphs.from_file(ctx.splits / f"{split}.jsonl", ctx.vocabs, split=split,
@@ -935,7 +1073,8 @@ def verify(ctx: Ctx) -> dict[str, Any]:
     - checkpoint (nếu có) và tệp dự đoán tồn tại, đúng sha256 ghi trong registry;
     - ``config.yaml`` cạnh checkpoint cho đúng ``config_hash`` và ``architecture`` ghi trong registry;
     - tệp metrics tồn tại, cùng ``run_id``, và sáu cột chỉ số của registry trùng tệp đó;
-    - dòng test chỉ thuộc E4-main (X1-main với phương pháp rq3-* của X-01), có ``final = true``, mỗi (phương pháp,
+    - dòng test chỉ thuộc E4-main (X1-main với rq3-* của X-01; X8-main/X8-sens với b4* của X-08; X5-main với ssgnn-du
+      của X-05; X4-main với io-* và b0io của X-04), có ``final = true``, mỗi (phương pháp,
       seed) đúng một dòng; với phương pháp học, ``config_hash`` trùng cấu hình final trong ``configs/experiments/``
       với seed của dòng (khóa test, P-04 mục 5.2).
 
@@ -987,10 +1126,10 @@ def verify(ctx: Ctx) -> dict[str, Any]:
     for r in tests:
         tag = f"{r['run_id']}/test"
         seen[(r["method"], r["seed"])] = seen.get((r["method"], r["seed"]), 0) + 1
-        want_exp = "X1-main" if r["method"] in RQ3_METHODS else "E4-main"
+        want_exp = test_experiment(r["method"])
         if r["final"] != "true" or r["experiment"] != want_exp:
             issues.append(f"{tag}: dòng test phải là {want_exp} với final = true (đang {r['experiment']}, {r['final']})")
-        if r["method"] in LEARNED + RQ3_METHODS:
+        if r["method"] in LEARNED + RQ3_METHODS + (X05_METHOD,) + X04_METHODS:
             try:
                 doc = load_final(ctx, r["method"])
                 cfg = TR.resolve_config({**doc["config"], "train": {**doc["config"]["train"], "seed": int(r["seed"])}})
@@ -1602,6 +1741,926 @@ def run_x01(ctx: Ctx) -> dict[str, Any]:
         awake.release()
 
 
+def test_experiment(method: str) -> str:
+    """Thí nghiệm duy nhất được phép có dòng test của ``method`` (khóa test, P-04 mục 5.2)."""
+    if method in RQ3_METHODS:
+        return "X1-main"
+    if method in X08_EXPERIMENT:
+        return X08_EXPERIMENT[method]
+    if method == X05_METHOD:
+        return "X5-main"
+    if method in X04_METHODS or method == X04_BASELINE:
+        return "X4-main"
+    return "E4-main"
+
+
+# ---------------------------------------------------------------------------
+# X-08: baseline SmartCheck như RQ2 của bài báo (--x08), sau khi E-04 xong
+# ---------------------------------------------------------------------------
+
+X08_STEPS = ("x08-main", "x08-sens", "x08-bootstrap", "x08-tables")
+
+
+def _x08_sources(ctx: Ctx) -> list[tuple[Path, bool]]:
+    """(thư mục dự đoán, có phải bản phụ không) của các bản SmartCheck đã chạy."""
+    out = []
+    for d, sens in ((ctx.x08_dir, False), (ctx.x08_sens_dir, True)):
+        if d is not None and (d / "meta.json").exists() and (d / "predictions-b4.jsonl").exists():
+            out.append((d, sens))
+    return out
+
+
+def _covered(pred_path: Path) -> set[str]:
+    from sbpvd.eval.metrics import read_jsonl
+
+    return {p["graph_id"] for p in read_jsonl(pred_path)}
+
+
+def x08_eval(ctx: Ctx, src: Path, *, sens: bool) -> dict[str, Any]:
+    """B4, B4e của một bản SmartCheck trên test: một lần qua khóa test, chỉ trên các đồ thị chạy được."""
+    from sbpvd.eval import metrics as E
+    from sbpvd.eval import registry as R
+    from sbpvd.train import train as TR
+
+    meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
+    info: dict[str, Any] = {"dir": _rel(src), "version": meta.get("version")}
+    for m in ("b4", "b4e"):
+        method = f"{m}-npm" if sens else m
+        pred_path = src / f"predictions-{m}.jsonl"
+        preds = E.read_jsonl(pred_path)
+        if not preds or preds[0]["method"] != m:
+            raise RunFullError(f"{_rel(pred_path)}: không có dự đoán {m}")
+        run_id = preds[0]["run_id"]
+        rows = R.read(ctx.registry)
+        if not R.find(rows, run_id=run_id, split="test"):
+            R.check_test_allowed(rows, method=method, seed=None, final=True)  # công cụ cố định: luôn là final
+            covered = {p["graph_id"] for p in preds}
+            graphs = [g for g in TR.read_graphs(ctx.splits / "test.jsonl") if g["graph_id"] in covered]
+            if len(graphs) != len(covered):
+                raise RunFullError(f"{_rel(pred_path)} có đồ thị không thuộc test của data-v1")
+            metrics, _ = E.evaluate(preds, graphs, split="test")
+            mpath = ctx.results / "x08" / f"metrics-{method}-test.json"
+            mpath.parent.mkdir(parents=True, exist_ok=True)
+            mpath.write_text(json.dumps(metrics, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            note = (f"SmartCheck {meta.get('version')} ({', '.join(meta.get('methods', {}).get(m, {}).get('rules', []))}"
+                    f"): chạy được {meta.get('files_ok')}/{meta.get('files')} tệp chứa hàm, {len(graphs)} đồ thị test; "
+                    f"đồ thị có tệp lỗi bị loại khỏi phép so (smartcheck-protocol.md mục 5)")
+            R.append(ctx.registry, registry_row({"commit": TR.git_commit(), "manifest_hash": ctx.manifest_hash,
+                                                 "method": method}, metrics, split="test",
+                                                experiment=X08_EXPERIMENT[method], grid=ctx.grid, final=True,
+                                                metrics_path=mpath, pred_path=pred_path, gnn_type=None, note=note))
+            ctx.log(f"[X-08] {method}: F1 câu lệnh {metrics['statement']['f1']} trên {len(graphs)} đồ thị → registry")
+        info[method] = run_id
+    return info
+
+
+def _counts_on(pred_path: Path, covered: set[str], graphs: list[dict]) -> dict[tuple[str, str], tuple[int, int, int]]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval.metrics import join, read_jsonl
+
+    preds = [p for p in read_jsonl(pred_path) if p["graph_id"] in covered]
+    nodes, _ = join(preds, [g for g in graphs if g["graph_id"] in covered])
+    return A.contract_counts(nodes)
+
+
+def x08_bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
+    """SS-GNN − B4 và SS-GNN − B4e (bản chính), mọi seed của SS-GNN, chỉ trên các đồ thị B4 chạy được."""
+    from sbpvd.train import train as TR
+
+    src = ctx.x08_dir
+    covered = _covered(src / "predictions-b4.jsonl")
+    graphs = TR.read_graphs(ctx.splits / "test.jsonl")
+    counts: dict[str, dict[str, Any]] = {"ssgnn": {}}
+    for row in test_rows(ctx):
+        if row["method"] == "ssgnn":
+            counts["ssgnn"][row["seed"]] = _counts_on(_abs(row["predictions_path"]), covered, graphs)
+    for m in ("b4", "b4e"):
+        counts[m] = {"-": _counts_on(src / f"predictions-{m}.jsonl", covered, graphs)}
+    out = [r for m in ("b4", "b4e") if (r := _paired_bootstrap(counts, "ssgnn", m))]
+    for r in out:
+        r["subset"] = f"{len(covered)} đồ thị test có tệp chứa hàm SmartCheck chạy được"
+    path = ctx.results / "x08" / "bootstrap.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-08] bootstrap: {len(out)} phép so sánh trên {len(covered)} đồ thị → {_rel(path)}")
+    return out
+
+
+def x08_tables(ctx: Ctx) -> dict[str, Any]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import metrics as E
+    from sbpvd.eval import registry as R
+    from sbpvd.train import train as TR
+
+    rows = R.read(ctx.registry)
+    tdir = ctx.results / "x08" / "tables"
+    tdir.mkdir(parents=True, exist_ok=True)
+    covered = _covered(ctx.x08_dir / "predictions-b4.jsonl")
+    graphs = [g for g in TR.read_graphs(ctx.splits / "test.jsonl") if g["graph_id"] in covered]
+    # SS-GNN (E4-main, đã có dự đoán test) chấm lại trên đúng tập con B4 chạy được: không phải lần chạy test mới
+    sub_rows = []
+    for row in test_rows(ctx):
+        if row["method"] != "ssgnn":
+            continue
+        preds = [p for p in E.read_jsonl(_abs(row["predictions_path"])) if p["graph_id"] in covered]
+        tc = float(row["threshold_contract"]) if row["threshold_contract"] else None
+        m, _ = E.evaluate(preds, graphs, split="test", threshold_contract=tc)
+        sub_rows.append({"method": "ssgnn", "seed": row["seed"], "run_id": row["run_id"],
+                         "statement_precision": m["statement"]["precision"], "statement_recall": m["statement"]["recall"],
+                         "statement_f1": m["statement"]["f1"], "statement_pr_auc": m["statement"]["pr_auc"],
+                         "candidate_f1": m["statement_candidates"]["f1"], "contract_f1": m["contract"]["f1"]})
+    sub_rows = [{k: ("" if v is None else str(v)) for k, v in r.items()} for r in sub_rows]
+    x8 = [r for r in R.find(rows, split="test") if r["experiment"] in ("X8-main", "X8-sens")]
+    main_md = (f"Tập con: **{len(graphs)}** đồ thị test có tệp chứa hàm SmartCheck (bản chính) chạy được. Hàng SS-GNN là "
+               f"dự đoán test của E4-main chấm lại trên đúng tập con này (không phải lần chạy test mới). B4-npm, "
+               f"B4e-npm tính trên tập con của bản npm, có thể khác.\n\n"
+               + A.main_table_md(sub_rows + x8, methods=("ssgnn", "b4", "b4e", "b4-npm", "b4e-npm")))
+    cov_md = ("| Phiên bản solc | Đồ thị test | Chạy được (bản chính) | Tệp chứa hàm | Tệp chạy được (bản chính) |"
+              + (" Đồ thị chạy được (npm 2.0.1) |" if ctx.x08_sens_dir and (ctx.x08_sens_dir / "meta.json").exists()
+                 else "") + "\n")
+    sens_cov = {}
+    if ctx.x08_sens_dir and (ctx.x08_sens_dir / "meta.json").exists():
+        sens_cov = json.loads((ctx.x08_sens_dir / "meta.json").read_text(encoding="utf-8")).get(
+            "coverage_by_solc_minor", {})
+    cov_md += "| --- | --- | --- | --- | --- |" + (" --- |" if sens_cov else "") + "\n"
+    meta = json.loads((ctx.x08_dir / "meta.json").read_text(encoding="utf-8"))
+    pct = lambda a, b: f"{a} ({_pct(a / b)})" if b else "—"  # noqa: E731
+    for minor, v in sorted(meta.get("coverage_by_solc_minor", {}).items()):
+        cov_md += (f"| {minor} | {v['graphs']} | {pct(v['graphs_ok'], v['graphs'])} | {v['files']} | "
+                   f"{pct(v['files_ok'], v['files'])} |")
+        if sens_cov:
+            s = sens_cov.get(minor, {"graphs": 0, "graphs_ok": 0})
+            cov_md += f" {pct(s['graphs_ok'], s['graphs'])} |"
+        cov_md += "\n"
+    kind_md = "| `call_kind` | Nhãn 1 / nhãn 0 | B4: P / R / F1 | B4e: P / R / F1 |\n| --- | --- | --- | --- |\n"
+    blocks_by = {}
+    for r in x8:
+        if r["method"] in ("b4", "b4e"):
+            blocks_by[r["method"]] = json.loads(_abs(r["metrics_path"]).read_text(encoding="utf-8")).get(
+                "by_call_kind", {})
+    for kind in sorted(set().union(*[set(b) for b in blocks_by.values()]) if blocks_by else []):
+        cells, support = [], ""
+        for m in ("b4", "b4e"):
+            b = blocks_by.get(m, {}).get(kind)
+            if b is None:
+                cells.append("—")
+                continue
+            support = f"{b['support_pos']} / {b['support_neg']}"
+            cells.append(f"{A._num(b['precision'])} / {A._num(b['recall'])} / {A._num(b['f1'])}")
+        kind_md += f"| `{kind}` | {support} | " + " | ".join(cells) + " |\n"
+    boot = json.loads((ctx.results / "x08" / "bootstrap.json").read_text(encoding="utf-8"))
+    blocks = {"x08-main": main_md, "x08-coverage": cov_md, "x08-callkind": kind_md,
+              "x08-bootstrap": A.bootstrap_table_md(boot)}
+    for name, body in blocks.items():
+        (tdir / f"{name}.md").write_text(body, encoding="utf-8")
+    filled = False
+    if ctx.report is not None and ctx.report.exists():
+        text = ctx.report.read_text(encoding="utf-8")
+        for name in blocks:
+            if f"<!-- AUTO:{name} -->" in text:
+                text = A.replace_block(text, name, (tdir / f"{name}.md").read_text(encoding="utf-8"))
+                filled = True
+        ctx.report.write_text(text, encoding="utf-8", newline="\n")
+    ctx.log(f"[X-08] bảng → {_rel(tdir)}" + (f"; đã điền {ctx.report.name}" if filled else ""))
+    return {"tables": _rel(tdir), "report_filled": filled}
+
+
+def run_x08(ctx: Ctx) -> dict[str, Any]:
+    """X-08 sau E-04: chấm điểm SmartCheck trên test (một lần mỗi phương pháp), bootstrap, bảng. Không huấn luyện."""
+    from sbpvd.eval import registry as R
+
+    started = time.time()
+    if not (ctx.results / "DONE.json").exists():
+        raise RunFullError(f"X-08 chạy sau E-04: chưa có {_rel(ctx.results / 'DONE.json')} (chạy run_full trước)")
+    sources = _x08_sources(ctx)
+    if not sources or sources[0][1]:
+        raise RunFullError(f"chưa có dự đoán SmartCheck bản chính ở {_rel(ctx.x08_dir) if ctx.x08_dir else '?'} "
+                           f"(chạy python -m sbpvd.eval.smartcheck_baseline trước)")
+    from sbpvd.data.dedup_split import verify_lock
+
+    if not ctx.lock.exists():
+        raise RunFullError(f"thiếu tệp khóa dữ liệu {_rel(ctx.lock)}")
+    problems = verify_lock(json.loads(ctx.lock.read_text(encoding="utf-8")), ctx.splits)
+    if problems:
+        raise RunFullError(f"{_rel(ctx.splits)} không khớp {ctx.lock.name}: " + "; ".join(problems[:5]))
+    ctx.manifest_hash = sha256_file(ctx.splits / "manifest.json")
+    if not ctx.step_done("x08-main"):
+        ctx.mark("x08-main", x08_eval(ctx, sources[0][0], sens=False))
+    if len(sources) > 1 and not ctx.step_done("x08-sens"):
+        ctx.mark("x08-sens", x08_eval(ctx, sources[1][0], sens=True))
+    ctx.mark("x08-bootstrap", {"result": len(x08_bootstrap(ctx))})
+    ctx.mark("x08-tables", {"result": x08_tables(ctx)})
+    rows = R.read(ctx.registry)
+    meta = json.loads((ctx.x08_dir / "meta.json").read_text(encoding="utf-8"))
+    done = {"format": "run-full-x08-done-v1", "mock": ctx.mock, "data_manifest_sha256": ctx.manifest_hash,
+            "registry": _rel(ctx.registry),
+            "x08_test_rows": len([r for r in R.find(rows, split="test") if r["experiment"] in ("X8-main", "X8-sens")]),
+            "smartcheck": {"version": meta.get("version"), "java": meta.get("java"),
+                           "rules_sha256": meta.get("rules_sha256"), "files": meta.get("files"),
+                           "files_ok": meta.get("files_ok")},
+            "sens": bool(len(sources) > 1), "steps": sorted(s for s in X08_STEPS if ctx.step_done(s)),
+            "seconds_this_session": round(time.time() - started, 1)}
+    path = ctx.results / "x08" / "DONE.json"
+    path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-08] XONG → {_rel(path)}")
+    return done
+
+
+# ---------------------------------------------------------------------------
+# X-05: cạnh def-use (--x05), sau khi E-04 xong (def-use-spec.md mục 8)
+# ---------------------------------------------------------------------------
+
+X05_STEPS = ("x05-preflight", "x05-vocab", "x05-tune", "x05-select", "x05-main", "x05-compare", "x05-tables")
+X05_BASE = ("ssgnn", "E4-main")
+X05_RULE = ("«Cạnh def-use giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (ssgnn-du − SS-GNN) nằm hẳn trên 0 "
+            "và (b) hiệu dương ở cả 3 seed; «làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy "
+            "khác biệt rõ» (def-use-spec.md mục 8.3, chốt trước khi chạy)")
+
+
+def x05_ctx(ctx: Ctx) -> Ctx:
+    """Ngữ cảnh của X-05: cùng registry, thư mục run, cấu hình final và từ vựng; đọc ``splits-v2`` với khóa riêng."""
+    if ctx.x05_splits is None or ctx.x05_lock is None:
+        raise RunFullError("X-05 cần --x05-splits và --x05-lock")
+    return replace(ctx, splits=ctx.x05_splits, lock=ctx.x05_lock, split_of={}, manifest_hash="", vocabs=None,
+                   packed={})
+
+
+def x05_vocab(ctx: Ctx) -> dict[str, Any]:
+    """Từ vựng dựng lại từ train của ``splits-v2`` phải trùng từ vựng của E-04 (def-use-spec.md mục 8.2): token của nút
+    không đổi, nên ``ssgnn-du`` và SS-GNN dùng cùng một từ vựng."""
+    from sbpvd.features.vocab import Vocabs, build_vocabs
+    from sbpvd.train import train as TR
+    from sbpvd.train.packed import iter_jsonl
+
+    path = ctx.results / "vocab.json"
+    if not path.exists():
+        raise RunFullError(f"thiếu {_rel(path)} của E-04")
+    old = Vocabs.load(path)
+    split_of, _ = TR.load_split_manifest(ctx.splits / "manifest.json")
+    new = build_vocabs(TR.checked_graphs(iter_jsonl(ctx.splits / "train.jsonl"), "train", split_of), split="train")
+    if new.hash != old.hash:
+        raise RunFullError(f"từ vựng dựng lại từ {_rel(ctx.splits / 'train.jsonl')} có hash {new.hash}, khác từ vựng "
+                           f"E-04 {old.hash}: splits-v2 không cùng nội dung nút với data-v1")
+    ctx.log(f"[X-05] từ vựng dựng lại từ splits-v2 trùng từ vựng E-04 ({old.hash})")
+    return {"vocab_hash": old.hash, "rebuilt_from": _rel(ctx.splits / "train.jsonl"), "same_as": _rel(path)}
+
+
+def _x05_tests(ctx: Ctx) -> list[dict[str, str]]:
+    from sbpvd.eval import registry as R
+
+    return [r for r in R.find(R.read(ctx.registry), split="test")
+            if (r["method"], r["experiment"]) in (X05_BASE, (X05_METHOD, "X5-main"))]
+
+
+def _f1(tp: int, fp: int, fn: int) -> float | None:
+    return 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else None
+
+
+def x05_verdict(boot: dict[str, Any] | None, per_seed: dict[str, float | None]) -> str:
+    """Luật kết luận của def-use-spec.md mục 8.3 (chốt trước khi chạy)."""
+    diffs = list(per_seed.values())
+    if boot is None or len(diffs) != len(SEEDS) or any(d is None for d in diffs):
+        return "chưa đủ dữ liệu"
+    if boot["low"] > 0 and all(d > 0 for d in diffs):
+        return "cạnh def-use giúp"
+    if boot["high"] < 0 and all(d < 0 for d in diffs):
+        return "cạnh def-use làm giảm"
+    return "chưa thấy khác biệt rõ"
+
+
+def x05_compare(ctx: Ctx) -> dict[str, Any]:
+    """Hiệu ``ssgnn-du − SS-GNN`` trên cùng tập test: bootstrap ghép cặp theo seed (P-04 mục 7.4), hiệu từng seed, luật
+    kết luận; phân tích phụ (chỉ mô tả): hiệu theo nhóm đồ thị có D' rỗng và khác rỗng, các chỉ số khác của registry."""
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval.metrics import join, read_jsonl
+    from sbpvd.graph.defuse import extra_data_edges
+    from sbpvd.train import train as TR
+
+    graphs = TR.read_graphs(ctx.splits / "test.jsonl")  # graph-v2: nhãn và nút trùng data-v1 (đã đối chiếu)
+    with_extra = {g["graph_id"] for g in graphs if extra_data_edges(g)}
+    tests = _x05_tests(ctx)
+    counts: dict[str, dict[str, Any]] = {}
+    groups: dict[str, dict[str, dict[str, float | None]]] = {}
+    for row in tests:
+        nodes, _ = join(read_jsonl(_abs(row["predictions_path"])), graphs)
+        counts.setdefault(row["method"], {})[row["seed"]] = A.contract_counts(nodes)
+        for name, keep in (("D' khác rỗng", lambda n: n.graph_id in with_extra),
+                           ("D' rỗng", lambda n: n.graph_id not in with_extra)):
+            sel = [n for n in nodes if keep(n)]
+            tp = sum(1 for n in sel if n.pred and n.label == 1)
+            fp = sum(1 for n in sel if n.pred and n.label == 0)
+            fn = sum(1 for n in sel if not n.pred and n.label == 1)
+            groups.setdefault(name, {}).setdefault(row["method"], {})[row["seed"]] = _f1(tp, fp, fn)
+    boot = _paired_bootstrap(counts, X05_METHOD, "ssgnn")
+    by = {(r["method"], r["seed"]): r for r in tests}
+
+    def diff(col: str, seed: str) -> float | None:
+        a, b = by.get((X05_METHOD, seed)), by.get(("ssgnn", seed))
+        if a is None or b is None or a[col] in ("", None) or b[col] in ("", None):
+            return None
+        return float(a[col]) - float(b[col])
+
+    seeds = [str(s) for s in SEEDS]
+    per_seed = {s: diff("statement_f1", s) for s in seeds}
+    secondary = {col: {s: diff(col, s) for s in seeds}
+                 for col in ("statement_precision", "statement_recall", "statement_pr_auc", "candidate_f1", "contract_f1")}
+    group_diff = {}
+    for name, per in groups.items():
+        vals = {s: (per.get(X05_METHOD, {}).get(s), per.get("ssgnn", {}).get(s)) for s in seeds}
+        group_diff[name] = {s: (a - b if a is not None and b is not None else None) for s, (a, b) in vals.items()}
+    out = {"base": "ssgnn (E4-main)", "other": f"{X05_METHOD} (X5-main)", "bootstrap": boot, "per_seed_f1_diff": per_seed,
+           "rule": X05_RULE, "verdict": x05_verdict(boot, per_seed),
+           "secondary": {"note": "chỉ mô tả, không dùng để kết luận (mục 8.3)", "diff_by_seed": secondary,
+                         "groups": {"graphs_with_extra_edges": len(with_extra), "graphs": len(graphs),
+                                    "f1_diff_by_seed": group_diff}}}
+    path = ctx.results / "x05" / "compare.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-05] so sánh với SS-GNN: {out['verdict']} → {_rel(path)}")
+    return out
+
+
+def x05_tables(ctx: Ctx) -> dict[str, Any]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+
+    rows = R.read(ctx.registry)
+    tests = _x05_tests(ctx)
+    cmp_ = json.loads((ctx.results / "x05" / "compare.json").read_text(encoding="utf-8"))
+    boot = [cmp_["bootstrap"]] if cmp_["bootstrap"] else []
+    doc = load_final(ctx, X05_METHOD)
+    n = len({r["run_id"] for r in R.find(rows, split="val", experiment="X5-tune") if r["method"] == X05_METHOD})
+    tune_md = (f"Lưới: **{ctx.grid}**" + (" — dữ liệu giả, chỉ để chạy thử" if ctx.mock else "") + ".\n\n"
+               "| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |\n| --- | --- | --- | --- |\n"
+               f"| {A.METHOD_NAMES[X05_METHOD]} | {n} | {A._num(doc['val_statement_f1'])} | `{doc['selected_from']}` |\n")
+    seeds = sorted(cmp_["per_seed_f1_diff"])
+    verdict_md = ("| Seed | " + " | ".join(seeds) + " |\n| --- |" + " --- |" * len(seeds) + "\n"
+                  "| Hiệu F1 câu lệnh (ssgnn-du − SS-GNN) | "
+                  + " | ".join(A._num(cmp_["per_seed_f1_diff"][s]) for s in seeds) + " |\n\n"
+                  + (f"Khoảng bootstrap 95% (gộp {boot[0]['seeds']} seed): [{A._num(boot[0]['low'])}; "
+                     f"{A._num(boot[0]['high'])}], trung bình {A._num(boot[0]['mean'])}.\n\n" if boot else "")
+                  + f"**Kết luận theo luật chốt trước: {cmp_['verdict']}.** {cmp_['rule']}.\n")
+    g = cmp_["secondary"]["groups"]
+    groups_md = (f"Chỉ mô tả, không dùng để kết luận. {g['graphs_with_extra_edges']}/{g['graphs']} đồ thị test có ít "
+                 f"nhất một cạnh D'.\n\n| Nhóm đồ thị | " + " | ".join(f"seed {s}" for s in seeds) + " |\n| --- |"
+                 + " --- |" * len(seeds) + "\n")
+    for name, per in g["f1_diff_by_seed"].items():
+        groups_md += f"| {name} | " + " | ".join(A._num(per.get(s)) for s in seeds) + " |\n"
+    blocks = {"x05-main": A.main_table_md(tests, methods=("ssgnn", X05_METHOD)), "x05-bootstrap": A.bootstrap_table_md(boot),
+              "x05-verdict": verdict_md, "x05-groups": groups_md, "x05-tune": tune_md}
+    tdir, fdir = ctx.results / "x05" / "tables", ctx.results / "x05" / "figures"
+    tdir.mkdir(parents=True, exist_ok=True)
+    fdir.mkdir(parents=True, exist_ok=True)
+    for name, body in blocks.items():
+        (tdir / f"{name}.md").write_text(body, encoding="utf-8")
+    if boot:
+        (fdir / "bootstrap.svg").write_text(A.forest_svg(boot, title="X-05: hiệu F1 mức câu lệnh, khoảng bootstrap 95%"),
+                                            encoding="utf-8")
+    filled = False
+    if ctx.report is not None and ctx.report.exists():
+        text = ctx.report.read_text(encoding="utf-8")
+        for name in blocks:
+            if f"<!-- AUTO:{name} -->" in text:
+                text = A.replace_block(text, name, (tdir / f"{name}.md").read_text(encoding="utf-8"))
+                filled = True
+        ctx.report.write_text(text, encoding="utf-8", newline="\n")
+    ctx.log(f"[X-05] bảng → {_rel(tdir)}" + (f"; đã điền {ctx.report.name}" if filled else ""))
+    return {"tables": _rel(tdir), "figures": _rel(fdir), "report_filled": filled}
+
+
+def run_x05(ctx: Ctx) -> dict[str, Any]:
+    """X-05 sau E-04: ``ssgnn-du`` trên ``splits-v2``, cùng registry, khóa test, cách chọn final và seed với E-04."""
+    from sbpvd.eval import registry as R
+
+    started = time.time()
+    if not ctx.mock and ctx.grid != "full":
+        raise RunFullError("X-05 dùng lưới full như SS-GNN của E-04 (def-use-spec.md mục 8.3): chạy với --grid full")
+    if not (ctx.results / "DONE.json").exists():
+        raise RunFullError(f"X-05 chạy sau E-04: chưa có {_rel(ctx.results / 'DONE.json')} (chạy run_full trước)")
+    load_final(ctx, "ssgnn")
+    c = x05_ctx(ctx)
+    awake = KeepAwake(c.log)
+    try:
+        info = preflight(c, step="x05-preflight")
+        c.mark("x05-preflight", info)
+        if not c.step_done("x05-vocab"):
+            c.mark("x05-vocab", x05_vocab(c))
+        load_data(c)
+        if not c.packed["train"].has_data_edges:
+            raise RunFullError(f"{_rel(c.splits)} không phải graph-v2 (bản đóng gói không có cạnh def-use)")
+        tuned = tune(c, (X05_METHOD,), experiment="X5-tune", prefix="x05-tune")
+        c.mark("x05-tune", {m: [{k: r[k] for k in ("run_id", "val_f1", "config_hash")} for r in v]
+                            for m, v in tuned.items()})
+        finals = select_final(c, tuned)
+        c.mark("x05-select", {m: {k: d[k] for k in ("selected_from", "val_statement_f1", "config_hash")}
+                              for m, d in finals.items()})
+        c.mark("x05-main", main_runs(c, (X05_METHOD,), experiment="X5-main", prefix="x05-main"))
+        cmp_ = x05_compare(c)
+        c.mark("x05-compare", {"verdict": cmp_["verdict"]})
+        c.mark("x05-tables", {"result": x05_tables(c)})
+        rows = R.read(c.registry)
+        lock = json.loads(c.lock.read_text(encoding="utf-8"))
+        done = {"format": "run-full-x05-done-v1", "grid": c.grid, "mock": c.mock, "device": c.device,
+                "data": {"tag": lock.get("tag"), "lock": _rel(c.lock), "manifest_sha256": lock["manifest"]["sha256"]},
+                "registry": _rel(c.registry),
+                "x05_test_rows": len(R.find(rows, split="test", experiment="X5-main")),
+                "final": load_final(c, X05_METHOD)["selected_from"], "verdict": cmp_["verdict"],
+                "steps": sorted(s for s in X05_STEPS if c.step_done(s)),
+                "seconds_this_session": round(time.time() - started, 1)}
+        path = c.results / "x05" / "DONE.json"
+        path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        c.log(f"[X-05] XONG → {_rel(path)}")
+        return done
+    finally:
+        awake.release()
+
+
+def _e04_ssgnn_seconds(ctx: Ctx) -> list[dict[str, Any]]:
+    """Thời gian huấn luyện thật của các run SS-GNN ở E-04 (E4-tune và seed 1, 2 của E4-main), đọc ở train_log."""
+    return _e04_run_seconds(ctx, "ssgnn")
+
+
+def x05_check(ctx: Ctx) -> dict[str, Any]:
+    """Ước tính thời gian X-05, không huấn luyện thật, không đọc test, không ghi registry: đo thời gian một lô của
+    ``ssgnn-du`` và SS-GNN trên cùng bản đóng gói ``splits-v2`` cho mọi (d_h, L) của lưới full, rồi nhân tỉ lệ với
+    thời gian huấn luyện thật của từng run SS-GNN ở E-04 (cùng số epoch). Kết quả: ``results/x05/check.json``."""
+    started = time.time()
+    c = x05_ctx(ctx)
+    info: dict[str, Any] = {"format": "x05-check-v1", "mock": c.mock,
+                            "note": "Ước tính, không phải kết quả: giả định mỗi run ssgnn-du chạy đúng số epoch của run "
+                                    "SS-GNN cùng điểm lưới ở E-04 [ĐX]."}
+    info["preflight"] = preflight(c, step="x05-check")
+    t0 = time.perf_counter()
+    load_data(c)
+    info["load_seconds"] = round(time.perf_counter() - t0, 1)
+    train = c.packed["train"]
+    if not train.has_data_edges:
+        raise RunFullError(f"{_rel(c.splits)} không phải graph-v2 (bản đóng gói không có cạnh def-use)")
+    info["data"] = {"train_graphs": len(train), "val_graphs": len(c.packed["val"]),
+                    "train_extra_edges": int(train.d_off[-1]), "train_cfg_edges": int(train.e_off[-1]),
+                    "packed_mb": round((train.nbytes() + c.packed["val"].nbytes()) / 2**20, 1)}
+    grid = "smoke" if c.mock else "full"  # dữ liệu giả: E-04 giả chạy lưới smoke
+    combos = {(p["model"]["d_h"], p["model"]["num_layers"]): p for p in grid_points(X05_METHOD, grid)}
+    ratio: dict[tuple[int, int], float] = {}
+    du_s: dict[tuple[int, int], float] = {}
+    ms: dict[str, float] = {}
+    for (d_h, k), point in sorted(combos.items()):
+        a = batch_seconds(c, make_config("ssgnn", point))
+        b = batch_seconds(c, make_config(X05_METHOD, point))
+        ratio[(d_h, k)] = b / a
+        du_s[(d_h, k)] = b
+        ms[f"d_h={d_h}/K={k}"] = {"ssgnn": round(a * 1000, 1), X05_METHOD: round(b * 1000, 1), "ratio": round(b / a, 3)}
+        c.log(f"[X-05 check] d_h={d_h} K={k}: SS-GNN {a * 1000:.0f} ms/lô, ssgnn-du {b * 1000:.0f} ms/lô "
+              f"(×{b / a:.2f})")
+    runs = _e04_ssgnn_seconds(c)
+    tech = c.results / "check" / "technical-check.json"
+    pe = None
+    if tech.exists():
+        t = json.loads(tech.read_text(encoding="utf-8"))
+        pe = t["run"]["predict_val_seconds"] + t["run"]["evaluate_val_seconds"]
+    base_s = sum(r["seconds"] for r in runs)
+    if not runs:
+        raise RunFullError(f"không có run SS-GNN nào của E-04 có train_log trong {_rel(c.runs)}: không ước tính được")
+    mean_ratio = statistics.mean(ratio.values())
+    est_s = sum(r["seconds"] * ratio.get((r["d_h"], r["num_layers"]), mean_ratio) for r in runs)
+    evals = len(grid_points(X05_METHOD, grid)) + 2 + len(SEEDS)  # val mỗi điểm lưới, val seed 1–2, test 3 seed
+    info["timing"] = {"device": c.device, "ms_per_batch": ms, "e04_ssgnn_runs": len(runs),
+                      "e04_ssgnn_train_seconds": round(base_s, 1), "x05_train_seconds": round(est_s, 1),
+                      "predict_eval_seconds_per_split": pe, "evaluations": evals}
+    total = est_s + (pe or 0.0) * evals + info["load_seconds"]
+    info["estimate_seconds"] = round(total, 1)
+    info["estimate_note"] = ("Huấn luyện: thời gian thật của " + str(len(runs)) + " run SS-GNN ở E-04 nhân tỉ lệ thời gian "
+                             "một lô đo trên máy này; cộng dự đoán + E-01 cho " + str(evals) + " lần đánh giá (đo ở "
+                             "results/check/technical-check.json) và thời gian nạp dữ liệu. E-04 chạy trên GPU; chạy X-05 "
+                             "trên thiết bị khác thì ước tính không còn đúng.")
+    cal = _device_calibration(c, info["preflight"])
+    mean_b = statistics.mean(du_s.values())
+    dev_train = sum(r["epochs"] * -(-len(train) // r["batch_size"]) * du_s.get((r["d_h"], r["num_layers"]), mean_b)
+                    for r in runs) * cal["calibration"]
+    dev_total = dev_train + (pe or 0.0) * evals + info["load_seconds"]
+    info["this_device"] = {"device": c.device, "gpu": (info["preflight"].get("gpu") or {}).get("name"),
+                           "calibration": cal, "train_seconds": round(dev_train, 1), "estimate_seconds": round(dev_total, 1),
+                           "note": "Cho chính thiết bị đang chạy: mỗi run ssgnn-du chạy đúng số epoch của run SS-GNN cùng "
+                                   "điểm lưới ở E-04, mỗi epoch = số lô × thời gian một lô đo ở đây × hệ số hiệu chỉnh "
+                                   "(epoch thật / ước tính theo lô) của technical-check.json nếu đo trên cùng GPU [ĐX]."}
+    info["seconds"] = round(time.time() - started, 1)
+    out = c.results / "x05" / "check.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    c.log(f"[X-05 check] ước tính X-05 theo máy của E-04: {fmt_seconds(total)}; trên thiết bị này "
+          f"({info['this_device']['gpu'] or c.device}): {fmt_seconds(dev_total)} → {_rel(out)}")
+    return info
+
+
+# ---------------------------------------------------------------------------
+# X-04: tràn số (--x04), mô hình nhị phân riêng trên data-io-v1, sau khi E-04 xong
+# ---------------------------------------------------------------------------
+
+X04_STEPS = ("x04-preflight", "x04-shortcuts", "x04-tune", "x04-select", "x04-main", "x04-baseline", "x04-analyses",
+             "x04-bootstrap", "x04-tables")
+X04_COMPARE = X04_METHODS + (X04_BASELINE,)
+X04_BASE_OF = {"io-ssgnn": "ssgnn", "io-b2": "b2", "io-b3": "b3"}  # cấu hình gốc cùng thân (configs/model/io-*.yaml)
+
+
+def x04_ctx(ctx: Ctx) -> Ctx:
+    """Ngữ cảnh của X-04: cùng registry, thư mục run, cấu hình final và khóa test với E-04; đọc ``data-io-v1`` với khóa
+    riêng và mẫu ``sample-v2`` riêng (cho bảng cảnh báo nhầm theo ``neutral_source``)."""
+    if ctx.x04_splits is None or ctx.x04_lock is None:
+        raise RunFullError("X-04 cần --x04-splits và --x04-lock")
+    return replace(ctx, splits=ctx.x04_splits, lock=ctx.x04_lock, samples=list(ctx.x04_samples), split_of={},
+                   manifest_hash="", vocabs=None, packed={})
+
+
+def x04_vocab_path(ctx: Ctx) -> Path:
+    return ctx.results / "x04" / "vocab.json"
+
+
+def _x04_load(c: Ctx, vocab_path: Path) -> None:
+    load_data(c, vocab_path=vocab_path)
+    vuln = c.packed["train"].meta.get("vulnerability")
+    if vuln != "integer-overflow":
+        raise RunFullError(f"{_rel(c.splits)} không phải dữ liệu tràn số (vulnerability = {vuln!r}, cần graph-v2 với "
+                           "integer-overflow)")
+
+
+def x04_shortcuts(ctx: Ctx) -> dict[str, Any]:
+    """Dấu vết của phép gỡ trên train và validation (overflow-label-spec.md mục 10; không đọc test): tỷ lệ ngoặc, ép
+    kiểu, dạng ``x = x op y`` ở nút nhãn 1 so với nút ứng viên nhãn 0, và F1 của luật «x = x op y» trên tập ứng viên."""
+    from sbpvd.eval import io_shortcuts as IS
+    from sbpvd.train.packed import iter_jsonl
+
+    out: dict[str, Any] = {split: IS.measure(iter_jsonl(ctx.splits / f"{split}.jsonl")) for split in ("train", "val")}
+    out["rule_limit"] = IS.RULE_LIMIT
+    out["verdict"] = IS.verdict(out["val"])
+    path = ctx.results / "x04" / "shortcuts.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-04] dấu vết của phép gỡ (train, val) → {_rel(path)}: {out['verdict']}")
+    return {"val_rule_f1": out["val"]["self_assign_rule"]["f1"], "verdict": out["verdict"]}
+
+
+def x04_baseline(ctx: Ctx) -> dict[str, Any]:
+    """B0-io trên val và test của ``data-io-v1``, một lần (luật cố định, không có siêu tham số: luôn là final)."""
+    from sbpvd.eval import heuristic_baseline as HB
+    from sbpvd.eval import metrics as E
+    from sbpvd.eval import registry as R
+    from sbpvd.train import train as TR
+
+    run_id = f"{X04_BASELINE}-mock" if ctx.mock else f"{X04_BASELINE}-data-io-v1"
+    commit = TR.git_commit()
+    for split in ("val", "test"):
+        rows = R.read(ctx.registry)
+        if R.find(rows, run_id=run_id, split=split):
+            continue
+        if split == "test":
+            R.check_test_allowed(rows, method=X04_BASELINE, seed=None, final=True)
+        out = ctx.runs / run_id / "predictions" / f"{split}.jsonl"
+        HB.write_predictions([ctx.splits / f"{split}.jsonl"], X04_BASELINE, run_id, out)
+        metrics, _ = E.evaluate(E.read_jsonl(out), TR.read_graphs(ctx.splits / f"{split}.jsonl"), split=split)
+        mpath = ctx.runs / run_id / f"metrics-{split}.json"
+        mpath.write_text(json.dumps(metrics, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        R.append(ctx.registry, registry_row({"commit": commit, "manifest_hash": ctx.manifest_hash}, metrics,
+                                            split=split, experiment="X4-main", grid=ctx.grid, final=True,
+                                            metrics_path=mpath, pred_path=out, gnn_type=None,
+                                            note="luật cố định B0-io (overflow-label-spec.md mục 10), không học"))
+    ctx.log(f"[X-04] B0-io: {run_id} trên val và test → registry")
+    return {"run_id": run_id}
+
+
+def _x04_tests(ctx: Ctx) -> list[dict[str, str]]:
+    from sbpvd.eval import registry as R
+
+    return [r for r in R.find(R.read(ctx.registry), split="test", experiment="X4-main") if r["method"] in X04_COMPARE]
+
+
+def x04_analyses(ctx: Ctx) -> dict[str, Any]:
+    """F1 theo phép (``by_arith_op`` của tệp metrics) và tỷ lệ cảnh báo nhầm trên nút nhãn 0 theo ``neutral_source``
+    (mẫu ``stripped`` thành nhóm riêng), cho mọi dòng test của X4-main."""
+    from sbpvd.eval import analysis as AN
+    from sbpvd.eval.metrics import read_jsonl
+    from sbpvd.train import train as TR
+
+    nodes = AN.node_table(TR.read_graphs(ctx.splits / "test.jsonl"))
+    source_of = AN.neutral_sources(ctx.samples, {n["sample_id"] for n in nodes.values()})
+    out: dict[str, Any] = {"samples": [_rel(p) for p in ctx.samples if p.exists()], "break": {}}
+    for row in _x04_tests(ctx):
+        metrics = json.loads(_abs(row["metrics_path"]).read_text(encoding="utf-8"))
+        key = f"{row['method']}:{row['seed'] or '-'}"
+        out["break"][key] = {"run_id": row["run_id"], "by_arith_op": metrics.get("by_arith_op", {}),
+                             "neutral_fpr": AN.neutral_fpr(read_jsonl(_abs(row["predictions_path"])), nodes, source_of)}
+    path = ctx.results / "x04" / "analysis.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-04] phân tích theo phép và theo neutral_source ({len(out['break'])} dòng test) → {_rel(path)}")
+    return {"rows": len(out["break"]), "samples": len(out["samples"])}
+
+
+def x04_bootstrap(ctx: Ctx) -> list[dict[str, Any]]:
+    """Hiệu F1 mức câu lệnh ``io-ssgnn − {B0-io, io-b2, io-b3}``, bootstrap theo hợp đồng, ghép cặp theo seed."""
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval.metrics import join, read_jsonl
+    from sbpvd.train import train as TR
+
+    graphs = TR.read_graphs(ctx.splits / "test.jsonl")
+    counts: dict[str, dict[str, Any]] = {}
+    for row in _x04_tests(ctx):
+        nodes, _ = join(read_jsonl(_abs(row["predictions_path"])), graphs)
+        counts.setdefault(row["method"], {})[row["seed"] or "-"] = A.contract_counts(nodes)
+    out = [r for other in (X04_BASELINE, "io-b2", "io-b3") if (r := _paired_bootstrap(counts, "io-ssgnn", other))]
+    path = ctx.results / "x04" / "bootstrap.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ctx.log(f"[X-04] bootstrap: {len(out)} phép so sánh → {_rel(path)}")
+    return out
+
+
+def _x04_break_md(analysis: dict[str, Any]) -> tuple[str, str]:
+    """(bảng F1 theo phép, bảng cảnh báo nhầm theo ``neutral_source``): trung bình ± độ lệch chuẩn qua seed."""
+    from sbpvd.eval import aggregate as A
+
+    brk = analysis.get("break", {})
+    methods = [m for m in X04_COMPARE if any(k.split(":")[0] == m for k in brk)]
+    names = [A.METHOD_NAMES.get(m, m) for m in methods]
+    head = " | ".join(names) + " |\n| --- | " + " | ".join("---" for _ in methods) + " |\n"
+    ops = [op for op in ("+", "-", "*") if any(op in v.get("by_arith_op", {}) for v in brk.values())]
+    arith = ("F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / nhãn 0 trong ngoặc). Một câu lệnh có "
+             "nhiều phép được tính ở mọi phép nó có.\n\n| Phép | " + head)
+    for op in ops:
+        cells, support = [], ""
+        for m in methods:
+            runs = [v["by_arith_op"].get(op, {}) for k, v in sorted(brk.items()) if k.split(":")[0] == m]
+            cells.append(A._cell([r.get("f1") for r in runs]))
+            if runs and runs[0] and not support:
+                support = f" ({runs[0].get('support_pos', 0)} / {runs[0].get('support_neg', 0)})"
+        arith += f"| `{op}`{support} | " + " | ".join(cells) + " |\n"
+    sources = sorted({s for v in brk.values() for s in v.get("neutral_fpr", {})})
+    neutral = ("Tỷ lệ cảnh báo nhầm trên nút nhãn 0 (FP / số nút nhãn 0) theo `neutral_source` của mẫu; `stripped` là "
+               "các câu lệnh khác trong hàm đã gỡ R2.\n\n| Nguồn | " + head)
+    for src in sources:
+        cells, neg = [], ""
+        for m in methods:
+            runs = [v["neutral_fpr"].get(src, {}) for k, v in sorted(brk.items()) if k.split(":")[0] == m]
+            cells.append(A._cell([r.get("fpr") for r in runs]))
+            if runs and runs[0] and not neg:
+                neg = f" ({runs[0].get('negatives', 0)} nút)"
+        neutral += f"| `{src}`{neg} | " + " | ".join(cells) + " |\n"
+    return arith, neutral
+
+
+def _x04_shortcuts_md(sc: dict[str, Any]) -> str:
+    names = {"paren": "Có ngoặc `( … )`", "cast": "Có ép kiểu `T(…)`", "self_assign": "Dạng `x = x op y`"}
+    md = ("| Dấu vết | Train: nhãn 1 | Train: ứng viên nhãn 0 | Val: nhãn 1 | Val: ứng viên nhãn 0 |\n"
+          "| --- | --- | --- | --- | --- |\n")
+    for t, name in names.items():
+        tr, va = sc["train"]["traces"][t], sc["val"]["traces"][t]
+        md += (f"| {name} | {_pct(tr['label1'])} | {_pct(tr['label0'])} | {_pct(va['label1'])} | "
+               f"{_pct(va['label0'])} |\n")
+    rule = sc["val"]["self_assign_rule"]
+    from sbpvd.eval import aggregate as A
+
+    md += (f"\nLuật «câu lệnh dạng `x = x op y` thì nhãn 1» trên tập ứng viên của validation "
+           f"({sc['val']['positives']} nút nhãn 1, {sc['val']['negatives']} nút nhãn 0): P {A._num(rule['precision'])}, "
+           f"R {A._num(rule['recall'])}, F1 {A._num(rule['f1'])}. {sc['verdict']}\n")
+    return md
+
+
+def x04_tables(ctx: Ctx) -> dict[str, Any]:
+    from sbpvd.eval import aggregate as A
+    from sbpvd.eval import registry as R
+
+    rows = R.read(ctx.registry)
+    tests = _x04_tests(ctx)
+    boot = json.loads((ctx.results / "x04" / "bootstrap.json").read_text(encoding="utf-8"))
+    analysis = json.loads((ctx.results / "x04" / "analysis.json").read_text(encoding="utf-8"))
+    sc = json.loads((ctx.results / "x04" / "shortcuts.json").read_text(encoding="utf-8"))
+    tune_rows = R.find(rows, split="val", experiment="X4-tune")
+    tune_md = (f"Lưới: **{ctx.grid}**" + (" (lưới thu gọn của P-04 mục 6.1)" if ctx.grid == "reduced" else "")
+               + (" — dữ liệu giả, chỉ để chạy thử" if ctx.mock else "") + ".\n\n"
+               "| Phương pháp | Số cấu hình đã thử | F1 val tốt nhất | Run được chọn |\n| --- | --- | --- | --- |\n")
+    for m in X04_METHODS:
+        doc = load_final(ctx, m)
+        n = len({r["run_id"] for r in tune_rows if r["method"] == m})
+        tune_md += f"| {A.METHOD_NAMES[m]} | {n} | {A._num(doc['val_statement_f1'])} | `{doc['selected_from']}` |\n"
+    arith_md, neutral_md = _x04_break_md(analysis)
+    blocks = {"x04-main": A.main_table_md(tests, methods=X04_COMPARE), "x04-bootstrap": A.bootstrap_table_md(boot),
+              "x04-arith": arith_md, "x04-neutral": neutral_md, "x04-tune": tune_md,
+              "x04-shortcuts": _x04_shortcuts_md(sc)}
+    tdir, fdir = ctx.results / "x04" / "tables", ctx.results / "x04" / "figures"
+    tdir.mkdir(parents=True, exist_ok=True)
+    fdir.mkdir(parents=True, exist_ok=True)
+    for name, body in blocks.items():
+        (tdir / f"{name}.md").write_text(body, encoding="utf-8")
+    items = []
+    for m in X04_COMPARE:
+        vals = [A._f(r, "statement_f1") for r in tests if r["method"] == m]
+        if vals:
+            mean, sd, _ = A.mean_sd(vals)
+            items.append((A.METHOD_NAMES[m], mean, sd))
+    (fdir / "f1-statement.svg").write_text(
+        A.bar_svg(items, title="X-04 (tràn số): F1 mức câu lệnh trên test (trung bình ± độ lệch chuẩn qua seed)"),
+        encoding="utf-8")
+    if boot:
+        (fdir / "bootstrap.svg").write_text(
+            A.forest_svg(boot, title="X-04 (tràn số): hiệu F1 mức câu lệnh, khoảng bootstrap 95%"), encoding="utf-8")
+    filled = False
+    if ctx.report is not None and ctx.report.exists():
+        text = ctx.report.read_text(encoding="utf-8")
+        for name in blocks:
+            if f"<!-- AUTO:{name} -->" in text:
+                text = A.replace_block(text, name, (tdir / f"{name}.md").read_text(encoding="utf-8"))
+                filled = True
+        ctx.report.write_text(text, encoding="utf-8", newline="\n")
+    ctx.log(f"[X-04] bảng → {_rel(tdir)}, hình → {_rel(fdir)}" + (f"; đã điền {ctx.report.name}" if filled else ""))
+    return {"tables": _rel(tdir), "figures": _rel(fdir), "report_filled": filled}
+
+
+def run_x04(ctx: Ctx) -> dict[str, Any]:
+    """X-04 sau E-04: io-ssgnn, io-b2, io-b3 và B0-io trên ``data-io-v1``, cùng registry, khóa test, cách chọn final
+    và seed với E-04; lưới thu gọn (overflow-label-spec.md mục 11). Kết quả ở ``results/x04/``."""
+    from sbpvd.eval import registry as R
+
+    started = time.time()
+    if not ctx.mock and ctx.grid != "reduced":
+        raise RunFullError("X-04 dùng lưới thu gọn (overflow-label-spec.md mục 11): chạy với --grid reduced")
+    if not (ctx.results / "DONE.json").exists():
+        raise RunFullError(f"X-04 chạy sau E-04: chưa có {_rel(ctx.results / 'DONE.json')} (chạy run_full trước)")
+    c = x04_ctx(ctx)
+    awake = KeepAwake(c.log)
+    try:
+        info = preflight(c, step="x04-preflight")
+        c.mark("x04-preflight", info)
+        _x04_load(c, x04_vocab_path(c))
+        if not c.step_done("x04-shortcuts"):
+            c.mark("x04-shortcuts", x04_shortcuts(c))
+        tuned = tune(c, X04_METHODS, experiment="X4-tune", prefix="x04-tune")
+        c.mark("x04-tune", {m: [{k: r[k] for k in ("run_id", "val_f1", "config_hash")} for r in v]
+                            for m, v in tuned.items()})
+        finals = select_final(c, tuned)
+        c.mark("x04-select", {m: {k: d[k] for k in ("selected_from", "val_statement_f1", "config_hash")}
+                              for m, d in finals.items()})
+        c.mark("x04-main", main_runs(c, X04_METHODS, experiment="X4-main", prefix="x04-main"))
+        c.mark("x04-baseline", x04_baseline(c))
+        c.mark("x04-analyses", {"result": x04_analyses(c)})
+        c.mark("x04-bootstrap", {"result": len(x04_bootstrap(c))})
+        c.mark("x04-tables", {"result": x04_tables(c)})
+        rows = R.read(c.registry)
+        lock = json.loads(c.lock.read_text(encoding="utf-8"))
+        done = {"format": "run-full-x04-done-v1", "grid": c.grid, "mock": c.mock, "device": c.device,
+                "data": {"tag": lock.get("tag"), "lock": _rel(c.lock), "manifest_sha256": lock["manifest"]["sha256"]},
+                "vocab": {"path": _rel(x04_vocab_path(c)), "hash": c.vocabs.hash}, "registry": _rel(c.registry),
+                "x04_test_rows": len(R.find(rows, split="test", experiment="X4-main")),
+                "finals": {m: load_final(c, m)["selected_from"] for m in X04_METHODS},
+                "shortcuts": c.info("x04-shortcuts")["verdict"],
+                "steps": sorted(s for s in X04_STEPS if c.step_done(s)),
+                "seconds_this_session": round(time.time() - started, 1)}
+        path = c.results / "x04" / "DONE.json"
+        path.write_text(json.dumps(done, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        c.log(f"[X-04] XONG → {_rel(path)}")
+        return done
+    finally:
+        awake.release()
+
+
+def _e04_run_seconds(ctx: Ctx, method: str) -> list[dict[str, Any]]:
+    """Thời gian huấn luyện thật của các run ``method`` ở E-04 (E4-tune và seed 1, 2 của E4-main), đọc ở train_log."""
+    from sbpvd.eval import registry as R
+
+    out = []
+    for r in R.read(ctx.registry):
+        if r["method"] != method or r["split"] != "val" or r["experiment"] not in ("E4-tune", "E4-main"):
+            continue
+        run_dir = ctx.runs / r["run_id"]
+        log_path, cfg_path = run_dir / "train_log.jsonl", run_dir / "config.yaml"
+        if not log_path.exists() or not cfg_path.exists():
+            continue
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+        rows = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        out.append({"run_id": r["run_id"], "experiment": r["experiment"], "d_h": cfg["model"]["d_h"],
+                    "num_layers": cfg["model"]["num_layers"], "dropout": cfg["model"]["dropout"],
+                    "lr": cfg["train"]["lr"], "seed": cfg["train"]["seed"], "batch_size": cfg["train"]["batch_size"],
+                    "epochs": len(rows), "seconds": sum(float(x["seconds"]) for x in rows)})
+    return out
+
+
+def _device_calibration(ctx: Ctx, here: dict[str, Any]) -> dict[str, Any]:
+    """Hệ số "một epoch đo thật / (số lô × thời gian một lô)" ghi ở ``results/check/technical-check.json``, chỉ dùng khi
+    tệp đó đo trên cùng thiết bị (cùng tên GPU) với lần kiểm tra này; không thì 1,0 (chưa hiệu chỉnh)."""
+    tech = ctx.results / "check" / "technical-check.json"
+    if not tech.exists():
+        return {"calibration": 1.0, "source": None}
+    t = json.loads(tech.read_text(encoding="utf-8"))
+    there = t.get("preflight", {})
+    same = there.get("device") == here.get("device") and (there.get("gpu") or {}).get("name") == (here.get("gpu") or {}).get("name")
+    cal = (t.get("timing") or {}).get("calibration") if same else None
+    return {"calibration": float(cal) if cal else 1.0, "source": _rel(tech) if cal else None}
+
+
+def _match_e04(runs: list[dict[str, Any]], point: dict[str, Any]) -> dict[str, Any] | None:
+    """Run E-04 cùng điểm lưới (d_h, L, dropout, lr; seed 0), không có thì cùng (d_h, L), không có nữa thì ``None``."""
+    m, t = point["model"], point["train"]
+    exact = [r for r in runs if (r["d_h"], r["num_layers"], r["dropout"], r["lr"], r["seed"])
+             == (m["d_h"], m["num_layers"], m["dropout"], t["lr"], 0)]
+    near = [r for r in runs if (r["d_h"], r["num_layers"]) == (m["d_h"], m["num_layers"])]
+    return (exact or near or [None])[0]
+
+
+def x04_check(ctx: Ctx) -> dict[str, Any]:
+    """Ước tính thời gian X-04, không huấn luyện thật, không đọc test, không ghi registry. Với mỗi điểm của lưới thu gọn:
+    đo thời gian một lô của io-* trên ``data-io-v1`` và của mô hình gốc trên ``data-v1``, nhân tỉ lệ (kể cả số lô mỗi
+    epoch) với thời gian thật của run E-04 cùng điểm lưới, giả định cùng số epoch. Kết quả: ``results/x04/check.json``.
+    Từ vựng của lần kiểm tra để riêng ở ``results/x04/check/vocab.json``: lần chạy thật dựng lại từ đầu."""
+    started = time.time()
+    c4 = x04_ctx(ctx)
+    grid = "smoke" if ctx.mock else "reduced"
+    info: dict[str, Any] = {"format": "x04-check-v1", "mock": ctx.mock, "grid": grid,
+                            "note": "Ước tính, không phải kết quả: giả định mỗi run io-* chạy đúng số epoch của run E-04 "
+                                    "cùng điểm lưới [ĐX]."}
+    info["preflight"] = preflight(c4, step="x04-check")
+    t0 = time.perf_counter()
+    _x04_load(c4, ctx.results / "x04" / "check" / "vocab.json")
+    load_io = time.perf_counter() - t0
+    c1 = replace(ctx, split_of={}, manifest_hash="", vocabs=None, packed={}, device=c4.device)
+    load_data(c1)
+    tr4, tr1 = c4.packed["train"], c1.packed["train"]
+    pos, neg = tr4.count_labels()
+    info["data"] = {"train_graphs": len(tr4), "val_graphs": len(c4.packed["val"]), "train_label1": pos,
+                    "train_label0": neg, "vocab_hash": c4.vocabs.hash, "load_seconds": round(load_io, 1),
+                    "packed_mb": round((tr4.nbytes() + c4.packed["val"].nbytes()) / 2**20, 1),
+                    "data_v1_train_graphs": len(tr1)}
+    tech = ctx.results / "check" / "technical-check.json"
+    pe1 = None
+    if tech.exists():
+        t = json.loads(tech.read_text(encoding="utf-8"))
+        pe1 = t["run"]["predict_val_seconds"] + t["run"]["evaluate_val_seconds"]
+    v4, v1 = c4.packed["val"], c1.packed["val"]
+    pe4 = pe1 * (int(v4.n_off[-1]) / int(v1.n_off[-1])) if pe1 is not None else 0.0
+    per_point, ms = [], {}
+    for method in X04_METHODS:
+        base = X04_BASE_OF[method]
+        e04 = _e04_run_seconds(ctx, base)
+        if not e04:
+            raise RunFullError(f"không có run {base} nào của E-04 có train_log trong {_rel(ctx.runs)}: không ước tính được")
+        for point in grid_points(method, grid):
+            cfg4, cfg1 = make_config(method, point), make_config(base, point)
+            key = f"{method}/d_h={point['model']['d_h']}/K={point['model']['num_layers']}"
+            if key not in ms:
+                b4, b1 = batch_seconds(c4, cfg4), batch_seconds(c1, cfg1)
+                n4 = -(-len(tr4) // cfg4["train"]["batch_size"])
+                n1 = -(-len(tr1) // cfg1["train"]["batch_size"])
+                ms[key] = {"io_ms_per_batch": round(b4 * 1000, 1), "data_v1_ms_per_batch": round(b1 * 1000, 1),
+                           "io_batches": n4, "data_v1_batches": n1, "ratio": round(b4 * n4 / (b1 * n1), 3)}
+                c4.log(f"[X-04 check] {key}: {b4 * 1000:.0f} ms/lô × {n4} lô (data-v1: {b1 * 1000:.0f} ms/lô × {n1} "
+                       f"lô), tỉ lệ một epoch ×{ms[key]['ratio']:.2f}")
+            match = _match_e04(e04, point) or {"run_id": None, "epochs": round(statistics.mean(r["epochs"] for r in e04)),
+                                               "seconds": statistics.mean(r["seconds"] for r in e04)}
+            epoch_s = match["seconds"] / match["epochs"] * ms[key]["ratio"]
+            dev_epoch = ms[key]["io_batches"] * ms[key]["io_ms_per_batch"] / 1000
+            per_point.append({"method": method, "point": point, "e04_run": match["run_id"], "epochs": match["epochs"],
+                              "epoch_seconds": round(epoch_s, 2), "device_epoch_seconds_raw": round(dev_epoch, 2)})
+    train_s, bounds = 0.0, {str(e): 0.0 for e in (EPOCH_SCENARIOS[0], EPOCH_SCENARIOS[-1])}
+    for method in X04_METHODS:
+        pts = [p for p in per_point if p["method"] == method]
+        mean_epoch = statistics.mean(p["epoch_seconds"] for p in pts)
+        mean_epochs = statistics.mean(p["epochs"] for p in pts)
+        train_s += sum(p["epoch_seconds"] * p["epochs"] for p in pts) + 2 * mean_epoch * mean_epochs  # tune + seed 1, 2
+        for e in bounds:
+            bounds[e] += (sum(p["epoch_seconds"] for p in pts) + 2 * mean_epoch) * int(e)
+    evals = sum(len(grid_points(m, grid)) for m in X04_METHODS) + 5 * len(X04_METHODS) + 2  # tune, main, B0-io
+    total = train_s + pe4 * evals + load_io
+    cal = _device_calibration(c4, info["preflight"])
+    dev_train = 0.0
+    for method in X04_METHODS:
+        pts = [p for p in per_point if p["method"] == method]
+        mean_dev = statistics.mean(p["device_epoch_seconds_raw"] for p in pts)
+        mean_epochs = statistics.mean(p["epochs"] for p in pts)
+        dev_train += sum(p["device_epoch_seconds_raw"] * p["epochs"] for p in pts) + 2 * mean_dev * mean_epochs
+    dev_train *= cal["calibration"]
+    dev_total = dev_train + pe4 * evals + load_io
+    info["this_device"] = {"device": c4.device, "gpu": (info["preflight"].get("gpu") or {}).get("name"),
+                           "calibration": cal, "train_seconds": round(dev_train, 1), "estimate_seconds": round(dev_total, 1),
+                           "note": "Cho chính thiết bị đang chạy: cùng số epoch như trên, mỗi epoch = số lô × thời gian "
+                                   "một lô đo ở đây × hệ số hiệu chỉnh của technical-check.json nếu đo trên cùng GPU [ĐX]."}
+    info["timing"] = {"device": c4.device, "batches": ms, "points": per_point,
+                      "train_seconds": round(train_s, 1), "predict_eval_seconds_per_split": round(pe4, 1),
+                      "evaluations": evals,
+                      "train_seconds_if_every_run": {f"{e} epoch": round(s, 1) for e, s in bounds.items()}}
+    info["estimate_seconds"] = round(total, 1)
+    info["estimate_note"] = (f"Huấn luyện: {len(per_point)} run X4-tune và 2 seed thêm cho mỗi mô hình final, mỗi run lấy "
+                             "thời gian một epoch của run E-04 cùng điểm lưới nhân tỉ lệ (thời gian một lô × số lô) đo "
+                             "trên máy này, với đúng số epoch của run E-04 đó; cộng dự đoán + E-01 cho "
+                             f"{evals} lần đánh giá (thời gian đo ở results/check/technical-check.json, nhân tỉ lệ số "
+                             "nút val) và thời gian nạp dữ liệu. Cận dưới, cận trên: mọi run dừng ở "
+                             f"{EPOCH_SCENARIOS[0]} hoặc {EPOCH_SCENARIOS[-1]} epoch.")
+    info["seconds"] = round(time.time() - started, 1)
+    out = ctx.results / "x04" / "check.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    c4.log(f"[X-04 check] ước tính X-04 theo máy của E-04: {fmt_seconds(total)} (cận "
+           + ", ".join(f"{e}: {fmt_seconds(s + pe4 * evals + load_io)}" for e, s in bounds.items())
+           + f"); trên thiết bị này ({info['this_device']['gpu'] or c4.device}): {fmt_seconds(dev_total)} → {_rel(out)}")
+    return info
+
+
 TRANSIENT_WAITS = (10, 30, 60, 120, 300)  # giây chờ trước mỗi lần chạy lại sau lỗi khóa tệp tạm thời [ĐX]
 
 
@@ -1680,6 +2739,9 @@ def build_ctx(args: argparse.Namespace) -> Ctx:
         base = _abs(args.mock_dir)
         paths = build_mock_data(base / "data")
         splits, lock, b1, audit = paths["splits"], paths["lock"], paths["b1"], paths["audit"]
+        x08, x08_sens = paths.get("x08"), paths.get("x08_sens")
+        x05_splits, x05_lock = paths.get("x05_splits"), paths.get("x05_lock")
+        x04_splits, x04_lock, x04_samples = paths.get("x04_splits"), paths.get("x04_lock"), []
         runs, results, exp_dir, cache = base / "runs", base / "results", base / "configs" / "experiments", base / "cache"
         report, samples = None, []
         if args.report_mock:
@@ -1690,15 +2752,20 @@ def build_ctx(args: argparse.Namespace) -> Ctx:
         splits, lock = _abs(args.splits), _abs(args.lock)
         runs, results, exp_dir, cache = _abs(args.runs), _abs(args.results), _abs(args.experiments), _abs(args.cache)
         b1, audit = _abs(args.b1_dir), _abs(args.audit)
+        x08, x08_sens = _abs(args.x08_dir), _abs(args.x08_sens_dir)
+        x05_splits, x05_lock = _abs(args.x05_splits), _abs(args.x05_lock)
+        x04_splits, x04_lock = _abs(args.x04_splits), _abs(args.x04_lock)
+        x04_samples = sorted(_abs(args.x04_samples).glob("*.jsonl"))
         samples = [ROOT / "data" / "samples" / "sbp_dataset.jsonl", ROOT / "data" / "samples" / "smartbugs_wild.jsonl"]
         report = _abs(args.report) if args.report else None
-    if args.check:  # kiểm tra kỹ thuật: thư mục riêng, không chạm registry, cấu hình final hay báo cáo
+    if args.check and not (args.x05 or args.x04):  # kiểm tra kỹ thuật: thư mục riêng, không chạm registry, cấu hình final hay báo cáo
         runs, results, exp_dir, report = runs / "check", results / "check", exp_dir / "check", None
     results.mkdir(parents=True, exist_ok=True)
     log = Log(results / "logs" / "run_full.log", echo=None if args.quiet else print)
     return Ctx(grid=args.grid, device=args.device, mock=args.mock, splits=splits, lock=lock, runs=runs,
                results=results, exp_dir=exp_dir, cache=cache, b1_dir=b1, audit=audit, samples=samples, report=report,
-               log=log, max_epochs=args.max_epochs)
+               log=log, max_epochs=args.max_epochs, x08_dir=x08, x08_sens_dir=x08_sens, x05_splits=x05_splits,
+               x05_lock=x05_lock, x04_splits=x04_splits, x04_lock=x04_lock, x04_samples=x04_samples)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -1732,6 +2799,24 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--x01", action="store_true",
                    help="X-01 sau E-04: so lớp GNN như RQ3 của bài báo (rq3-gcn, rq3-ggnn, rq3-gat, rq3-gatv2); "
                         "nên dùng với --grid reduced; kết quả ở results/x01/")
+    p.add_argument("--x08", action="store_true",
+                   help="X-08 sau E-04: chấm điểm baseline SmartCheck (b4, b4e) trên test từ dự đoán của "
+                        "smartcheck_baseline; không huấn luyện; kết quả ở results/x08/")
+    p.add_argument("--x08-dir", default="runs/smartcheck-test", help="dự đoán SmartCheck bản chính (7b02010)")
+    p.add_argument("--x08-sens-dir", default="runs/smartcheck-npm-test",
+                   help="dự đoán SmartCheck bản phụ (npm 2.0.1); không có thì bỏ qua X8-sens")
+    p.add_argument("--x05", action="store_true",
+                   help="X-05 sau E-04: SS-GNN thêm cạnh def-use (ssgnn-du) trên data/splits-v2, lưới full, 3 seed; "
+                        "kết quả ở results/x05/. Với --check: chỉ ước tính thời gian")
+    p.add_argument("--x05-splits", default="data/splits-v2", help="graph-v2 của X-05 (sbpvd.data.splits_v2)")
+    p.add_argument("--x05-lock", default="configs/data-v1-du.lock.json", help="tệp khóa sha256 của splits-v2")
+    p.add_argument("--x04", action="store_true",
+                   help="X-04 sau E-04: tràn số, io-ssgnn, io-b2, io-b3 và B0-io trên data/splits-io (data-io-v1), "
+                        "lưới reduced, 3 seed; kết quả ở results/x04/. Với --check: chỉ ước tính thời gian")
+    p.add_argument("--x04-splits", default="data/splits-io", help="graph-v2 tràn số của X-04 (dedup_split)")
+    p.add_argument("--x04-lock", default="configs/data-io-v1.lock.json", help="tệp khóa sha256 của data-io-v1")
+    p.add_argument("--x04-samples", default="data/io/samples",
+                   help="thư mục sample-v2 của X-04 (neutral_source cho bảng cảnh báo nhầm)")
     p.add_argument("--quiet", action="store_true", help="chỉ ghi nhật ký ra tệp")
     p.add_argument("--post-train-agent", action="store_true",
                    help="xong thì mở phiên Claude Code không tương tác chạy prompt/prompt-sau-train.md (mặc định tắt)")
@@ -1746,8 +2831,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.grid == "smoke" and not args.mock:
         print("[LỖI] --grid smoke chỉ dùng với --mock", file=sys.stderr)
         return 2
-    if sum(map(bool, (args.reproduce, args.verify, args.check, args.post_train_agent, args.x01))) > 1:
-        print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01: mỗi lần chỉ dùng một", file=sys.stderr)
+    modes = (args.reproduce, args.verify, args.check and not (args.x05 or args.x04), args.post_train_agent, args.x01,
+             args.x08, args.x05, args.x04)
+    if sum(map(bool, modes)) > 1:
+        print("[LỖI] --verify, --reproduce, --check, --post-train-agent, --x01, --x08, --x05, --x04: mỗi lần chỉ dùng "
+              "một (riêng --x05 --check, --x04 --check được dùng cùng nhau)", file=sys.stderr)
         return 2
     if args.repeats is not None and (not args.reproduce or args.repeats < 2):
         print("[LỖI] --repeats K chỉ dùng với --reproduce RUN_ID, và K ≥ 2", file=sys.stderr)
@@ -1772,13 +2860,26 @@ def main(argv: list[str] | None = None) -> int:
             ctx.log.close()
             print(json.dumps(out, ensure_ascii=False, indent=1))
             return 0 if out["verdict"] != "khac" else 1
+        if args.check and args.x05:
+            info = x05_check(ctx)
+            ctx.log.close()
+            print(json.dumps({k: info[k] for k in ("data", "timing", "estimate_seconds", "estimate_note")},
+                             ensure_ascii=False, indent=1))
+            return 0
+        if args.check and args.x04:
+            info = x04_check(ctx)
+            ctx.log.close()
+            print(json.dumps({k: info[k] for k in ("data", "estimate_seconds", "estimate_note")},
+                             ensure_ascii=False, indent=1))
+            return 0
         if args.check:
             info = technical_check(ctx)
             ctx.log.close()
             print(json.dumps({k: info[k] for k in ("run", "memory", "estimate_seconds", "estimate_note")},
                              ensure_ascii=False, indent=1))
             return 0
-        done = run_with_retry(ctx, fn=run_x01 if args.x01 else None)
+        fn = run_x01 if args.x01 else run_x08 if args.x08 else run_x05 if args.x05 else run_x04 if args.x04 else None
+        done = run_with_retry(ctx, fn=fn)
     except KeyboardInterrupt as exc:
         ctx.log(f"BỊ NGẮT ({exc}). Chạy lại đúng lệnh này để chạy tiếp.")
         ctx.log.close()

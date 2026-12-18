@@ -121,9 +121,13 @@ def test_from_file_checks_split_and_uses_cache(tmp_path, graphs, vocabs):
 
 
 def test_rejects_other_schema_and_empty(graphs, vocabs):
-    bad = {**graphs[0], "schema_version": "graph-v2"}
+    bad = {**graphs[0], "schema_version": "graph-v9"}
     with pytest.raises(PackError):
         PackedGraphs.from_graphs([bad], vocabs)
+    no_vuln = {**graphs[0], "schema_version": "graph-v2"}  # graph-v2 thiếu vulnerability: báo lỗi rõ, không KeyError
+    no_vuln.pop("vulnerability", None)
+    with pytest.raises(PackError, match="vulnerability"):
+        PackedGraphs.from_graphs([no_vuln], vocabs)
     with pytest.raises(PackError):
         PackedGraphs.from_graphs([], vocabs)
 

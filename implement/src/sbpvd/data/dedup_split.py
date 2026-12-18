@@ -2,8 +2,9 @@
 
 Đầu vào (đọc theo luồng, không nạp cả tệp):
 
-- ``samples`` (``sample-v1``, D-05): lấy ``sample_id`` và ``contract_uid``;
-- ``graphs`` (``graph-v1``, G-04): đầu vào mô hình của từng mẫu (cây AST con đã chuẩn hóa, cạnh CFG) và nhãn;
+- ``samples`` (``sample-v1``, D-05; hoặc ``sample-v2`` của X-04): lấy ``sample_id`` và ``contract_uid``;
+- ``graphs`` (``graph-v1``, G-04; hoặc ``graph-v2``): đầu vào mô hình của từng mẫu (cây AST con đã chuẩn hóa, cạnh
+  CFG) và nhãn. Một lần chạy chỉ một phiên bản schema cho mỗi loại tệp;
 - manifest nguồn của D-01 (``data/manifest.csv``): các tệp mã nguồn của từng ``contract_uid``.
 
 Các bước, theo thứ tự [ĐX trừ chỗ ghi P-04]:
@@ -22,6 +23,12 @@ Các bước, theo thứ tự [ĐX trừ chỗ ghi P-04]:
 5. **Chia 80/10/10 theo nhóm** (P-04), phân tầng theo nhóm có hay không có nhãn 1. Trọng số của nhóm là số nhãn 1
    ở tầng dương và số câu lệnh ở tầng âm. Nhóm lớn (≥ ``large_group`` trọng số của tầng) xếp trước, từ lớn đến nhỏ;
    các nhóm còn lại theo thứ tự sha256(seed, group_id). Mỗi nhóm vào tập đang thiếu nhiều nhất so với tỷ lệ.
+
+**Ràng buộc với một lần chia có sẵn** (``--forced-from``, X-04, ``overflow-label-spec.md`` mục 9) [ĐX]: nhóm nào chứa
+hợp đồng đã có trong lần chia cũ (``data-v1``) thì lấy tập của hợp đồng đó; nhiều tập khác nhau thì ưu tiên test,
+rồi val, rồi train. Các nhóm này được xếp trước và tính vào phần đã có của từng tập, các nhóm còn lại chia như bước 5.
+Kiểm tra thêm: hợp đồng của lần chia cũ không vào tập "thấp" hơn tập cũ (thứ tự train < val < test). Không dùng tùy
+chọn này thì kết quả giống hệt trước (``data-v1``).
 
 Đầu ra (thư mục ``--out``, mặc định ``data/splits/``):
 
@@ -68,6 +75,9 @@ CONFIG_PATH = ROOT / "configs" / "split.yaml"
 FORMAT = "split-v1"
 SPLITS = ("train", "val", "test")
 REASONS = ("dup_contract", "no_graph", "dup_function")
+SAMPLE_SCHEMAS = ("sample-v1", "sample-v2")
+GRAPH_SCHEMAS = ("graph-v1", "graph-v2")
+FORCE_PRIORITY = ("test", "val", "train")
 PRIME = 4294967311  # số nguyên tố nhỏ nhất lớn hơn 2^32: a·x + b < 2^64 với a, b, x < 2^32
 EXHAUSTIVE_LIMIT = 3000  # dưới số hợp đồng này, kiểm tra gần trùng chéo tập xét mọi cặp thay vì chỉ ứng viên LSH
 
@@ -298,12 +308,15 @@ def read_samples(paths: list[Path]) -> tuple[dict[str, str], list[dict[str, Any]
     """{sample_id: contract_uid} của mọi mẫu."""
     out: dict[str, str] = {}
     info = []
+    schema = None
     for path in paths:
         n = 0
         for line_no, s in iter_jsonl(path):
             n += 1
-            if s.get("schema_version") != "sample-v1":
-                raise SplitError(f"{path}:{line_no}: cần sample-v1, gặp {s.get('schema_version')!r}")
+            v = s.get("schema_version")
+            if v not in SAMPLE_SCHEMAS or (schema is not None and v != schema):
+                raise SplitError(f"{path}:{line_no}: cần {schema or ' hoặc '.join(SAMPLE_SCHEMAS)}, gặp {v!r}")
+            schema = v
             sid, uid = s["sample_id"], s["contract_uid"]
             if contract_of(sid) != uid:
                 raise SplitError(f"{path}:{line_no}: sample_id {sid} không bắt đầu bằng contract_uid {uid}")
@@ -338,12 +351,15 @@ def graph_info(g: dict[str, Any]) -> GraphInfo:
 def scan_graphs(paths: list[Path], known: dict[str, str]) -> tuple[dict[str, GraphInfo], list[dict[str, Any]]]:
     out: dict[str, GraphInfo] = {}
     info = []
+    schema = None
     for path in paths:
         n = 0
         for line_no, g in iter_jsonl(path):
             n += 1
-            if g.get("schema_version") != "graph-v1":
-                raise SplitError(f"{path}:{line_no}: cần graph-v1, gặp {g.get('schema_version')!r}")
+            v = g.get("schema_version")
+            if v not in GRAPH_SCHEMAS or (schema is not None and v != schema):
+                raise SplitError(f"{path}:{line_no}: cần {schema or ' hoặc '.join(GRAPH_SCHEMAS)}, gặp {v!r}")
+            schema = v
             sid = g["sample_id"]
             if sid not in known:
                 raise SplitError(f"{path}:{line_no}: đồ thị của sample_id {sid} không có trong samples")
@@ -436,16 +452,21 @@ def _rank(seed: int, key: str) -> str:
 
 
 def assign_splits(groups: dict[str, dict[str, int]], ratios: dict[str, float], seed: int,
-                  large_group: float) -> dict[str, str]:
-    """{group_id: tập}. ``groups[g]`` có ``statements`` và ``positives``."""
-    out: dict[str, str] = {}
+                  large_group: float, fixed: dict[str, str] | None = None) -> dict[str, str]:
+    """{group_id: tập}. ``groups[g]`` có ``statements`` và ``positives``. ``fixed``: nhóm đã có tập (ràng buộc với lần
+    chia cũ); được tính vào phần đã có của tập trước khi xếp các nhóm còn lại."""
+    out: dict[str, str] = dict(fixed or {})
     for positive in (True, False):
         gs = sorted(g for g, v in groups.items() if (v["positives"] > 0) == positive)
         weight = {g: groups[g]["positives"] if positive else groups[g]["statements"] for g in gs}
         total = sum(weight.values())
+        load = dict.fromkeys(SPLITS, 0)
+        for g in gs:
+            if g in out:
+                load[out[g]] += weight[g]
+        gs = [g for g in gs if g not in out]
         big = sorted((g for g in gs if weight[g] >= large_group * total), key=lambda g: (-weight[g], _rank(seed, g)))
         rest = sorted((g for g in gs if weight[g] < large_group * total), key=lambda g: _rank(seed, g))
-        load = dict.fromkeys(SPLITS, 0)
         for g in big + rest:
             s = max(SPLITS, key=lambda s: (ratios[s] * total - load[s], -SPLITS.index(s)))
             out[g] = s
@@ -463,8 +484,22 @@ class SplitResult:
     fingerprints: dict[str, Fingerprint] = field(repr=False)
 
 
+def forced_splits(manifest_path: Path) -> dict[str, str]:
+    """{contract_uid: tập} của một lần chia có sẵn: hợp đồng được giữ, và hợp đồng bị loại vì trùng tuyệt đối (lấy tập
+    của bản được giữ, vì nội dung giống hệt)."""
+    m = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    if m.get("format") != FORMAT:
+        raise SplitError(f"{manifest_path}: cần manifest {FORMAT}")
+    out = {u: m["groups"][g]["split"] for u, g in m["contracts"].items()}
+    for sid, r in m["removed"].items():
+        if r["reason"] == "dup_contract" and r["dup_of"] in out:
+            out.setdefault(contract_of(sid), out[r["dup_of"]])
+    return out
+
+
 def build_split(sample_paths: list[Path], graph_paths: list[Path], sources_path: Path, *, base: Path = ROOT,
-                cfg: dict[str, Any] | None = None) -> SplitResult:
+                cfg: dict[str, Any] | None = None, forced: dict[str, str] | None = None,
+                forced_source: dict[str, Any] | None = None) -> SplitResult:
     cfg = check_config(copy.deepcopy(cfg)) if cfg is not None else load_config()
     nd = cfg["near_dup"]
     samples, sample_info = read_samples(sample_paths)
@@ -525,7 +560,20 @@ def build_split(sample_paths: list[Path], graph_paths: list[Path], sources_path:
         st["samples"] += 1
         st["statements"] += graphs[sid].statements
         st["positives"] += graphs[sid].positives
-    split_of = assign_splits(stats, cfg["ratios"], cfg["seed"], cfg["large_group"])
+    fixed: dict[str, str] = {}
+    forced_info: dict[str, Any] | None = None
+    if forced is not None:
+        conflict = 0
+        for g, v in stats.items():
+            want = {forced[u] for u in v["contracts"] if u in forced}
+            if want:
+                fixed[g] = next(s for s in FORCE_PRIORITY if s in want)
+                conflict += len(want) > 1
+        mine = {u: forced[u] for u in uids if u in forced}
+        forced_info = {**(forced_source or {}), "contracts": dict(sorted(mine.items())), "groups_forced": len(fixed),
+                       "groups_conflict": conflict,
+                       "groups_by_split": {s: sum(1 for x in fixed.values() if x == s) for s in SPLITS}}
+    split_of = assign_splits(stats, cfg["ratios"], cfg["seed"], cfg["large_group"], fixed)
     groups = {g: {"split": split_of[g], "contracts": sorted(v["contracts"]), "samples": v["samples"],
                   "statements": v["statements"], "positives": v["positives"]} for g, v in sorted(stats.items())}
 
@@ -555,6 +603,8 @@ def build_split(sample_paths: list[Path], graph_paths: list[Path], sources_path:
         "label_conflicts": sorted(conflicts, key=lambda c: c["kept"]),
         "near_dup_pairs": [[uids[i], uids[j], round(c / nd["num_perm"], 4)] for i, j, c in pairs],
     }
+    if forced_info is not None:
+        manifest["forced"] = forced_info
     return SplitResult(manifest, fps)
 
 
@@ -670,6 +720,10 @@ def check_split(manifest: dict[str, Any], graph_paths: list[Path], fps: dict[str
         if groups[g]["split"] != s:
             group_leaks.append(f"mẫu {sid} ở {s} nhưng nhóm {g} ở {groups[g]['split']}")
     group_leaks += [f"nhóm {g} có mẫu ở {sorted(ss)}" for g, ss in sorted(splits_of_group.items()) if len(ss) > 1]
+    for u, old in (manifest.get("forced") or {}).get("contracts", {}).items():
+        g = contracts.get(u)
+        if g in groups and SPLITS.index(groups[g]["split"]) < SPLITS.index(old):
+            group_leaks.append(f"hợp đồng {u} ở {old} của lần chia cũ nhưng vào {groups[g]['split']}")
 
     hash_splits: dict[str, set[str]] = defaultdict(set)
     seen: set[str] = set()
@@ -799,6 +853,12 @@ def render_report(manifest: dict[str, Any], check: CheckResult, manifest_sha256:
         f"- {_n(c['contracts_kept'])} hợp đồng còn mẫu, gom thành {_n(c['groups'])} nhóm; {_n(c['near_dup_pairs'])} cặp gần "
         "trùng đã dùng để gộp nhóm (mỗi cặp nối hai nhóm còn khác nhau lúc được xét; số cặp = số hợp đồng − số nhóm).",
     ]
+    if manifest.get("forced"):
+        f = manifest["forced"]
+        lines.append(f"- Ràng buộc với `{f.get('source', '?')}`: {_n(len(f['contracts']))} hợp đồng đã có tập; "
+                     f"{_n(f['groups_forced'])} nhóm lấy tập theo hợp đồng đó (test {_n(f['groups_by_split']['test'])}, "
+                     f"val {_n(f['groups_by_split']['val'])}, train {_n(f['groups_by_split']['train'])}); "
+                     f"{_n(f['groups_conflict'])} nhóm có hợp đồng ở nhiều tập cũ (lấy test, rồi val, rồi train).")
     if biggest:
         g, v = biggest
         lines.append(f"- Nhóm lớn nhất `{g}`: {_n(len(v['contracts']))} hợp đồng, {_n(v['statements'])} câu lệnh "
@@ -862,12 +922,22 @@ def _abs(p: str | Path) -> Path:
 
 def run(samples: list[str], graphs: list[str], sources: str, out: str, *, base: str | None = None,
         config: str | None = None, seed: int | None = None, report: str | None = None,
-        write_graphs: bool = True) -> tuple[dict[str, Any], CheckResult]:
+        write_graphs: bool = True, forced_from: str | None = None) -> tuple[dict[str, Any], CheckResult]:
     sample_paths, graph_paths, sources_path = expand(samples), expand(graphs), _abs(sources)
     cfg = load_config(_abs(config) if config else CONFIG_PATH)
     if seed is not None:
         cfg["seed"] = seed
-    result = build_split(sample_paths, graph_paths, sources_path, base=_abs(base) if base else ROOT, cfg=cfg)
+    forced, forced_source = None, None
+    if forced_from:
+        path = _abs(forced_from)
+        forced = forced_splits(path)
+        try:
+            name = path.relative_to(ROOT).as_posix()
+        except ValueError:
+            name = path.name
+        forced_source = {"source": name, "source_sha256": file_info(path, 0)["sha256"]}
+    result = build_split(sample_paths, graph_paths, sources_path, base=_abs(base) if base else ROOT, cfg=cfg,
+                         forced=forced, forced_source=forced_source)
     check = check_split(result.manifest, graph_paths, result.fingerprints)
     out_dir = _abs(out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -942,8 +1012,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lọc trùng, gom nhóm, chia train/val/test (D-06).")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_run = sub.add_parser("run", help="lọc trùng, chia tập, ghi manifest và đồ thị theo tập")
-    p_run.add_argument("--samples", nargs="+", required=True, help="tệp sample-v1 (nhận mẫu glob)")
-    p_run.add_argument("--graphs", nargs="+", required=True, help="tệp graph-v1 (nhận mẫu glob)")
+    p_run.add_argument("--samples", nargs="+", required=True, help="tệp sample-v1 hoặc sample-v2 (nhận mẫu glob)")
+    p_run.add_argument("--graphs", nargs="+", required=True, help="tệp graph-v1 hoặc graph-v2 (nhận mẫu glob)")
     p_run.add_argument("--sources", required=True, help="manifest nguồn của D-01 (data/manifest.csv)")
     p_run.add_argument("--base", help="thư mục gốc của local_path trong manifest nguồn (mặc định implement/)")
     p_run.add_argument("--config", help="mặc định configs/split.yaml")
@@ -951,6 +1021,8 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--out", default="data/splits")
     p_run.add_argument("--report", help="ghi báo cáo Markdown, ví dụ docs/reports/split-report.md")
     p_run.add_argument("--no-graphs-out", action="store_true", help="không ghi train/val/test.jsonl")
+    p_run.add_argument("--forced-from", help="manifest của lần chia cũ (data/splits/manifest.json): hợp đồng đã có "
+                                             "giữ tập cũ, ưu tiên test > val > train (X-04)")
     p_chk = sub.add_parser("check", help="kiểm tra rò rỉ của một manifest có sẵn")
     p_chk.add_argument("--manifest", required=True)
     p_chk.add_argument("--graphs", nargs="+", required=True)
@@ -981,7 +1053,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "run":
             manifest, check = run(args.samples, args.graphs, args.sources, args.out, base=args.base,
                                   config=args.config, seed=args.seed, report=args.report,
-                                  write_graphs=not args.no_graphs_out)
+                                  write_graphs=not args.no_graphs_out, forced_from=args.forced_from)
             c = manifest["counts"]
             print(f"Giữ {c['samples_kept']}/{c['samples_in']} mẫu, {c['groups']} nhóm; "
                   + ", ".join(f"{s} {manifest['splits'][s]['samples']}" for s in SPLITS)

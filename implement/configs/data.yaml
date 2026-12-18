@@ -50,3 +50,8 @@ sbp:
     UniERC20: [uniTransfer, uniTransferFrom]
   lock_name_pattern: "reentr|mutex|lock|entered"
   helper_depth: 2
+
+# X-04 (overflow-label-spec.md mục 3, 8): tên "giống SafeMath". KHÔNG dùng để nhận hàm R2 (R2 nhận theo hành vi
+# của thân hàm); chỉ để ghi hàm bị từ chối vào data/io/r2_hits.jsonl và nhận ra unrecognized_safe_call.
+io:
+  safe_name_pattern: "^(safe_?)?(add|sub|mul|plus|minus|times)$"

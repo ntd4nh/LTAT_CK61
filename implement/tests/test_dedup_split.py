@@ -494,3 +494,61 @@ def test_lock_and_verify_lock(tmp_path, result, corpus):
     with open(out / "val.jsonl", "a", encoding="utf-8") as f:
         f.write("\n")  # một byte thừa cũng bị phát hiện
     assert any("val.jsonl" in p for p in D.verify_lock(lock, out))
+
+
+# ---------------------------------------------------------------------------
+# Ràng buộc với lần chia cũ (--forced-from, X-04, overflow-label-spec.md mục 9)
+# ---------------------------------------------------------------------------
+
+def test_assign_splits_with_fixed_groups_keeps_them_and_ratios():
+    groups = {f"g{i:04d}": {"statements": 10, "positives": 0} for i in range(1000)}
+    fixed = {f"g{i:04d}": "test" for i in range(50)}          # 500 câu lệnh đã ở test
+    out = D.assign_splits(groups, {"train": 0.8, "val": 0.1, "test": 0.1}, 0, 0.05, fixed)
+    assert all(out[g] == "test" for g in fixed)
+    load = {s: sum(groups[g]["statements"] for g in out if out[g] == s) for s in D.SPLITS}
+    assert load == {"train": 8000, "val": 1000, "test": 1000}
+    assert D.assign_splits(groups, {"train": 0.8, "val": 0.1, "test": 0.1}, 0, 0.05, None) == \
+        D.assign_splits(groups, {"train": 0.8, "val": 0.1, "test": 0.1}, 0, 0.05)
+
+
+def test_forced_split_follows_old_split_with_priority(result, corpus, tmp_path):
+    m = result.manifest
+    old_path = tmp_path / "old.json"
+    old_path.write_text(D.dumps_manifest(m), encoding="utf-8")
+    forced = D.forced_splits(old_path)
+    assert set(m["contracts"]) <= set(forced)
+    # Đảo tập cũ của mọi hợp đồng: lần chia mới phải theo đúng tập đã ép.
+    flip = {"train": "test", "val": "train", "test": "val"}
+    forced2 = {u: flip[s] for u, s in forced.items()}
+    new = D.build_split([corpus.samples], [corpus.graphs], corpus.sources, base=corpus.root, cfg=D.load_config(),
+                        forced=forced2, forced_source={"source": "old.json"})
+    nm = new.manifest
+    for u, g in nm["contracts"].items():
+        assert nm["groups"][g]["split"] == forced2[u]
+    assert nm["forced"]["groups_forced"] == len(nm["groups"]) and nm["forced"]["groups_conflict"] == 0
+    assert D.check_split(nm, [corpus.graphs], new.fingerprints).ok
+    # Một nhóm có hai hợp đồng ở hai tập cũ khác nhau: lấy test trước val, val trước train.
+    g, v = next((g, v) for g, v in nm["groups"].items() if len(v["contracts"]) > 1)
+    a, b = v["contracts"][:2]
+    mixed = {**forced2, a: "train", b: "val"}
+    for u in v["contracts"][2:]:
+        mixed[u] = "train"
+    nm2 = D.build_split([corpus.samples], [corpus.graphs], corpus.sources, base=corpus.root, cfg=D.load_config(),
+                        forced=mixed).manifest
+    assert nm2["groups"][g]["split"] == "val" and nm2["forced"]["groups_conflict"] >= 1
+    # Bộ kiểm tra bắt hợp đồng test cũ rơi vào train.
+    bad = copy.deepcopy(nm)
+    u = next(iter(bad["forced"]["contracts"]))
+    bad["forced"]["contracts"][u] = "test"
+    gid = bad["contracts"][u]
+    bad["groups"][gid]["split"] = "train"
+    for sid in bad["samples"]:
+        if D.contract_of(sid) in bad["groups"][gid]["contracts"]:
+            bad["samples"][sid] = "train"
+    assert any("lần chia cũ" in x for x in D.check_split(bad, [corpus.graphs], new.fingerprints).group_leaks)
+
+
+def test_no_forced_option_keeps_manifest_identical(result, corpus):
+    again = build(corpus)
+    assert "forced" not in again.manifest
+    assert D.dumps_manifest(again.manifest) == D.dumps_manifest(result.manifest)

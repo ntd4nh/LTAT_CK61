@@ -1,4 +1,7 @@
-"""Validator cho schema ``prediction-v1`` và ``metrics-v1`` (việc S-03).
+"""Validator cho schema ``prediction-v2`` và ``metrics-v2`` (việc S-03; v2 thêm ở X-08, X-04).
+
+v2 chỉ thêm phương pháp ``b4``, ``b4e``, ``b0io`` và hai trường tùy chọn của chỉ số (``vulnerability``,
+``by_arith_op``), nên mọi bản ghi v1 vẫn hợp lệ. Bản ghi dùng phần mới phải ghi ``schema_version`` v2.
 
 Hai lớp kiểm tra, giống validator ``sample-v1`` (S-01) và ``graph-v1`` (S-02):
 
@@ -7,8 +10,10 @@ Hai lớp kiểm tra, giống validator ``sample-v1`` (S-01) và ``graph-v1`` (S
 
    Dự đoán (mỗi dòng):
      - ``pred = 1[score ≥ threshold]``;
-     - ``seed`` là số nguyên với ssgnn, b2, b3 và ``null`` với b0a, b0b, b1;
-     - b0a, b0b, b1 chỉ có điểm 0 hoặc 1 và ngưỡng danh nghĩa 0,5;
+     - ``seed`` là số nguyên với ssgnn, b2, b3 và ``null`` với phương pháp luật và công cụ (b0a, b0b, b1, b4, b4e,
+       b0io);
+     - phương pháp luật và công cụ chỉ có điểm 0 hoặc 1 và ngưỡng danh nghĩa 0,5;
+     - ``schema_version`` (nếu có) là v2 khi phương pháp chỉ có từ v2;
      - ``span`` không đảo ngược (dòng/cột cuối không đứng trước dòng/cột đầu).
    Dự đoán (cả tệp):
      - không trùng cặp (``graph_id``, ``node_id``);
@@ -20,7 +25,8 @@ Hai lớp kiểm tra, giống validator ``sample-v1`` (S-01) và ``graph-v1`` (S
      - precision, recall, F1, FPR khớp công thức mục 7.1 (kể cả quy tắc ``null`` khi mẫu số bằng 0);
      - ``pr_auc`` chỉ có với ssgnn, b2, b3 và khi có nhãn dương;
      - ``seed``, ``threshold_contract`` đúng theo phương pháp;
-     - tổng các khối ``by_call_kind`` bằng khối ``statement_candidates``.
+     - tổng các khối ``by_call_kind`` bằng khối ``statement_candidates``;
+     - ``schema_version`` (nếu có) là v2 khi dùng phương pháp hay trường chỉ có từ v2.
 
 Mỗi lỗi là một ``Issue`` (dùng chung với S-01, S-02) có ``path`` chỉ đúng trường sai.
 
@@ -51,7 +57,9 @@ PREDICTION_SCHEMA = ROOT / "schemas" / "prediction.schema.json"
 METRICS_SCHEMA = ROOT / "schemas" / "metrics.schema.json"
 
 CONTINUOUS_METHODS = frozenset({"ssgnn", "b2", "b3"})
-BINARY_METHODS = frozenset({"b0a", "b0b", "b1"})
+BINARY_METHODS = frozenset({"b0a", "b0b", "b1", "b4", "b4e", "b0io"})
+V2_METHODS = frozenset({"b4", "b4e", "b0io"})  # phương pháp chỉ có từ prediction-v2, metrics-v2
+V2_METRIC_FIELDS = ("vulnerability", "by_arith_op")
 NOMINAL_THRESHOLD = 0.5
 BLOCKS = ("statement", "statement_candidates", "contract")
 TOL = 1e-9
@@ -88,7 +96,7 @@ def _schema_issues(record: Any, schema_path: Path) -> list[Issue]:
 
 
 # ---------------------------------------------------------------------------
-# prediction-v1
+# prediction-v2 (gồm cả prediction-v1)
 # ---------------------------------------------------------------------------
 
 def _prediction_rules(p: dict[str, Any]) -> list[Issue]:
@@ -106,6 +114,8 @@ def _prediction_rules(p: dict[str, Any]) -> list[Issue]:
             issues.append(Issue("score", f"phương pháp {method} chỉ cho điểm 0 hoặc 1"))
         if p["threshold"] != NOMINAL_THRESHOLD:
             issues.append(Issue("threshold", f"phương pháp {method} dùng ngưỡng danh nghĩa {NOMINAL_THRESHOLD}"))
+    if method in V2_METHODS and p.get("schema_version", "prediction-v2") != "prediction-v2":
+        issues.append(Issue("schema_version", f"phương pháp {method} chỉ có từ prediction-v2"))
     s = p["span"]
     if (s["end_line"], s["end_col"]) < (s["start_line"], s["start_col"]):
         issues.append(Issue("span", "điểm cuối đứng trước điểm đầu"))
@@ -198,7 +208,7 @@ def validate_predictions_jsonl(path: str | Path, graphs_path: str | Path | None 
 
 
 # ---------------------------------------------------------------------------
-# metrics-v1
+# metrics-v2 (gồm cả metrics-v1)
 # ---------------------------------------------------------------------------
 
 def _close(a: float | None, b: float | None) -> bool:
@@ -245,7 +255,10 @@ def _metrics_rules(m: dict[str, Any]) -> list[Issue]:
     if continuous and m["threshold_contract"] is None:
         issues.append(Issue("threshold_contract", f"phương pháp {m['method']} phải có τ_c"))
     if not continuous and m["threshold_contract"] is not None:
-        issues.append(Issue("threshold_contract", "b0a, b0b, b1 không có τ_c (phải là null)"))
+        issues.append(Issue("threshold_contract", f"phương pháp {m['method']} không có τ_c (phải là null)"))
+    uses_v2 = m["method"] in V2_METHODS or any(f in m for f in V2_METRIC_FIELDS)
+    if uses_v2 and m.get("schema_version", "metrics-v2") != "metrics-v2":
+        issues.append(Issue("schema_version", "bản ghi dùng phương pháp hay trường của v2 phải ghi metrics-v2"))
     for name in BLOCKS:
         issues += _block_rules(name, m[name], continuous)
     by_kind = m.get("by_call_kind") or {}
@@ -257,6 +270,11 @@ def _metrics_rules(m: dict[str, Any]) -> list[Issue]:
             total = sum(b[field] for b in by_kind.values())
             if total != cand[field]:
                 issues.append(Issue(f"by_call_kind", f"tổng {field} = {total} khác statement_candidates.{field} = {cand[field]}"))
+    for op, b in (m.get("by_arith_op") or {}).items():
+        issues += _block_rules(f"by_arith_op.{op}", b, continuous)
+        for field in ("tp", "fp", "fn", "tn"):
+            if b[field] > m["statement_candidates"][field]:
+                issues.append(Issue(f"by_arith_op.{op}.{field}", "khối theo phép là tập con của tập ứng viên"))
     stmt, cand = m["statement"], m["statement_candidates"]
     for field in ("tp", "fp", "fn", "tn"):
         if cand[field] > stmt[field]:
@@ -277,7 +295,7 @@ def validate_metrics(record: Any) -> list[Issue]:
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Kiểm tra tệp dự đoán (prediction-v1) hoặc chỉ số (metrics-v1).")
+    parser = argparse.ArgumentParser(description="Kiểm tra tệp dự đoán (prediction-v2) hoặc chỉ số (metrics-v2).")
     sub = parser.add_subparsers(dest="kind", required=True)
     p = sub.add_parser("predictions", help="tệp .jsonl, mỗi dòng một dự đoán")
     p.add_argument("files", nargs="+")

@@ -389,7 +389,7 @@ MUTATIONS = [
     ("bad_edge_type", G14, _set("edges[1][2]", "jump"), {"edges[1][2]"}),
     ("bad_call_kind", G14, _set("nodes[4].call_kind", "call"), {"nodes[4].call_kind"}),
     ("label_out_of_range", G14, _set("nodes[4].label", 2), {"nodes[4].label"}),
-    ("wrong_schema_version", G14, _set("schema_version", "graph-v2"), {"schema_version"}),
+    ("wrong_schema_version", G14, _set("schema_version", "graph-v9"), {"schema_version"}),
     ("edge_too_short", G14, _set("edges[3]", [3, 4]), {"edges[3]"}),
 ]
 

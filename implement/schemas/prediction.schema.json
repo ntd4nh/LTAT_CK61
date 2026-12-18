@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ntd4nh/LTAT_CK61/implement/schemas/prediction.schema.json",
-  "title": "prediction-v1",
-  "description": "Một dòng JSONL là dự đoán cho một nút câu lệnh (không ảo) của một đồ thị graph-v1. Đặc tả P-04 mục 8.2. Tệp dự đoán KHÔNG chứa nhãn gốc: bộ đánh giá lấy nhãn từ đồ thị theo (graph_id, node_id). Luật liên trường (pred khớp score và threshold, seed theo method, một lần chạy mỗi tệp, không trùng nút) do sbpvd.eval.validate kiểm tra.",
+  "title": "prediction-v2",
+  "description": "Một dòng JSONL là dự đoán cho một nút câu lệnh (không ảo) của một đồ thị graph-v1 hoặc graph-v2. Đặc tả P-04 mục 8.2. prediction-v2 chỉ thêm phương pháp b4, b4e (X-08, smartcheck-protocol.md mục 4) và b0io (X-04, overflow-label-spec.md mục 10), nên mọi dòng prediction-v1 vẫn hợp lệ; dòng có phương pháp mới phải ghi schema_version prediction-v2. Tệp dự đoán KHÔNG chứa nhãn gốc: bộ đánh giá lấy nhãn từ đồ thị theo (graph_id, node_id). Luật liên trường (pred khớp score và threshold, seed theo method, một lần chạy mỗi tệp, không trùng nút) do sbpvd.eval.validate kiểm tra.",
   "type": "object",
   "additionalProperties": false,
   "required": ["run_id", "method", "seed", "graph_id", "node_id", "file_path", "contract", "span", "score", "pred", "threshold"],
   "properties": {
     "schema_version": {
-      "description": "Tùy chọn. Nếu có thì phải là prediction-v1.",
-      "const": "prediction-v1"
+      "description": "Tùy chọn. prediction-v1 cho sáu phương pháp cũ, prediction-v2 bắt buộc với b4, b4e, b0io.",
+      "enum": ["prediction-v1", "prediction-v2"]
     },
     "run_id": {
       "description": "Mã lần chạy, trùng với cột run_id trong results/registry.csv.",
@@ -17,11 +17,11 @@
       "minLength": 1
     },
     "method": {
-      "description": "Phương pháp (P-04 mục 3.2): ssgnn, b2, b3 cho điểm liên tục; b0a, b0b, b1 cho điểm 0/1.",
-      "enum": ["ssgnn", "b2", "b3", "b0a", "b0b", "b1"]
+      "description": "Phương pháp (P-04 mục 3.2): ssgnn, b2, b3 cho điểm liên tục; b0a, b0b, b1, b4, b4e, b0io cho điểm 0/1.",
+      "enum": ["ssgnn", "b2", "b3", "b0a", "b0b", "b1", "b4", "b4e", "b0io"]
     },
     "seed": {
-      "description": "Seed của lần chạy: số nguyên với ssgnn, b2, b3; null với b0a, b0b, b1.",
+      "description": "Seed của lần chạy: số nguyên với ssgnn, b2, b3; null với các phương pháp luật và công cụ.",
       "type": ["integer", "null"],
       "minimum": 0
     },
@@ -35,7 +35,7 @@
     "contract": {"type": "string", "minLength": 1},
     "span": {"$ref": "#/$defs/span"},
     "score": {
-      "description": "Điểm p(v) ∈ [0, 1] của lớp dương. b0a, b0b, b1 chỉ dùng 0 hoặc 1.",
+      "description": "Điểm p(v) ∈ [0, 1] của lớp dương. Phương pháp luật và công cụ chỉ dùng 0 hoặc 1.",
       "type": "number",
       "minimum": 0,
       "maximum": 1
@@ -46,7 +46,7 @@
       "enum": [0, 1]
     },
     "threshold": {
-      "description": "Ngưỡng τ đã dùng (chọn trên validation, P-04 mục 4.3). b0a, b0b, b1 dùng 0,5 danh nghĩa.",
+      "description": "Ngưỡng τ đã dùng (chọn trên validation, P-04 mục 4.3). Phương pháp luật và công cụ dùng 0,5 danh nghĩa.",
       "type": "number",
       "minimum": 0,
       "maximum": 1
