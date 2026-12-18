@@ -6,7 +6,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 
 **Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08, X-05 và X-04 (mục 1a). Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
-- Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124).
+- Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124). Sau đó đổi tình huống 3, 4, thêm nút "Vá lỗi", nhật ký mô hình và kịch bản video (nhật ký dòng 133); chi tiết ở `plan/ban-giao-R-06-demo.md`.
 - X-08, X-05, X-04 (đặc tả, mã, kết quả) làm ở nhánh `task/X-05-dac-ta-mo-rong`, Danh duyệt và đã gộp vào `main` (nhật ký dòng 125–132). Nhánh làm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
 - **Phạm vi mở rộng:** ngày 11/12 Danh chốt dừng ở X-01 và X-06. Ngày 17/12 Danh mở lại cho X-05, X-04 và việc mới X-08; X-02, X-03, X-07 vẫn không làm. Kế hoạch chỉ sửa ở mục 6.9 (thêm X-08, ghi chú phạm vi).
 - **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01, 184 dòng (41 dòng test) sau X-08, X-05, X-04; `run_full --verify` đạt.
@@ -40,7 +40,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | --- | --- | --- | --- |
 | Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
-| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04); ngân hàng 35 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
+| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04); ngân hàng 35 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo, kịch bản quay video, trang thoại, bảng số liệu hỏi đáp | **Video demo**, PDF của slide |
 | X-08, X-05 | ✅ | Báo cáo `plan/bao-cao-viec/X-08.md`, `X-05.md`; kết quả ở `implement/results/x08/`, `x05/` | — |
 | X-04 | ✅ | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; kiểm tra nhãn 100 câu lệnh (tác tử AI chấm) ở `implement/docs/reports/label-audit-io.md`; báo cáo `plan/bao-cao-viec/X-04.md` | — |
 | X-02, X-03, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
@@ -57,8 +57,8 @@ Danh mở lại ngày 17/12, duyệt đặc tả giai đoạn 1, rồi cho làm 
 
 - Bản giải thích cho nhóm: `implement/docs/ly-thuyet-mo-rong.md`. Câu trả lời khi bị hỏi: Q33–Q35 trong `implement/docs/qa-bank.md`.
 - Chạy lại: `implement/docs/reproduce.md` mục 8. SmartCheck cần JDK 8 và hai jar ở `C:\work\tools\smartcheck\` (GPL-3.0, chỉ gọi như công cụ ngoài).
-- Test trên worktree: 1808 passed, 3 skipped, 1 failed. Test hỏng (`test_rel_path_hides_machine_specific_prefix`) chỉ vì `data/` là junction; khi gộp vào cây chính thì không còn.
-- `data-v1`, checkpoint final, các dòng registry cũ, slide và demo giữ nguyên. Slide PPTX chưa có trang cho ba việc này, vì bộ dựng slide đang có thay đổi chưa commit của nhánh R-06 ở cây chính.
+- Test trên worktree: 1808 passed, 3 skipped, 1 failed. Test hỏng (`test_rel_path_hides_machine_specific_prefix`) chỉ vì `data/` là junction; trên cây chính, sau khi gộp cả R-06: 1812 passed, 3 skipped, không hỏng.
+- `data-v1`, checkpoint final, các dòng registry cũ, slide và demo giữ nguyên. Slide PPTX chưa có trang cho ba việc này.
 
 ## 2. Demo khi trình bày
 

@@ -1,7 +1,7 @@
-# Bàn giao — Đợt làm trang demo R-06 (chưa commit)
+# Bàn giao — Đợt làm trang demo R-06
 
-Tài liệu này ghi lại hiện trạng để tiếp tục. **Toàn bộ thay đổi đang ở nhánh
-`task/R-06-nhat-ky-mo-hinh`, CHƯA commit, CHƯA gộp vào `main`.**
+Tài liệu này ghi lại hiện trạng để tiếp tục. **Toàn bộ thay đổi làm ở nhánh
+`task/R-06-nhat-ky-mo-hinh`, đã gộp vào `main` ngày 18/12.** R-06 vẫn 🟩: còn video demo và PDF slide.
 
 ## 1. Mục tiêu đợt này
 
@@ -39,9 +39,9 @@ bằng checkpoint thật (ổn định qua nhiều lần chạy).
   giữ nguyên): cho thấy điểm liên tục + hai luật B0a/B0b, để chứng minh không
   phải if-else.
 
-## 4. File đã đổi (chưa commit)
+## 4. File đã đổi
 
-Mã + test (đã sửa, `M`):
+Mã + test (sửa):
 - `src/sbpvd/demo/showcase.py` — EXAMPLES: khaosat, diemdanh, trường `fix` ở loi
 - `src/sbpvd/demo/webapp.py`, `pipeline.py` — nhật ký mô hình, n_params
 - `src/sbpvd/demo/web_static/showcase.{html,js,css}` — nút Vá lỗi, bỏ footer
@@ -49,7 +49,7 @@ Mã + test (đã sửa, `M`):
 - `results/demo/demo-mo-hinh.html` — bản tĩnh đã sinh lại
 - `docs/demo-guide.md`, `slides/kich-ban-demo.md`, `slides/pptx/build_bao_cao.py`
 
-File mới (`??`), đều là tài liệu trình bày, chưa theo dõi git:
+File mới, đều là tài liệu trình bày:
 - `slides/thoai-video-demo.html` — thoại demo (mở bằng trình duyệt), có cảnh
   1–5 + Sửa mã + Giới hạn + Kết; cảnh 4 Điểm danh có phần chứng minh an toàn
 - `slides/kich-ban-video-demo.md` — kịch bản quay video 5 cảnh
@@ -63,16 +63,18 @@ File mới (`??`), đều là tài liệu trình bày, chưa theo dõi git:
   → **31 passed** (gồm test checkpoint thật và test bản tĩnh).
 - Máy chủ chạy thật, `/api/showcase` xác nhận: loi [13], antoan [], khaosat [17],
   diemdanh [].
-- CHƯA chạy `python -m pytest` toàn bộ sau các thay đổi cuối. Nên chạy lại trước
-  khi gộp (AGENTS.md mục 2).
+- `python -m pytest` toàn bộ trên cây chính, sau khi lấy `main` mới về:
+  **1812 passed, 3 skipped**.
 
 ## 6. Việc còn lại
 
-1. **Chạy full `python -m pytest`** trong `implement/`, phải xanh.
-2. **Dựng lại PPTX**: `build_bao_cao.py` đã sửa chữ (ô "Bốn tình huống mẫu",
-   assert diemdanh, phím 1–4/5) nhưng CHƯA chạy sinh file `.pptx`.
-3. **Commit + gộp `main`** theo AGENTS.md mục 2 (viết báo cáo `plan/bao-cao-viec/`,
-   tóm tắt `docs/tom-tat-viec/`, cập nhật trạng thái) — nếu Danh muốn chốt R-06.
+Đã xong: chạy toàn bộ test, dựng lại `bao-cao-cuoi-ky.pptx` (trang Demo theo bốn
+tình huống mới), commit và gộp vào `main`.
+
+1. **Quay video demo** theo `slides/kich-ban-video-demo.md`, rồi xuất PDF của slide.
+2. **Đóng R-06** theo AGENTS.md mục 2 (báo cáo, tóm tắt, trạng thái) khi có hai thứ trên.
+3. **Rà lời thoại theo X-05, X-04:** phần Giới hạn và Kết của `thoai-video-demo.html` viết
+   trước khi có hai kết quả này (xem `implement/docs/qa-bank.md` Q34, Q35).
 4. **Slide PDF/PPTX cũ** của nhóm có thể còn nhắc tình huống/nội dung cũ — rà lại
    nếu dùng bản PDF đã nộp.
 
