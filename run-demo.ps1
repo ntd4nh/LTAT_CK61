@@ -12,6 +12,7 @@
   .\run-demo.ps1                 # checkpoint final, mở trình duyệt
   .\run-demo.ps1 -Port 9000      # đổi cổng nếu 8765 đang bận
   .\run-demo.ps1 -NoBrowser      # không tự mở trình duyệt
+  .\run-demo.ps1 -Ensemble       # bộ gộp 3 mô hình của X-09 thay cho checkpoint final
 
   Nếu Windows chặn chạy script: powershell -ExecutionPolicy Bypass -File .\run-demo.ps1
 #>
@@ -19,6 +20,7 @@ param(
     [int] $Port = 8765,
     [string] $Checkpoint = "",
     [switch] $NoBrowser,
+    [switch] $Ensemble,
     [string] $Python = ""
 )
 
@@ -36,6 +38,7 @@ $env:PYTHONIOENCODING = "utf-8"
 
 $cliArgs = @("-m", "sbpvd.demo.webapp", "--port", "$Port")
 if ($Checkpoint) { $cliArgs += @("--checkpoint", $Checkpoint) }
+if ($Ensemble) { $cliArgs += "--ensemble" }
 if ($NoBrowser) { $cliArgs += "--no-browser" }
 
 Push-Location $impl

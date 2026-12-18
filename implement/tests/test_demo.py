@@ -170,6 +170,36 @@ def test_mock_checkpoint_reproduces_expected_outputs(mock_checkpoint):
         assert keep or all("code" not in f for f in got["findings"])  # mẫu 5: không chép mã của tác giả
 
 
+def test_ensemble_scorer_follows_the_majority_rule(mock_checkpoint, tmp_path, capsys, monkeypatch):
+    """--ensemble (X-09): điểm gộp vượt 0,5 đúng khi ít nhất 2 trong 3 mô hình vượt ngưỡng của mình; checkpoint khác
+    sha256 thì bị từ chối; không dùng cùng --checkpoint."""
+    import hashlib
+
+    from sbpvd.demo import pipeline as PL
+
+    sha = hashlib.sha256(Path(mock_checkpoint).read_bytes()).hexdigest()
+    taus = (0.0, 0.0, 1.0)  # hai mô hình luôn báo, một mô hình gần như không báo: đa số luôn báo
+    doc = {"run_id": "x09-mock", "members": [{"run_id": f"m{i}", "seed": i, "checkpoint_path": str(mock_checkpoint),
+                                              "checkpoint_sha256": sha, "threshold": t} for i, t in enumerate(taus)]}
+    pointer = tmp_path / "ensemble.json"
+    pointer.write_text(json.dumps(doc), encoding="utf-8")
+    ckpt = PL.load_ensemble(pointer)
+    single = load_scorer(mock_checkpoint)
+    assert ckpt.threshold == 0.5 and ckpt.n_params == 3 * single.n_params and ckpt.is_mock
+    sample = SAMPLES / "d1_classic_reentrancy.sol"
+    rep = PL.analyze(sample, scorer=ckpt.scorer, threshold=ckpt.threshold)
+    assert rep.findings and all(f.score >= 0.5 for f in rep.findings)
+    doc["members"][1]["threshold"] = 1.0  # chỉ còn một mô hình báo
+    pointer.write_text(json.dumps(doc), encoding="utf-8")
+    ckpt = PL.load_ensemble(pointer)
+    assert not PL.analyze(sample, scorer=ckpt.scorer, threshold=ckpt.threshold).findings
+    doc["members"][1]["checkpoint_sha256"] = "0" * 64
+    pointer.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(PL.DemoError):
+        PL.load_ensemble(pointer)
+    assert run(capsys, sample, "--ensemble", "--checkpoint", mock_checkpoint, scorer=None)[0] == ExitCode.USAGE
+
+
 def test_all_formats_never_write_source_of_author_sample(tmp_path, mock_checkpoint, monkeypatch):
     """Mẫu không được giữ mã (mẫu 5, dữ liệu của tác giả): chỉ có JSON không trường ``code``; không có text, HTML."""
     author = tmp_path / "x.sol"

@@ -1,6 +1,6 @@
 # Ngân hàng câu hỏi phản biện (R-06)
 
-> 35 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
+> 36 câu hỏi, chia theo phần trình bày. Mỗi câu có ý trả lời và nguồn để mở ra khi bị hỏi sâu. Số liệu là của lần chạy chính thức `run_full` (lưới full, GPU), kèm `run_id` hoặc bảng nguồn. Chỉ nêu số có trong báo cáo; không ước đoán số khác.
 
 **Quy ước khi trả lời**
 
@@ -17,7 +17,7 @@
 | 4. Mô hình và thực nghiệm | Q16–Q22 |
 | Chung | Q23–Q24 |
 | 5. Nền tảng học máy (câu hỏi kiểu môn nhập môn AI) | Q25–Q32 |
-| Việc mở rộng sau E-04 | Q33–Q35 |
+| Việc mở rộng sau E-04 | Q33–Q36 |
 
 ## Phần 1. Bối cảnh và bài toán
 
@@ -360,3 +360,13 @@ Các câu hỏi một giảng viên nhập môn AI hay hỏi. Trả lời bằng
 - Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
 
 **Nguồn:** báo cáo phần 4, mục 4.12; `implement/docs/reports/experiments.md` mục 14; `implement/docs/reports/label-audit-io.md`; `implement/docs/specs/overflow-label-spec.md`; `implement/results/x04/`.
+
+### Q36. Nhóm có ba mô hình khác seed. Sao không gộp lại cho tốt hơn?
+
+- Có thử, ở việc mở rộng X-09: chỉ báo câu lệnh khi ít nhất 2 trong 3 mô hình cùng báo. Không huấn luyện thêm; luật chọn trên validation và chốt trước khi chạy test [ĐX, `ensemble-protocol.md`].
+- Kết quả trên test: F1 câu lệnh 0,5438, trung bình ba mô hình đơn là 0,5166. Hiệu +0,0271, khoảng 95% [−0,0422; 0,0763] chứa 0; bộ gộp hơn seed 0 và seed 2 nhưng kém seed 1. Theo luật chốt trước: chưa thấy khác biệt rõ.
+- Precision 0,5183, cao hơn cả ba mô hình đơn, nhưng vẫn còn 48% cảnh báo là nhầm. Gộp chỉ giảm phần sai do ngẫu nhiên, không thêm thông tin ngoài thân hàm.
+- Demo vẫn dùng một mô hình (seed 0). Muốn chạy bằng bộ gộp: `.\run-demo.ps1 -Ensemble`; bốn tình huống của trang demo cho cùng các dòng bị báo.
+- Cách nói đúng: "gộp cho F1 cao hơn trung bình, nhưng chưa đủ bằng chứng để nói là tốt hơn". Đây là so sánh bổ sung, vì test đã dùng ở các thí nghiệm trước.
+
+**Nguồn:** báo cáo phần 4, mục 4.13; `implement/docs/reports/experiments.md` mục 15; `implement/docs/specs/ensemble-protocol.md`; `implement/results/x09/`.

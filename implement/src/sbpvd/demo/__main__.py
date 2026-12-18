@@ -15,7 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from sbpvd.demo.pipeline import DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_scorer
+from sbpvd.demo.pipeline import DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_ensemble, load_scorer
 from sbpvd.demo.render import RENDERERS
 
 
@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None, *, scorer: Scorer | None = None, compile
     parser = argparse.ArgumentParser(prog="python -m sbpvd.demo", description="Tìm câu lệnh nghi ngờ reentrancy trong một tệp .sol.")
     parser.add_argument("file", help="tệp .sol")
     parser.add_argument("--checkpoint", help="checkpoint của mô hình (M-04)")
+    parser.add_argument("--ensemble", action="store_true",
+                        help="dùng bộ gộp 3 mô hình của X-09 (đa số 2/3) thay cho một checkpoint")
     parser.add_argument("--format", choices=sorted(RENDERERS), default="text")
     parser.add_argument("--out", help="ghi kết quả vào tệp thay vì in ra")
     parser.add_argument("--threshold", type=float, default=None, help="ngưỡng điểm (mặc định: τ lưu trong checkpoint)")
@@ -37,11 +39,14 @@ def main(argv: list[str] | None = None, *, scorer: Scorer | None = None, compile
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return ExitCode.USAGE if exc.code else ExitCode.OK
+    if args.ensemble and args.checkpoint:
+        print("[LỖI] --ensemble và --checkpoint: chỉ dùng một", file=sys.stderr)
+        return ExitCode.USAGE
     try:
         model: dict = {"run_id": "scorer-truyen-vao", "mock": False}
         tau = 0.5
         if scorer is None:
-            ckpt = load_scorer(args.checkpoint, device=args.device)
+            ckpt = load_ensemble(device=args.device) if args.ensemble else load_scorer(args.checkpoint, device=args.device)
             scorer, tau, model = ckpt.scorer, ckpt.threshold, {"run_id": ckpt.run_id, "mock": ckpt.is_mock}
         report = analyze(args.file, compiler=compiler, scorer=scorer,
                          threshold=tau if args.threshold is None else args.threshold)

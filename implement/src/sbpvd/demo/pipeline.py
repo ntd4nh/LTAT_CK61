@@ -54,6 +54,7 @@ class DemoError(Exception):
 
 ROOT = Path(__file__).resolve().parents[3]
 FINAL_POINTER = ROOT / "results" / "final-checkpoint.json"
+ENSEMBLE_POINTER = ROOT / "results" / "x09" / "ensemble.json"  # bộ gộp 3 mô hình của X-09 (không phải mặc định)
 MOCK_CHECKPOINT = ROOT / "runs" / "smoke-mock" / "checkpoint.pt"
 
 
@@ -158,6 +159,32 @@ def load_scorer(checkpoint: str | Path | None, *, device: str = "cpu") -> Checkp
     is_mock = is_mock or run_id.startswith("smoke-mock")  # checkpoint của smoke_mock (I-01) học trên đồ thị giả
     n_params = sum(p.numel() for p in model.parameters())
     return Checkpoint(path, scorer, float(meta["threshold"]), run_id, is_mock, n_params)
+
+
+def load_ensemble(pointer: Path = ENSEMBLE_POINTER, *, device: str = "cpu") -> Checkpoint:
+    """Bộ gộp ba mô hình của X-09 (``run_full --x09``): cùng luật đa số 2/3 và cùng τ_i với lần chấm trên test."""
+    import hashlib
+    import json
+
+    from sbpvd.eval import ensemble as N
+
+    if not pointer.exists():
+        raise DemoError(ExitCode.NO_SCORER, f"không thấy {pointer} (chạy python -m sbpvd.scripts.run_full --x09)")
+    doc = json.loads(pointer.read_text(encoding="utf-8"))
+    members = []
+    for m in doc["members"]:
+        path = Path(m["checkpoint_path"])
+        ckpt = load_scorer(path if path.is_absolute() else ROOT / path, device=device)
+        if hashlib.sha256(ckpt.path.read_bytes()).hexdigest() != m["checkpoint_sha256"]:
+            raise DemoError(ExitCode.NO_SCORER, f"{ckpt.path} khác checkpoint ghi trong {pointer.name}")
+        members.append((ckpt, float(m["threshold"])))
+
+    def scorer(graphs: list[dict]) -> dict[tuple[str, int], float]:
+        per_model = [c.scorer(graphs) for c, _ in members]
+        return {key: N.combine([s[key] for s in per_model], [t for _, t in members])[0] for key in per_model[0]}
+
+    return Checkpoint(pointer, scorer, N.THRESHOLD, str(doc["run_id"]), any(c.is_mock for c, _ in members),
+                      sum(c.n_params for c, _ in members))
 
 
 @dataclass

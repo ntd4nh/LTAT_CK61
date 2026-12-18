@@ -1,0 +1,31 @@
+{
+ "format": "ensemble-v1",
+ "rule": "majority-median-margin-v1",
+ "threshold": 0.5,
+ "members": [
+  {
+   "run_id": "tune-ssgnn-16-75f279ea",
+   "seed": 0,
+   "checkpoint_path": "runs/tune-ssgnn-16-75f279ea/checkpoint.pt",
+   "checkpoint_sha256": "8cc121aecabd26b767d13468e86bebde6338d25b0ce087362529607a0a6dc919",
+   "threshold": 0.9740985035896301
+  },
+  {
+   "run_id": "main-ssgnn-s1-5bb645af",
+   "seed": 1,
+   "checkpoint_path": "runs/main-ssgnn-s1-5bb645af/checkpoint.pt",
+   "checkpoint_sha256": "48c19c8a0de83c80adfd54a902659cc289839b20d2b857325139c6aa012912e4",
+   "threshold": 0.964396595954895
+  },
+  {
+   "run_id": "main-ssgnn-s2-dcf884cd",
+   "seed": 2,
+   "checkpoint_path": "runs/main-ssgnn-s2-dcf884cd/checkpoint.pt",
+   "checkpoint_sha256": "6071a9e50e97589697eec53c600960c1205aa97473254a9f55bfb8f6d7db4653",
+   "threshold": 0.9457082152366638
+  }
+ ],
+ "config_hash": "29b91490d5abe535cd1c6f34233eca2dc0b09642f574a9cbabcaa718699bbfd2",
+ "run_id": "x09-ssgnn-ens-29b91490",
+ "threshold_contract": 0.5858273811117285
+}

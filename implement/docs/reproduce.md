@@ -68,6 +68,7 @@ Mọi lệnh dưới đây chạy ở **gốc repo**. Nếu Windows chặn chạ
 | 2' | `.\run-full.ps1 -Grid reduced` | `./run-full.sh --grid reduced` | Hoặc lưới thu gọn, nếu bước 1 ước tính lưới đầy đủ quá lâu |
 | 3 (điểm cộng) | `.\run-full.ps1 -X01 -Grid reduced` | `./run-full.sh --x01 --grid reduced` | X-01: so lớp GNN như RQ3 của bài báo (P-04 mục 3.3). Chỉ chạy được sau khi bước 2 ghi `results/DONE.json`. Kết quả ở `implement/results/x01/`. Bước 1 in sẵn ước tính `x01-reduced` |
 | 4 (mở rộng) | `.\run-full.ps1 -X08`, `-X05`, `-X04` | `./run-full.sh --x08`, `--x05`, `--x04` | X-08 (SmartCheck), X-05 (cạnh def-use), X-04 (tràn số). Đều chạy sau bước 2 và cần chuẩn bị riêng: mục 8 |
+| 5 (mở rộng) | `.\run-full.ps1 -X09` | `./run-full.sh --x09` | X-09 (gộp ba mô hình SS-GNN của bước 2). Không huấn luyện, dưới một phút; chỉ cần `runs/` và `data/splits/`: mục 8 |
 
 **Chạy trên CPU** (máy không GPU, hoặc máy CPU thuê): đặt số luồng **trước** mọi lệnh, và giữ nguyên số đó khi chạy lại sau khi bị ngắt. Lệnh ghi số luồng vào `results/steps/preflight.json` (`torch_threads`) và vào dòng `[0] môi trường` của log. Lúc tái lập (mục 7), lệnh tự dùng lại đúng số này.
 
@@ -242,9 +243,9 @@ Quy tắc này chốt trước khi chạy lặp và không đổi sau khi thấy
 
 Tái lập trên một máy CPU khác loại vẫn chạy được, nhưng có thể ra `trong_dung_sai` thay vì `trung_khop`. Khi đó báo cáo I-04 ghi rõ hai máy khác nhau.
 
-## 8. Việc mở rộng X-08, X-05, X-04
+## 8. Việc mở rộng X-08, X-05, X-04, X-09
 
-Ba việc này chạy sau E-04, ghi thêm dòng vào cùng `results/registry.csv` (cột `experiment` là `X8-*`, `X5-*`, `X4-*`) và đi qua cùng khóa test: mỗi (phương pháp, seed) chỉ chạy test một lần. Kết quả nằm ở `implement/results/x08/`, `x05/`, `x04/`.
+Bốn việc này chạy sau E-04, ghi thêm dòng vào cùng `results/registry.csv` (cột `experiment` là `X8-*`, `X5-*`, `X4-*`, `X9-main`) và đi qua cùng khóa test: mỗi (phương pháp, seed) chỉ chạy test một lần. Kết quả nằm ở `implement/results/x08/`, `x05/`, `x04/`, `x09/`.
 
 **Hash commit trong registry.** Trước khi gộp vào `main`, lịch sử nhánh được viết lại để bỏ `results/x04/check/vocab.json` (từ vựng không đưa lên Git). Các lần chạy X-05, X-04 xảy ra trước đó, nên cột `commit` của registry và `summary.json` trong `runs/` vẫn ghi hash cũ. Registry do script sinh nên không sửa tay; tra theo bảng:
 
@@ -318,3 +319,10 @@ Sau đó:
 1. Ước tính thời gian: `.\run-full.ps1 -X04 -Check`.
 2. Chạy: `.\run-full.ps1 -X04 -Grid reduced` (io-ssgnn, io-b2, io-b3 trên lưới thu gọn, 3 seed, cùng B0-io).
 3. Kiểm tra nhãn (`docs/specs/audit-protocol.md` mục 8): `.venv\Scripts\python -m sbpvd.data.audit_io sample` sinh 100 phiếu ở `data/audit-io/`; hai lượt chấm độc lập (người hoặc tác tử AI, ghi rõ trong cột `nguoi_cham`) ghi `audit_1.csv`, `audit_2.csv`; `audit_io check` từng lượt, `audit_io lock data/audit-io/audit_1.csv` trước khi đưa lượt 2 vào, `audit_io agree`, người thứ ba phân xử vào `adjudication.csv`, rồi `audit_io report` ghi `results/x04/audit.json` và `docs/reports/label-audit-io.md`. Lần chạy của nhóm do tác tử AI chấm, như D-07.
+
+### X-09: gộp ba mô hình SS-GNN (`ensemble-protocol.md`)
+
+Không cần chuẩn bị gì ngoài `runs/` của E-04: lệnh đọc `predictions/val.jsonl` và `predictions/test.jsonl` của ba run SS-GNN (kiểm sha256 với registry), gộp theo luật 2/3, rồi chấm.
+
+1. Chạy: `.\run-full.ps1 -X09`. Định nghĩa bộ gộp ghi ở `results/x09/ensemble.json` trước khi đọc test.
+2. Mong đợi: val 903 cảnh báo, F1 0,6325; test 791 cảnh báo, F1 0,5438. Chạy lần nữa thì registry không đổi.

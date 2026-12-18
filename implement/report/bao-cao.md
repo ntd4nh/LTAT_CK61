@@ -1250,7 +1250,7 @@ Mỗi điểm dưới đây là một nhận định cần kiểm, kèm kết qu
 | Độ phủ của Slither trên test | Phần 3, mục 3.8; báo cáo E-03 |
 | Kết quả chấm nhãn D-07 | `implement/docs/reports/label-audit.md` |
 | Mọi bảng ở mục 4.4 | `implement/results/registry.csv` → `implement/results/tables/*.md`, sinh bởi `run_full` |
-| Bảng của mục 4.9–4.12 | `implement/results/registry.csv` → `implement/results/{x01,x08,x05,x04}/tables/*.md`, sinh bởi `run_full --x01`, `--x08`, `--x05`, `--x04` |
+| Bảng của mục 4.9–4.13 | `implement/results/registry.csv` → `implement/results/{x01,x08,x05,x04,x09}/tables/*.md`, sinh bởi `run_full --x01`, `--x08`, `--x05`, `--x04`, `--x09` |
 | Số đồ thị, câu lệnh, nhãn 1 của `data-io-v1` (mục 4.12) | `implement/docs/reports/split-io-report.md` |
 
 ## 4.9. Kịch bản điểm cộng: so lớp GNN như RQ3 của bài báo (X-01)
@@ -1465,6 +1465,63 @@ F1 mức câu lệnh trên nút ứng viên có phép đó (số nút nhãn 1 / 
 - Với tràn số, cả hai thành phần đều có hiệu rõ: Tree-LSTM (SS-GNN − B2) và ngữ cảnh đồ thị (SS-GNN − B3). Với reentrancy, hiệu SS-GNN − B2 chưa rõ (mục 4.4.1). Kết quả đều nhau giữa ba phép `+`, `-`, `*` (Bảng 4.16), và độ lệch giữa các seed nhỏ hơn reentrancy khoảng mười lần.
 - Cần đọc kèm hai lưu ý. Thứ nhất, phép gỡ để lại dấu vết: dạng `x = x op y` có ở một nửa số nút nhãn 1 của train nhưng chỉ ở 4,2% nút ứng viên nhãn 0. Riêng luật theo dạng này đạt F1 0,66 trên validation, dưới ngưỡng 0,9 đã chốt, và mô hình hơn luật đó nhiều, nhưng chưa đo được mô hình dựa vào dấu vết bao nhiêu (`implement/docs/reports/experiments.md` mục 14). Thứ hai, nhãn 1 nghĩa là "người viết đã bảo vệ phép tính này". Kiểm tra 100 câu lệnh của test (tác tử AI chấm theo `audit-protocol.md` mục 8, hai lượt đồng thuận 92%) cho thấy chỉ 36% câu lệnh nhãn 1 thật sự có thể tràn khi bỏ SafeMath, còn 26% câu lệnh ứng viên nhãn 0 lại có thể tràn (`implement/docs/reports/label-audit-io.md`). Như với reentrancy (mục 4.4.5), mô hình học chỗ người viết đặt bảo vệ, không học lỗi đã xác nhận.
 - Không so với số IO trong bài báo: khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc (mục 4.5).
+
+## 4.13. Việc mở rộng: gộp ba mô hình SS-GNN (X-09)
+
+**Vì sao làm.** Ba mô hình SS-GNN ở Bảng 4.2 chỉ khác nhau ở seed, nhưng F1 trên test lệch nhau khoảng 0,03. Một phần cảnh báo của mỗi mô hình vì thế là do ngẫu nhiên khi huấn luyện. X-09 kiểm tra xem chỉ báo câu lệnh mà đa số mô hình cùng báo thì có tốt hơn không.
+
+**Thiết kế (chốt trước khi chạy test, `implement/docs/specs/ensemble-protocol.md`) [ĐX].**
+
+- Không huấn luyện thêm. Câu lệnh bị báo khi ít nhất 2 trong 3 mô hình báo; mỗi mô hình giữ ngưỡng đã chọn trên validation ở E-04.
+- Dùng đủ ba seed, không chọn bớt. Luật 2/3 được chọn khi chỉ xem validation, và là cách gộp duy nhất chạy trên test.
+- Đây là so sánh bổ sung: tập test đã dùng ở các thí nghiệm trước. Kết luận "gộp giúp" cần khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương so với cả 3 seed.
+
+**Bảng 4.17. Bộ gộp và SS-GNN đơn trên test (X9-main, E4-main)**
+
+<!-- AUTO:x09-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| Gộp 3 SS-GNN (đa số 2/3) | 1 | 0,5183 | 0,5718 | 0,5438 | 0,4994 | 0,5500 | 0,5478 | `x09-ssgnn-ens-29b91490` |
+<!-- /AUTO:x09-main -->
+
+**Bảng 4.18. Khoảng bootstrap 95% của hiệu F1 mức câu lệnh (X-09) và kết luận theo luật**
+
+<!-- AUTO:x09-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| Gộp 3 SS-GNN (đa số 2/3) − SS-GNN | 0,0271 | [-0,0422; 0,0763] | không | 3000 |
+<!-- /AUTO:x09-bootstrap -->
+
+<!-- AUTO:x09-verdict -->
+| So với seed | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Hiệu F1 câu lệnh (gộp − đơn) | 0,0547 | -0,0114 | 0,0382 |
+
+**Kết luận theo luật chốt trước: chưa thấy khác biệt rõ.** «Gộp giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (bộ gộp − SS-GNN đơn) nằm hẳn trên 0 và (b) hiệu dương so với cả 3 seed; «gộp làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (ensemble-protocol.md mục 6, chốt trước khi chạy).
+<!-- /AUTO:x09-verdict -->
+
+**Bảng 4.19. Số cảnh báo của từng mô hình và của bộ gộp (X-09)**
+
+<!-- AUTO:x09-counts -->
+| Tập | Mô hình | Cảnh báo | Đúng | Nhầm | Bỏ sót | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| val | SS-GNN seed 0 | 826 | 459 | 367 | 257 | 0,5557 | 0,6411 | 0,5953 |
+| val | SS-GNN seed 1 | 921 | 481 | 440 | 235 | 0,5223 | 0,6718 | 0,5877 |
+| val | SS-GNN seed 2 | 1122 | 524 | 598 | 192 | 0,4670 | 0,7318 | 0,5702 |
+| val | Gộp 2/3 | 903 | 512 | 391 | 204 | 0,5670 | 0,7151 | 0,6325 |
+| test | SS-GNN seed 0 | 743 | 357 | 386 | 360 | 0,4805 | 0,4979 | 0,4890 |
+| test | SS-GNN seed 1 | 868 | 440 | 428 | 277 | 0,5069 | 0,6137 | 0,5552 |
+| test | SS-GNN seed 2 | 913 | 412 | 501 | 305 | 0,4513 | 0,5746 | 0,5055 |
+| test | Gộp 2/3 | 791 | 410 | 381 | 307 | 0,5183 | 0,5718 | 0,5438 |
+<!-- /AUTO:x09-counts -->
+
+**Đọc kết quả.**
+
+- Theo luật chốt trước, kết luận là **chưa thấy khác biệt rõ**. Hiệu F1 trung bình +0,0271, khoảng 95% [−0,0422; 0,0763] chứa 0; bộ gộp hơn seed 0 và seed 2 nhưng kém seed 1.
+- Chỉ để mô tả: precision của bộ gộp cao hơn cả ba mô hình đơn và số cảnh báo nhầm ít nhất (Bảng 4.19). So với mô hình dùng cho demo, bộ gộp thêm 53 cảnh báo đúng và bớt 5 cảnh báo nhầm.
+- Gần một nửa số cảnh báo (48%) vẫn là nhầm theo nhãn SBP. Gộp không sửa được lỗi do thiếu ngữ cảnh ngoài thân hàm, nhóm lỗi lớn nhất ở phân tích lỗi (phần 3).
+- Mô hình mặc định của demo và số chính ở mục 4.4 giữ nguyên. Chỉ có một bộ gộp, nên chưa đo được độ lệch của nó khi đổi seed.
 
 # 5. Kết luận
 

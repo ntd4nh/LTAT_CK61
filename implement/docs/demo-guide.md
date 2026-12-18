@@ -112,6 +112,7 @@ hoặc trong `implement/`: `python -m sbpvd.demo.webapp`. Trình duyệt tự m�
 | Tùy chọn | Ý nghĩa |
 | --- | --- |
 | `--checkpoint <tệp>` | checkpoint khác; mặc định là checkpoint final (mục 8). Dùng checkpoint mock thì trang hiện dải cảnh báo màu đỏ ở đầu trang |
+| `--ensemble` | chạy bằng bộ gộp ba mô hình của X-09 (báo khi ít nhất 2/3 mô hình báo, ngưỡng 0,5) thay cho checkpoint final; từ gốc repo: `.\run-demo.ps1 -Ensemble`. Cần đủ ba checkpoint trong `runs/`. Không dùng khi trình bày: slide và kịch bản lấy số của checkpoint final |
 | `--device cpu\|cuda` | mặc định `cpu`, đủ nhanh cho năm mẫu |
 | `--port <số>` | cổng, mặc định 8765 |
 | `--no-browser` | không tự mở trình duyệt |

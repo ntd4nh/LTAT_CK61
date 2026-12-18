@@ -9696,3 +9696,12 @@
 05:48:07 [X-04] bootstrap: 3 phép so sánh → results/x04/bootstrap.json
 05:48:08 [X-04] bảng → results/x04/tables, hình → results/x04/figures; đã điền 04-mo-hinh-thuc-nghiem.md
 05:48:08 [X-04] XONG → results/x04/DONE.json
+11:34:11 [X-09] val: 903 cảnh báo, P 0.5669988925802879, R 0.7150837988826816, F1 0.6324891908585547 → registry
+11:34:24 [X-09] test: 791 cảnh báo, P 0.5183312262958281, R 0.5718270571827058, F1 0.5437665782493368 → registry
+11:34:31 [X-09] so với SS-GNN đơn: chưa thấy khác biệt rõ → results/x09/compare.json
+11:34:31 [X-09] bảng → results/x09/tables; đã điền experiments.md
+11:34:31 [X-09] XONG → results/x09/DONE.json
+11:35:45 [verify] 186 dòng (42 dòng test): đạt
+11:40:16 [X-09] so với SS-GNN đơn: chưa thấy khác biệt rõ → results/x09/compare.json
+11:40:17 [X-09] bảng → results/x09/tables; đã điền experiments.md
+11:40:17 [X-09] XONG → results/x09/DONE.json
