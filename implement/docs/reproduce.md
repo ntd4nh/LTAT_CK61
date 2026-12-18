@@ -246,6 +246,15 @@ Tái lập trên một máy CPU khác loại vẫn chạy được, nhưng có t
 
 Ba việc này chạy sau E-04, ghi thêm dòng vào cùng `results/registry.csv` (cột `experiment` là `X8-*`, `X5-*`, `X4-*`) và đi qua cùng khóa test: mỗi (phương pháp, seed) chỉ chạy test một lần. Kết quả nằm ở `implement/results/x08/`, `x05/`, `x04/`.
 
+**Hash commit trong registry.** Trước khi gộp vào `main`, lịch sử nhánh được viết lại để bỏ `results/x04/check/vocab.json` (từ vựng không đưa lên Git). Các lần chạy X-05, X-04 xảy ra trước đó, nên cột `commit` của registry và `summary.json` trong `runs/` vẫn ghi hash cũ. Registry do script sinh nên không sửa tay; tra theo bảng:
+
+| Hash trong registry | Commit tương ứng trên `main` | Dòng registry |
+| --- | --- | --- |
+| `d2f8f2c` | `3bc0680` | 1 dòng `X5-tune` |
+| `337d7c2` | `2e585b3` | 59 dòng `X5-*`, `X4-*` |
+
+Mỗi cặp chỉ khác nhau đúng tệp từ vựng đó; mã và cấu hình giống hệt.
+
 ### X-08: SmartCheck (`smartcheck-protocol.md`)
 
 SmartCheck theo GPL-3.0 nên không có trong repo. Repo chỉ gọi nó như chương trình ngoài và ghi tên luật, sha256 tệp luật.

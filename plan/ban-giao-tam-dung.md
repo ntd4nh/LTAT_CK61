@@ -7,7 +7,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 **Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08, X-05 và X-04 (mục 1a). Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
 - Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124).
-- Nhánh đang làm: `task/X-05-dac-ta-mo-rong` (đặc tả, mã và kết quả của X-08, X-05, X-04; nhật ký dòng 125–131), chưa gộp vào `main`, chưa push, chờ Danh duyệt. Nhánh nằm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
+- X-08, X-05, X-04 (đặc tả, mã, kết quả) làm ở nhánh `task/X-05-dac-ta-mo-rong`, Danh duyệt và đã gộp vào `main` (nhật ký dòng 125–132). Nhánh làm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
 - **Phạm vi mở rộng:** ngày 11/12 Danh chốt dừng ở X-01 và X-06. Ngày 17/12 Danh mở lại cho X-05, X-04 và việc mới X-08; X-02, X-03, X-07 vẫn không làm. Kế hoạch chỉ sửa ở mục 6.9 (thêm X-08, ghi chú phạm vi).
 - **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01, 184 dòng (41 dòng test) sau X-08, X-05, X-04; `run_full --verify` đạt.
 - **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
@@ -41,13 +41,13 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
 | R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04); ngân hàng 35 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo | **Video demo**, PDF của slide |
-| X-08, X-05 | ✅ | Báo cáo `plan/bao-cao-viec/X-08.md`, `X-05.md`; kết quả ở `implement/results/x08/`, `x05/` | Danh duyệt để gộp nhánh vào `main` |
-| X-04 | ✅ | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; kiểm tra nhãn 100 câu lệnh (tác tử AI chấm) ở `implement/docs/reports/label-audit-io.md`; báo cáo `plan/bao-cao-viec/X-04.md` | Danh duyệt để gộp nhánh vào `main` |
+| X-08, X-05 | ✅ | Báo cáo `plan/bao-cao-viec/X-08.md`, `X-05.md`; kết quả ở `implement/results/x08/`, `x05/` | — |
+| X-04 | ✅ | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; kiểm tra nhãn 100 câu lệnh (tác tử AI chấm) ở `implement/docs/reports/label-audit-io.md`; báo cáo `plan/bao-cao-viec/X-04.md` | — |
 | X-02, X-03, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
 
 ## 1a. Ba việc mở rộng mở lại: X-08, X-05, X-04
 
-Danh mở lại ngày 17/12, duyệt đặc tả giai đoạn 1, rồi cho làm hết và tự huấn luyện qua đêm. Cả ba nằm trên nhánh `task/X-05-dac-ta-mo-rong`, mỗi bước một commit cục bộ; chưa gộp, chưa push.
+Danh mở lại ngày 17/12, duyệt đặc tả giai đoạn 1, rồi cho làm hết và tự huấn luyện qua đêm. Cả ba làm trên nhánh `task/X-05-dac-ta-mo-rong`, đã gộp vào `main`. Trước khi push, lịch sử nhánh được viết lại để bỏ một tệp từ vựng, nên cột `commit` của 60 dòng registry ghi hash cũ; bảng đối chiếu ở `implement/docs/reproduce.md` mục 8.
 
 | Việc | Đặc tả | Kết quả | Còn lại |
 | --- | --- | --- | --- |
