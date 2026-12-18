@@ -33,6 +33,7 @@
   const sourceOf = (ex) => state.sources[ex.id] ?? ex.source;
   const fileOf = (ex) => state.files[ex.id] || ex.file;
   const isEdited = (ex) => !ex.own && state.sources[ex.id] != null && state.sources[ex.id] !== ex.source;
+  const isFixed = (ex) => !ex.own && !!ex.fix && state.sources[ex.id] === ex.fix;
   const resultOf = (ex) => {
     const r = state.results[ex.id];
     return r && r.src === sourceOf(ex) ? r.result : null;
@@ -44,7 +45,6 @@
     if (SNAP) {
       state.data = SNAP;
       $("#snap-banner").hidden = false;
-      $("#foot-keys").innerHTML = "<kbd>1</kbd>–<kbd>4</kbd> chọn tình huống · <kbd>Enter</kbd> kiểm tra · <kbd>F</kbd> toàn màn hình";
     } else {
       try {
         const r = await fetch("/api/showcase");
@@ -73,7 +73,6 @@
       <section class="panel">${resultPanel(ex)}</section>
     </div>`;
     after(ex);
-    footer();
   }
 
   function renderCases() {
@@ -98,11 +97,12 @@
       btns.push(`<button class="btn primary big" type="button" data-act="check"${busy}>Kiểm tra <kbd>Ctrl</kbd>+<kbd>Enter</kbd></button>`);
     } else {
       if (live) btns.push(`<button class="btn" type="button" data-act="edit"${busy}>Sửa mã <kbd>E</kbd></button>`);
+      if (live && ex.fix && !isFixed(ex)) btns.push(`<button class="btn" type="button" data-act="fix"${busy} title="Thay bằng bản đã vá lỗi reentrancy (đổi thứ tự câu lệnh); tải lại trang để về bản lỗi">Vá lỗi</button>`);
       if (isEdited(ex)) btns.push(`<button class="btn" type="button" data-act="restore"${busy}>Khôi phục mã gốc</button>`);
       btns.push(`<button class="btn primary big" type="button" data-act="check"${busy}>Kiểm tra <kbd>Enter</kbd></button>`);
     }
     const head = `<div class="ph"><span class="file mono">${esc(fileOf(ex))}</span>
-      ${isEdited(ex) ? '<span class="note">đã sửa</span>' : ""}<span class="grow"></span>${btns.join("")}</div>`;
+      ${isFixed(ex) ? '<span class="note">bản đã vá</span>' : isEdited(ex) ? '<span class="note">đã sửa</span>' : ""}<span class="grow"></span>${btns.join("")}</div>`;
     const about = ex.about ? `<p class="about">${esc(ex.about)}</p>` : "";
     const body = editing
       ? `<textarea class="edit" spellcheck="false" aria-label="Mã Solidity" placeholder="Dán mã Solidity vào đây, hoặc kéo thả một tệp .sol">${esc(src)}</textarea>`
@@ -195,14 +195,6 @@
     </div>`;
   }
 
-  function footer() {
-    const m = state.data.model || {};
-    const el = $("#foot-model");
-    el.textContent = (m.mock ? "CHECKPOINT THỬ NGHIỆM: kết quả không có ý nghĩa" : "Mô hình SS-GNN của nhóm")
-      + (SNAP ? " · kết quả chạy sẵn" : ` · chạy trực tiếp trên ${m.device || "CPU"}`);
-    el.title = `checkpoint ${m.run_id || "?"}`;
-  }
-
   function scrollToLine(n, flash) {
     const code = $("#code");
     const el = code && code.querySelector(`.ln[data-line="${n}"]`);
@@ -218,7 +210,7 @@
   function after(ex) {
     const ta = $("textarea.edit");
     if (ta) {
-      if (!state.editing) return;          // mã của bạn còn trống: chưa giữ phím, để 1–5 vẫn chuyển tình huống
+      if (!state.editing) return;          // mã của bạn còn trống: chưa giữ phím, để 1–4 vẫn chuyển tình huống
       ta.focus();
       ta.setSelectionRange(0, 0);
       ta.scrollTop = 0;
@@ -298,6 +290,7 @@
     if (t.dataset.ex) { select(t.dataset.ex); return; }
     const act = t.dataset.act;
     if (act === "check") check();
+    else if (act === "fix") { state.sources[cur().id] = cur().fix; state.editing = false; render(); }
     else if (act === "edit") { state.editing = true; render(); }
     else if (act === "cancel") { state.editing = false; render(); }
     else if (act === "restore") { delete state.sources[cur().id]; state.editing = false; render(); }

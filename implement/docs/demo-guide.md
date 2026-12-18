@@ -147,23 +147,23 @@ Trang dùng cho phần demo khi trình bày (khung 15 phút; kịch bản ở `s
 | --- | --- | --- |
 | 1. Két heo đất | `HeoDat.sol`: `rutTien` gửi tiền trước, trừ số dư sau | báo dòng 13 (lời gọi gửi tiền) |
 | 2. Két heo đất an toàn | `HeoDat.sol`: `chuyenSo` chỉ chuyển số dư trong sổ | không báo câu lệnh nào |
-| 3. Quỹ lớp | `QuyLop.sol`: 7 hàm, 20 câu lệnh, lỗi ở `rutPhanMinh` | báo đúng dòng 52 |
-| 4. Đấu giá | `DauGia.sol`: hai chỗ gửi tiền, `.call` trong `rutTienCho` và `transfer` trong `ketThuc` | báo dòng 30, không báo dòng 39 |
+| 3. Khảo sát có thưởng | `KhaoSat.sol`: `traLoi` trả thưởng trước, đánh dấu "đã trả lời" sau | báo dòng 17 (lời gọi trả thưởng) |
+| 4. Điểm danh lớp học | `LopHoc.sol`: `diemDanh` gọi hàm hợp đồng khác để ghi sổ, không gửi tiền | không báo (lời gọi ra ngoài ở dòng 18 nhưng an toàn) |
 | 5. Mã của bạn | dán mã hoặc mở tệp `.sol` (chỉ khi chạy máy chủ) | kết quả thật của mô hình |
 
 Với mỗi câu lệnh bị báo, trang tô đỏ dòng đó trong mã và ghi câu lệnh làm gì (theo loại lời gọi ra ngoài, tính như D-05: gửi tiền bằng `.call`, gọi hợp đồng khác, `transfer`…) cùng nguy cơ bị gọi ngược lại. Danh sách "Từng hàm mô hình đã đọc" cho thấy hàm nào không có gì, hàm nào có câu lệnh bị báo.
 
-**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo; trình duyệt tự mở `http://127.0.0.1:8765/demo`. Máy chủ kiểm tra sẵn bốn tình huống lúc khởi động và in "Trang demo sẵn sàng" khi xong.
+**Mở trang.** Chạy `.\run-demo.ps1` ở gốc repo; trình duyệt tự mở `http://127.0.0.1:8765/demo`. Máy chủ kiểm tra sẵn bốn tình huống mẫu lúc khởi động và in "Trang demo sẵn sàng" khi xong.
 
-**Điều khiển.** `1`–`5` (hoặc `←` `→`, `PageUp` `PageDown` của bút trình chiếu) chọn tình huống; `Enter` kiểm tra; `E` sửa mã, `Ctrl+Enter` kiểm tra mã đã sửa, `Esc` hủy sửa; "Khôi phục mã gốc" quay về mã ban đầu; `F` toàn màn hình. Ở tình huống 5, kéo thả tệp `.sol` vào trang cũng được. Mở thẳng một tình huống bằng địa chỉ, ví dụ `/demo?th=quylop` (mã: `loi`, `antoan`, `quylop`, `daugia`, `rieng`).
+**Điều khiển.** `1`–`5` (hoặc `←` `→`, `PageUp` `PageDown` của bút trình chiếu) chọn tình huống; `Enter` kiểm tra; `E` sửa mã, `Ctrl+Enter` kiểm tra mã đã sửa, `Esc` hủy sửa; "Khôi phục mã gốc" quay về mã ban đầu; `F` toàn màn hình. Riêng tình huống 1 có nút "Vá lỗi": bấm để đổi sang bản đã vá reentrancy (gạch sổ trước lời gọi); mô hình vẫn báo bản đã vá (minh họa giới hạn), tải lại trang thì về bản lỗi. Ở tình huống 5, kéo thả tệp `.sol` vào trang cũng được. Mở thẳng một tình huống bằng địa chỉ, ví dụ `/demo?th=diemdanh` (mã: `loi`, `antoan`, `khaosat`, `diemdanh`, `rieng`).
 
 **Máy chủ.**
 
-- `GET /api/showcase`: bốn tình huống kèm kết quả đã kiểm tra lúc khởi động.
+- `GET /api/showcase`: bốn tình huống mẫu kèm kết quả đã kiểm tra lúc khởi động.
 - `POST /api/check` với JSON `{"source", "filename"}`: kiểm tra một hợp đồng bằng đúng chuỗi xử lý của công cụ phát hiện (`pipeline.analyze`). Mỗi câu lệnh có `flag` (điểm ≥ τ của checkpoint) và `call` (loại lời gọi ra ngoài hoặc null). Lỗi biên dịch trả mã 400 kèm thông báo, như `POST /api/analyze` (mục 9).
-- `python -m sbpvd.demo.showcase` in kết quả bốn tình huống ra dòng lệnh; `--json` in toàn bộ dữ liệu của trang.
+- `python -m sbpvd.demo.showcase` in kết quả bốn tình huống mẫu ra dòng lệnh; `--json` in toàn bộ dữ liệu của trang.
 
-**Bản tĩnh dự phòng.** `results/demo/demo-mo-hinh.html` là một tệp tự chứa, kết quả bốn tình huống đã chạy sẵn bằng checkpoint final, mở thẳng bằng trình duyệt; không sửa mã và không dán mã được. Sinh lại sau khi đổi mô hình, tình huống hay mã của trang (`tests/test_demo_showcase.py` báo lỗi nếu bản tĩnh không còn khớp mã của các tình huống):
+**Bản tĩnh dự phòng.** `results/demo/demo-mo-hinh.html` là một tệp tự chứa, kết quả bốn tình huống mẫu đã chạy sẵn bằng checkpoint final, mở thẳng bằng trình duyệt; không sửa mã và không dán mã được. Sinh lại sau khi đổi mô hình, tình huống hay mã của trang (`tests/test_demo_showcase.py` báo lỗi nếu bản tĩnh không còn khớp mã của các tình huống):
 
 ```powershell
 cd implement

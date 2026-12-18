@@ -48,12 +48,14 @@ kbd {
 
 /* --- thanh trên --- */
 .bar {
-  display: flex; align-items: center; gap: 24px; padding: 12px 28px;
+  display: flex; align-items: center; gap: 16px; padding: 6px 24px;
   background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { flex: 1; }
-.brand h1 { font-size: 24px; line-height: 1.2; }
-.brand p { color: var(--ink-3); font-size: 15px; }
+/* tiêu đề và dòng phụ nằm trên một hàng cho thanh trên thấp, nhường chỗ cho mã */
+.brand { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.brand h1 { font-size: 19px; line-height: 1.3; white-space: nowrap; }
+.brand p { color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .btn { padding: 3px 10px; font-size: 13px; }
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface);
@@ -71,28 +73,30 @@ kbd {
 }
 
 /* --- hàng tình huống --- */
-.cases { display: flex; gap: 10px; padding: 14px 28px 0; }
+.cases { display: flex; gap: 8px; padding: 8px 24px 0; }
 .case {
-  flex: 1; display: flex; gap: 10px; align-items: flex-start; text-align: left;
-  padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  flex: 1; display: flex; gap: 8px; align-items: center; text-align: left;
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
   font: inherit; color: var(--ink); cursor: pointer; min-width: 0;
 }
 .case:hover { border-color: var(--border-strong); }
 .case .n {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--surface-2); font-size: 15px; font-weight: 650;
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-2); font-size: 13px; font-weight: 650;
 }
-.case b { display: block; font-size: 17px; line-height: 1.25; }
-.case span.t { display: block; color: var(--ink-3); font-size: 14px; line-height: 1.3; }
+.case > span:not(.n) { min-width: 0; }
+.case b { display: block; font-size: 15px; line-height: 1.25; }
+.case span.t { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .case.on { border-color: var(--accent); background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
 .case.on .n { background: var(--accent); color: #fff; }
 .case.own { flex: .8; border-style: dashed; }
-.case .dot { margin-left: auto; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; }
+.case .dot { margin-left: auto; flex: none; width: 9px; height: 9px; border-radius: 50%; align-self: flex-start; margin-top: 4px; }
 .case .dot.bad { background: var(--bad); }
 .case .dot.ok { background: var(--ok); }
 
 /* --- sân khấu --- */
-.stage { flex: 1; min-height: 0; padding: 14px 28px 12px; overflow: hidden; }
+.stage { flex: 1; min-height: 0; padding: 10px 24px 10px; overflow: hidden; }
 .loading, .err { padding: 40px; color: var(--ink-3); font-size: 18px; }
 .err { color: var(--bad-ink); }
 .work { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; height: 100%; }
@@ -191,26 +195,20 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
 .fns li.bad .ex { color: var(--bad-ink); font-weight: 600; }
 .note { font-size: 14px; color: var(--ink-3); }
 
-/* --- chân trang --- */
-.foot {
-  display: flex; justify-content: space-between; gap: 16px; padding: 7px 28px;
-  border-top: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--ink-3);
-}
-
 /* màn hình máy chiếu nhỏ (1280×720, 1366×768): chữ gọn hơn, nhãn cuối dòng chỉ còn dấu ⚠ */
 @media (max-width: 1440px) {
   .ln .mark .mt { display: none; }
 }
 @media (max-height: 800px) {
   body { font-size: 16px; }
-  .bar { padding: 8px 24px; }
-  .brand h1 { font-size: 20px; }
-  .brand p { font-size: 13px; }
-  .cases { padding: 10px 24px 0; gap: 8px; }
-  .case { padding: 7px 12px; }
-  .case b { font-size: 15px; }
-  .case span.t { font-size: 13px; }
-  .stage { padding: 10px 24px 8px; }
+  .bar { padding: 4px 20px; }
+  .brand h1 { font-size: 17px; }
+  .brand p { font-size: 12px; }
+  .cases { padding: 6px 20px 0; gap: 6px; }
+  .case { padding: 4px 8px; }
+  .case b { font-size: 14px; }
+  .case span.t { font-size: 12px; }
+  .stage { padding: 8px 20px 8px; }
   .ph { padding: 7px 12px; }
   .about { padding: 7px 14px; font-size: 14px; }
   .code, textarea.edit { font-size: 14px; }
@@ -223,7 +221,6 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
   .find code { font-size: 13.5px; padding: 4px 8px; }
   .intro .big { font-size: 19px; }
   .intro .what { font-size: 14.5px; }
-  .foot { padding: 5px 24px; }
 }
 
 @media (max-width: 1100px) {
