@@ -24,7 +24,7 @@ import pytest
 from sbpvd.demo import journey as J
 from sbpvd.demo import showcase as S
 from sbpvd.demo import webapp as W
-from sbpvd.demo.pipeline import ROOT, DemoError, ExitCode, load_scorer
+from sbpvd.demo.pipeline import ROOT, DemoError, ExitCode, load_ensemble, load_scorer
 
 SAMPLES = ROOT / "demo" / "samples"
 CALL_LINES = {"loi": {13: "low-level-call-value"}, "antoan": {}, "khaosat": {17: "low-level-call-value"},
@@ -256,3 +256,11 @@ def test_real_checkpoint_matches_script():
     assert {e["id"]: S.flagged_lines(e["result"]) for e in d["examples"]} == EXPECTED
     edited = S.run_example(without_lines(EX["loi"]["source"], {13, 14}), ckpt.scorer, threshold=ckpt.threshold)
     assert S.flagged_lines(edited) == []
+
+
+@pytest.mark.skipif(not J.final_checkpoints(ROOT), reason="cần checkpoint final (ngoài Git) trong runs/")
+def test_ensemble_flags_the_same_lines_on_the_demo_scenarios():
+    """Demo bằng bộ gộp 3 mô hình của X-09 (``--ensemble``) báo cùng các dòng với checkpoint final ở mọi tình huống."""
+    ckpt = load_ensemble()
+    d = S.build_showcase(run_id=ckpt.run_id, threshold=ckpt.threshold, mock=False, scorer=ckpt.scorer)
+    assert {e["id"]: S.flagged_lines(e["result"]) for e in d["examples"]} == EXPECTED

@@ -1,0 +1,22 @@
+{
+ "format": "run-full-x09-done-v1",
+ "mock": false,
+ "data_manifest_sha256": "31aa331131ead574b4170966105135ac79e081963bdc01b2ea47c27884c56bf7",
+ "registry": "results/registry.csv",
+ "run_id": "x09-ssgnn-ens-29b91490",
+ "members": [
+  "tune-ssgnn-16-75f279ea",
+  "main-ssgnn-s1-5bb645af",
+  "main-ssgnn-s2-dcf884cd"
+ ],
+ "x09_test_rows": 1,
+ "verdict": "chưa thấy khác biệt rõ",
+ "steps": [
+  "x09-compare",
+  "x09-define",
+  "x09-tables",
+  "x09-test",
+  "x09-val"
+ ],
+ "seconds_this_session": 11.8
+}

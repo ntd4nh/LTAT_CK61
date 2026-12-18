@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm (E-04, E-05, X-01, X-08, X-05, X-04)
+# Báo cáo thí nghiệm (E-04, E-05, X-01, X-08, X-05, X-04, X-09)
 
-> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`); mục 12 là baseline SmartCheck của X-08 (`run_full --x08`, `results/x08/`), sau X-08 registry có 124 dòng, 28 dòng test. Mục 13 là cạnh def-use của X-05 (`run_full --x05`, `results/x05/`), mục 14 là tràn số của X-04 (`run_full --x04 --grid reduced`, `results/x04/`); sau hai việc này registry có 184 dòng, 41 dòng test, và `run_full --verify` vẫn đạt. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
+> **Trạng thái:** đã có số liệu của lần chạy chính thức: lưới **full**, huấn luyện trên GPU (`cuda`), 76 dòng registry, 12 dòng test (`results/DONE.json`). Sau X-01, registry có 120 dòng, 24 dòng test, và `run_full --verify` đạt (`results/verify.json`). Các bảng nằm giữa các dấu `<!-- AUTO:... -->` do `python -m sbpvd.scripts.run_full` sinh từ `results/registry.csv`. Phần "Nhận xét" của mục 2–6 viết sau khi chạy, theo `prompt/prompt-sau-train.md`. Mục 8 là kết quả X-01 (`run_full --x01 --grid reduced`, `results/x01/`); mục 9 tóm tắt phân tích lỗi của E-05 (`docs/reports/error-analysis.md`); mục 12 là baseline SmartCheck của X-08 (`run_full --x08`, `results/x08/`), sau X-08 registry có 124 dòng, 28 dòng test. Mục 13 là cạnh def-use của X-05 (`run_full --x05`, `results/x05/`), mục 14 là tràn số của X-04 (`run_full --x04 --grid reduced`, `results/x04/`); sau hai việc này registry có 184 dòng, 41 dòng test, và `run_full --verify` vẫn đạt. Mục 15 là bộ gộp ba mô hình SS-GNN của X-09 (`run_full --x09`, `results/x09/`, không huấn luyện); sau X-09 registry có 186 dòng, 42 dòng test, `--verify` đạt. Không sửa tay các bảng: sửa thì chạy lại `run_full` (bước bảng) để sinh lại.
 
 Mọi con số trong báo cáo này truy được về một dòng của `results/registry.csv` qua `run_id`. Từ dòng đó lấy được commit, `config_hash`, hash split manifest, hash từ vựng, seed, đường dẫn và sha256 của checkpoint và tệp dự đoán.
 
@@ -457,3 +457,59 @@ Lưới: **reduced** (lưới thu gọn của P-04 mục 6.1).
 - **Cần đọc kèm dấu vết của phép gỡ.** Dạng `x = x op y` có ở 50,5% nút nhãn 1 của train nhưng chỉ 4,2% nút ứng viên nhãn 0, vì `x = x.add(y)` gỡ thành `x = x + y`, còn mã viết tay thường dùng `x += y`. Riêng luật "dạng `x = x op y` thì nhãn 1" đạt F1 0,6628 trên tập ứng viên của validation (P 0,8807, R 0,5314), dưới ngưỡng 0,9 đã chốt ở đặc tả mục 10, nên theo luật chốt trước chưa phải ghi "nhãn suy được từ dạng câu lệnh". Mô hình hơn luật này nhiều, nhưng chưa đo được mô hình dựa vào dấu vết đó bao nhiêu.
 - **Kiểm tra nhãn trên 100 câu lệnh của test** (`docs/reports/label-audit-io.md`, `results/x04/audit.json`; người chấm là tác tử AI như D-07, không phải người; hai lượt đồng thuận 92%, kappa 0,864). Ở tầng nhãn 1, chỉ 18/50 câu lệnh (36%, khoảng Wilson [24,1%; 49,9%]) được chấm là có thể tràn khi bỏ SafeMath; 20/50 không tràn được vì giá trị đã bị giới hạn, 12/50 không rõ. Ở tầng ứng viên nhãn 0, 32/50 (64%) đã được giới hạn trước, nhưng 13/50 (26%) có thể tràn. Nhãn L2 vì thế đo đúng điều đặc tả nói: chỗ người viết đặt bảo vệ, không phải chỗ phép tính thật sự nguy hiểm. Điều này giống kết luận về nhãn reentrancy ở mục 6. Chưa tính lại chỉ số của mô hình theo nhãn này như E5-audit ở mục 6: đặc tả X-04 mục 11 không có bước đó, và chỉ số trên test chỉ được tính trong `run_full`.
 - Không so với số IO của bài báo (K9): khác dữ liệu, khác luật nhãn, khác phạm vi phiên bản solc.
+
+## 15. Gộp ba mô hình SS-GNN (X-09, việc mở rộng)
+
+Ba mô hình SS-GNN của E-04 chỉ khác nhau ở seed, nhưng F1 trên test lệch nhau khoảng 0,03. X-09 gộp dự đoán có sẵn của ba mô hình này, không huấn luyện thêm, để trả lời: chỉ báo câu lệnh mà đa số mô hình cùng báo thì F1 mức câu lệnh có tốt hơn một mô hình đơn không.
+
+- **Luật (chốt trước khi chạy test, `docs/specs/ensemble-protocol.md`):** câu lệnh bị báo khi ít nhất 2 trong 3 mô hình báo, mỗi mô hình giữ ngưỡng τ đã chọn trên validation ở E-04. Luật được chọn khi chỉ xem validation; không khớp thêm ngưỡng nào ở mức câu lệnh.
+- **So sánh bổ sung:** tập test đã dùng ở các thí nghiệm trước, nên kết quả này không thay số chính ở mục 2.
+- **Luật kết luận chốt trước:** "gộp giúp" khi khoảng bootstrap 95% của hiệu F1 câu lệnh nằm hẳn trên 0 **và** hiệu dương so với cả 3 seed; "gộp làm giảm" khi điều ngược lại đúng; còn lại là "chưa thấy khác biệt rõ".
+
+<!-- AUTO:x09-main -->
+| Phương pháp | Số seed | P câu lệnh | R câu lệnh | F1 câu lệnh | PR-AUC câu lệnh | F1 tập ứng viên | F1 hợp đồng | run_id |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SS-GNN | 3 | 0,4796 ± 0,0278 | 0,5621 ± 0,0589 | 0,5166 ± 0,0344 | 0,4611 ± 0,0380 | 0,5244 ± 0,0339 | 0,5164 ± 0,0328 | `tune-ssgnn-16-75f279ea`, `main-ssgnn-s1-5bb645af`, `main-ssgnn-s2-dcf884cd` |
+| Gộp 3 SS-GNN (đa số 2/3) | 1 | 0,5183 | 0,5718 | 0,5438 | 0,4994 | 0,5500 | 0,5478 | `x09-ssgnn-ens-29b91490` |
+<!-- /AUTO:x09-main -->
+
+<!-- AUTO:x09-bootstrap -->
+| So sánh | Hiệu F1 trung bình (A − B) | Khoảng 95% | Rõ? | Số giá trị gộp |
+| --- | --- | --- | --- | --- |
+| Gộp 3 SS-GNN (đa số 2/3) − SS-GNN | 0,0271 | [-0,0422; 0,0763] | không | 3000 |
+<!-- /AUTO:x09-bootstrap -->
+
+**Kết luận theo luật:**
+
+<!-- AUTO:x09-verdict -->
+| So với seed | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Hiệu F1 câu lệnh (gộp − đơn) | 0,0547 | -0,0114 | 0,0382 |
+
+**Kết luận theo luật chốt trước: chưa thấy khác biệt rõ.** «Gộp giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (bộ gộp − SS-GNN đơn) nằm hẳn trên 0 và (b) hiệu dương so với cả 3 seed; «gộp làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (ensemble-protocol.md mục 6, chốt trước khi chạy).
+<!-- /AUTO:x09-verdict -->
+
+**Số cảnh báo của từng mô hình** (chỉ mô tả; số trên val lạc quan vì τ chọn trên chính tập này):
+
+<!-- AUTO:x09-counts -->
+| Tập | Mô hình | Cảnh báo | Đúng | Nhầm | Bỏ sót | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| val | SS-GNN seed 0 | 826 | 459 | 367 | 257 | 0,5557 | 0,6411 | 0,5953 |
+| val | SS-GNN seed 1 | 921 | 481 | 440 | 235 | 0,5223 | 0,6718 | 0,5877 |
+| val | SS-GNN seed 2 | 1122 | 524 | 598 | 192 | 0,4670 | 0,7318 | 0,5702 |
+| val | Gộp 2/3 | 903 | 512 | 391 | 204 | 0,5670 | 0,7151 | 0,6325 |
+| test | SS-GNN seed 0 | 743 | 357 | 386 | 360 | 0,4805 | 0,4979 | 0,4890 |
+| test | SS-GNN seed 1 | 868 | 440 | 428 | 277 | 0,5069 | 0,6137 | 0,5552 |
+| test | SS-GNN seed 2 | 913 | 412 | 501 | 305 | 0,4513 | 0,5746 | 0,5055 |
+| test | Gộp 2/3 | 791 | 410 | 381 | 307 | 0,5183 | 0,5718 | 0,5438 |
+<!-- /AUTO:x09-counts -->
+
+**Nhận xét:** gộp ba mô hình chưa cho F1 mức câu lệnh khác rõ so với một mô hình đơn. Hiệu trung bình là +0,0271, khoảng 95% [−0,0422; 0,0763] chứa 0. Bộ gộp hơn seed 0 (+0,0547) và seed 2 (+0,0382) nhưng kém seed 1 (−0,0114), nên không đạt cả hai điều kiện của luật chốt trước.
+
+- Precision của bộ gộp (0,5183) cao hơn cả ba mô hình đơn (0,4805; 0,5069; 0,4513), và số cảnh báo nhầm (381) ít nhất. Recall (0,5718) nằm giữa. Phần này chỉ mô tả, chưa kiểm định riêng.
+- So với mô hình đang dùng cho demo (seed 0): thêm 53 cảnh báo đúng (410 so với 357), bớt 5 cảnh báo nhầm (381 so với 386).
+- Vẫn còn 381/791 cảnh báo (48%) là nhầm theo nhãn SBP. Gộp chỉ giảm phần sai do ngẫu nhiên khi huấn luyện; nó không thêm thông tin ngoài thân hàm, nơi E-05 thấy phần lớn lỗi.
+- Trên validation bộ gộp hơn cả ba mô hình (F1 0,6325 so với cao nhất 0,5953), nhưng lợi thế này không lặp lại trọn vẹn trên test. τ của các thành viên và luật gộp đều chọn trên validation, nên số đó lạc quan.
+- Validation cũng không chỉ đúng mô hình đơn tốt nhất: seed 0 cao nhất trên validation (0,5953) lại thấp nhất trên test (0,4890).
+- Chỉ có một bộ gộp, nên không đo được độ lệch của nó khi đổi seed.
+- Không so với số của bài báo (K9).

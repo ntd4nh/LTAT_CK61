@@ -694,6 +694,65 @@ def test_x05_trains_ssgnn_du_on_splits_v2_with_its_own_rows(straight, tmp_path):
         R.check_test_allowed(R.read(clone / "results" / "registry.csv"), method="ssgnn-du", seed=0, final=True)
 
 
+def test_x09_combines_the_three_ssgnn_runs_once(straight, tmp_path):
+    """X-09 (--x09): chỉ chạy sau E-04; gộp dự đoán có sẵn của ba seed SS-GNN, một dòng val và một dòng test (X9-main);
+    mọi câu lệnh bị báo đúng khi ít nhất 2 mô hình báo; không huấn luyện; --verify đạt và phát hiện khi ngưỡng của một
+    thành viên bị đổi; chạy lại không đổi registry; khóa test chặn lần chấm thứ hai."""
+    import shutil
+
+    from sbpvd.eval import metrics as E
+
+    args = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--report-mock", "--x09"]
+    assert RF.main(args + ["--mock-dir", str(tmp_path / "fresh")]) == 1  # chưa có DONE.json của E-04
+    clone = tmp_path / "clone"
+    shutil.copytree(straight[0], clone)
+    at = lambda p: Path(p) if Path(p).is_absolute() else clone / p  # noqa: E731
+    before = R.read(clone / "results" / "registry.csv")
+    ckpts = sorted((clone / "runs").rglob("checkpoint.pt"))
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    assert sorted((clone / "runs").rglob("checkpoint.pt")) == ckpts
+    rows = R.read(clone / "results" / "registry.csv")
+    assert rows[:len(before)] == before
+    new = rows[len(before):]
+    assert [(r["method"], r["experiment"], r["split"], r["seed"], r["final"], r["checkpoint_path"]) for r in new] == [
+        ("ssgnn-ens", "X9-main", s, "0", "true", "") for s in ("val", "test")]
+    members = sorted((r for r in before if r["method"] == "ssgnn" and r["split"] == "test"), key=lambda r: r["seed"])
+    votes: dict = {}
+    for r in members:
+        for p in E.read_jsonl(at(r["predictions_path"])):
+            votes[(p["graph_id"], p["node_id"])] = votes.get((p["graph_id"], p["node_id"]), 0) + p["pred"]
+    ens = E.read_jsonl(at(new[1]["predictions_path"]))
+    assert len(ens) == len(votes) and all(p["pred"] == int(votes[(p["graph_id"], p["node_id"])] >= 2) for p in ens)
+    doc = json.loads((clone / "results" / "x09" / "ensemble.json").read_text(encoding="utf-8"))
+    assert [m["run_id"] for m in doc["members"]] == [r["run_id"] for r in members]
+    assert new[0]["threshold_contract"] == new[1]["threshold_contract"] == repr(doc["threshold_contract"])
+    cmp_ = json.loads((clone / "results" / "x09" / "compare.json").read_text(encoding="utf-8"))
+    assert cmp_["bootstrap"]["base"] == "ssgnn-ens" and cmp_["bootstrap"]["seeds"] == 3
+    assert cmp_["verdict"] in ("gộp giúp", "gộp làm giảm", "chưa thấy khác biệt rõ")
+    assert [len(v) for v in cmp_["counts"].values()] == [4, 4]
+    assert {p.stem for p in (clone / "results" / "x09" / "tables").glob("*.md")} == {
+        "x09-main", "x09-bootstrap", "x09-verdict", "x09-counts"}
+    verify = ["--mock", "--grid", "smoke", "--device", "cpu", "--quiet", "--mock-dir", str(clone), "--verify"]
+    assert RF.main(verify) == 0
+    registry = (clone / "results" / "registry.csv").read_bytes()
+    assert RF.main(args + ["--mock-dir", str(clone)]) == 0
+    assert (clone / "results" / "registry.csv").read_bytes() == registry
+    with pytest.raises(R.TestLockError):
+        R.check_test_allowed(rows, method="ssgnn-ens", seed=0, final=True)
+    moved = [{**r, "threshold": "0.123"} if r["run_id"] == members[1]["run_id"] else r for r in rows]
+    R.write(clone / "results" / "registry.csv", moved)
+    assert RF.main(verify) == 1 and RF.main(args + ["--mock-dir", str(clone)]) == 1
+
+
+def test_x09_verdict_rule():
+    boot = lambda lo, hi: {"low": lo, "high": hi}  # noqa: E731
+    assert RF.x09_verdict(boot(0.01, 0.05), {"0": 0.02, "1": 0.01, "2": 0.03}) == "gộp giúp"
+    assert RF.x09_verdict(boot(0.01, 0.05), {"0": 0.02, "1": -0.01, "2": 0.03}) == "chưa thấy khác biệt rõ"
+    assert RF.x09_verdict(boot(-0.01, 0.05), {"0": 0.02, "1": 0.01, "2": 0.03}) == "chưa thấy khác biệt rõ"
+    assert RF.x09_verdict(boot(-0.05, -0.01), {"0": -0.02, "1": -0.01, "2": -0.03}) == "gộp làm giảm"
+    assert RF.x09_verdict(None, {"0": 0.02, "1": 0.01, "2": 0.03}) == "chưa đủ dữ liệu"
+
+
 def test_x05_verdict_rule():
     boot = lambda lo, hi: {"low": lo, "high": hi}  # noqa: E731
     assert RF.x05_verdict(boot(0.01, 0.05), {"0": 0.02, "1": 0.01, "2": 0.03}) == "cạnh def-use giúp"

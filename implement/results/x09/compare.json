@@ -1,0 +1,142 @@
+{
+ "base": "ssgnn-ens (X9-main)",
+ "other": "ssgnn (E4-main)",
+ "bootstrap": {
+  "base": "ssgnn-ens",
+  "other": "ssgnn",
+  "mean": 0.027063715857063637,
+  "low": -0.04224181216225129,
+  "high": 0.07633918148486936,
+  "n": 3000,
+  "seeds": 3,
+  "subset": "toàn bộ test"
+ },
+ "per_seed_f1_diff": {
+  "0": 0.05472548235892588,
+  "1": -0.011438469069275148,
+  "2": 0.038245105856698824
+ },
+ "rule": "«Gộp giúp» khi (a) khoảng bootstrap 95% của hiệu F1 câu lệnh (bộ gộp − SS-GNN đơn) nằm hẳn trên 0 và (b) hiệu dương so với cả 3 seed; «gộp làm giảm» khi điều ngược lại đúng cho cả (a) và (b); còn lại: «chưa thấy khác biệt rõ» (ensemble-protocol.md mục 6, chốt trước khi chạy)",
+ "secondary_diff_by_seed": {
+  "statement_precision": {
+   "0": 0.037846704088560224,
+   "1": 0.011418783899514673,
+   "2": 0.0670716425061238
+  },
+  "statement_recall": {
+   "0": 0.07391910739191077,
+   "1": -0.04184100418410042,
+   "2": -0.002789400278939924
+  },
+  "statement_pr_auc": {
+   "0": 0.04961613455300462,
+   "1": -0.004049177964796202,
+   "2": 0.06933068786539986
+  },
+  "candidate_f1": {
+   "0": 0.0537885641390618,
+   "1": -0.01197478613700087,
+   "2": 0.03496646545942317
+  },
+  "contract_f1": {
+   "0": 0.04364849291731987,
+   "1": -0.005812342528691228,
+   "2": 0.05631943265621758
+  }
+ },
+ "counts": {
+  "val": [
+   {
+    "name": "SS-GNN seed 0",
+    "run_id": "tune-ssgnn-16-75f279ea",
+    "alerts": 826,
+    "tp": 459,
+    "fp": 367,
+    "fn": 257,
+    "precision": 0.5556900726392252,
+    "recall": 0.6410614525139665,
+    "f1": 0.5953307392996109
+   },
+   {
+    "name": "SS-GNN seed 1",
+    "run_id": "main-ssgnn-s1-5bb645af",
+    "alerts": 921,
+    "tp": 481,
+    "fp": 440,
+    "fn": 235,
+    "precision": 0.5222584147665581,
+    "recall": 0.6717877094972067,
+    "f1": 0.5876603543066585
+   },
+   {
+    "name": "SS-GNN seed 2",
+    "run_id": "main-ssgnn-s2-dcf884cd",
+    "alerts": 1122,
+    "tp": 524,
+    "fp": 598,
+    "fn": 192,
+    "precision": 0.46702317290552586,
+    "recall": 0.7318435754189944,
+    "f1": 0.5701849836779108
+   },
+   {
+    "name": "Gộp 2/3",
+    "run_id": "x09-ssgnn-ens-29b91490",
+    "alerts": 903,
+    "tp": 512,
+    "fp": 391,
+    "fn": 204,
+    "precision": 0.5669988925802879,
+    "recall": 0.7150837988826816,
+    "f1": 0.6324891908585547
+   }
+  ],
+  "test": [
+   {
+    "name": "SS-GNN seed 0",
+    "run_id": "tune-ssgnn-16-75f279ea",
+    "alerts": 743,
+    "tp": 357,
+    "fp": 386,
+    "fn": 360,
+    "precision": 0.48048452220726784,
+    "recall": 0.497907949790795,
+    "f1": 0.48904109589041095
+   },
+   {
+    "name": "SS-GNN seed 1",
+    "run_id": "main-ssgnn-s1-5bb645af",
+    "alerts": 868,
+    "tp": 440,
+    "fp": 428,
+    "fn": 277,
+    "precision": 0.5069124423963134,
+    "recall": 0.6136680613668062,
+    "f1": 0.555205047318612
+   },
+   {
+    "name": "SS-GNN seed 2",
+    "run_id": "main-ssgnn-s2-dcf884cd",
+    "alerts": 913,
+    "tp": 412,
+    "fp": 501,
+    "fn": 305,
+    "precision": 0.45125958378970427,
+    "recall": 0.5746164574616457,
+    "f1": 0.505521472392638
+   },
+   {
+    "name": "Gộp 2/3",
+    "run_id": "x09-ssgnn-ens-29b91490",
+    "alerts": 791,
+    "tp": 410,
+    "fp": 381,
+    "fn": 307,
+    "precision": 0.5183312262958281,
+    "recall": 0.5718270571827058,
+    "f1": 0.5437665782493368
+   }
+  ]
+ },
+ "verdict": "chưa thấy khác biệt rõ"
+}

@@ -45,7 +45,8 @@ from urllib.parse import urlsplit
 
 from sbpvd.demo import journey as J
 from sbpvd.demo import showcase as S
-from sbpvd.demo.pipeline import ROOT, Checkpoint, DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_scorer
+from sbpvd.demo.pipeline import (ROOT, Checkpoint, DemoError, ExitCode, Scorer, analyze, compile_with_d02, load_ensemble,
+                                 load_scorer)
 
 STATIC = Path(__file__).with_name("web_static")
 MAX_BODY = 1024 * 1024                     # 1 MB
@@ -463,14 +464,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sbpvd.demo.webapp",
                                      description="Giao diện web cho demo phát hiện reentrancy ở cấp câu lệnh.")
     parser.add_argument("--checkpoint", help="checkpoint của mô hình (mặc định: checkpoint final của run_full)")
+    parser.add_argument("--ensemble", action="store_true",
+                        help="dùng bộ gộp 3 mô hình của X-09 (đa số 2/3) thay cho một checkpoint")
     parser.add_argument("--device", default="cpu", help="cpu | cuda")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="không tự mở trình duyệt")
     args = parser.parse_args(argv)
+    if args.ensemble and args.checkpoint:
+        parser.error("--ensemble và --checkpoint: chỉ dùng một")
     print("Đang nạp mô hình…", flush=True)
     try:
-        ckpt = load_scorer(args.checkpoint, device=args.device)
+        ckpt = load_ensemble(device=args.device) if args.ensemble else load_scorer(args.checkpoint, device=args.device)
     except DemoError as exc:
         print(f"[LỖI {int(exc.code)}] {exc.message}", file=sys.stderr)
         return int(exc.code)

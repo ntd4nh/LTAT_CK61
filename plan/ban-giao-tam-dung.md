@@ -1,17 +1,17 @@
-# Bàn giao: hiện trạng sau ba việc mở rộng X-08, X-05, X-04 (18/12)
+# Bàn giao: hiện trạng sau các việc mở rộng X-08, X-05, X-04, X-09 (18/12)
 
 Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp không cần ngữ cảnh cũ. **Đọc tệp này trước, rồi đọc `AGENTS.md`.** Các bản trước nằm trong lịch sử Git của tệp.
 
 ## 1. Hiện trạng
 
-**Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08, X-05 và X-04 (mục 1a). Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
+**Phần triển khai cốt lõi đã xong.** Mọi việc cốt lõi về dữ liệu, mô hình, thí nghiệm, demo và tái lập đã ✅, cùng các việc mở rộng X-01, X-06, X-08, X-05, X-04 (mục 1a) và X-09. Còn R-05 và R-06, đều 🟩, mỗi việc chờ một sản phẩm cần người thật làm (mục 4).
 
 - Trang demo viết lại theo hướng "cho xem kết quả" ở nhánh `task/R-06-demo-ket-qua`, gộp vào `main` (nhật ký dòng 124). Sau đó đổi tình huống 3, 4, thêm nút "Vá lỗi", nhật ký mô hình và kịch bản video (nhật ký dòng 133); chi tiết ở `plan/ban-giao-R-06-demo.md`.
 - X-08, X-05, X-04 (đặc tả, mã, kết quả) làm ở nhánh `task/X-05-dac-ta-mo-rong`, Danh duyệt và đã gộp vào `main` (nhật ký dòng 125–132). Nhánh làm ở worktree `C:\work\LTAT_CK61-x05`; `implement/data` và `implement/runs` ở đó là junction sang cây chính.
 - **Phạm vi mở rộng:** ngày 11/12 Danh chốt dừng ở X-01 và X-06. Ngày 17/12 Danh mở lại cho X-05, X-04 và việc mới X-08; X-02, X-03, X-07 vẫn không làm. Kế hoạch chỉ sửa ở mục 6.9 (thêm X-08, ghi chú phạm vi).
-- **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01, 184 dòng (41 dòng test) sau X-08, X-05, X-04; `run_full --verify` đạt.
+- **Lần chạy chính thức E-04:** lưới `full` trên GPU RTX 5060 Laptop, 7 giờ 54 phút máy. Registry có 120 dòng (24 dòng test) sau X-01, 184 dòng (41 dòng test) sau X-08, X-05, X-04, 186 dòng (42 dòng test) sau X-09; `run_full --verify` đạt.
 - **Tái lập trên GPU đã đóng:** dung sai đo bằng 5 lần chạy lặp (P 0,109, R 0,067, F1 0,044); lần tái lập trên bản clone sạch cho kết quả `trong_dung_sai`. Quy tắc ở `implement/docs/reproduce.md` mục 7, tệp ở `implement/results/tolerance-gpu.json` và `implement/results/reproduce/`.
-- **Test:** chạy `python -m pytest` trong `implement/` trên máy của Danh, có `runs/` thật: 1669 passed, 3 skipped (ba test cần sklearn, Slither hoặc dữ liệu thật). Chạy hết khoảng 8 phút. Trên máy không có checkpoint, các test cần checkpoint tự bỏ qua.
+- **Test:** chạy `python -m pytest` trong `implement/` trên máy của Danh, có `runs/` thật: 1821 passed, 3 skipped (ba test cần sklearn, Slither hoặc dữ liệu thật). Chạy hết khoảng 3 phút. Trên máy không có checkpoint, các test cần checkpoint tự bỏ qua.
 
 **Kết quả chính trên test** (`implement/results/tables/main.md`; báo cáo phần 4, mục 4.4):
 
@@ -33,6 +33,7 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 - **X-08:** luật SmartCheck gần nhất đạt F1 câu lệnh 0,0079 (bản ba luật 0,0137); SS-GNN hơn rõ (báo cáo mục 4.10).
 - **X-05:** thêm cạnh def-use, F1 0,5235 ± 0,0282 so với 0,5166 ± 0,0344; theo luật chốt trước, chưa thấy khác biệt rõ (báo cáo mục 4.11).
 - **X-04 (tràn số, dữ liệu và mô hình riêng):** SS-GNN F1 0,8680 ± 0,0030, hơn rõ B2 0,8469, B3 0,8217 và B0-io 0,4934; đọc kèm dấu vết của phép gỡ và kết quả kiểm tra nhãn: chỉ 36% câu lệnh nhãn 1 trong mẫu thật sự có thể tràn (báo cáo mục 4.12).
+- **X-09 (gộp ba mô hình SS-GNN, không huấn luyện):** F1 0,5438 so với trung bình mô hình đơn 0,5166; theo luật chốt trước, chưa thấy khác biệt rõ (báo cáo mục 4.13). Demo vẫn mặc định dùng checkpoint final; `.\run-demo.ps1 -Ensemble` để thử bộ gộp.
 
 **Trạng thái** (bảng đầy đủ ở `plan/trang-thai-cong-viec.md`):
 
@@ -40,9 +41,10 @@ Tệp này ghi trạng thái đồ án để người hay AI agent làm tiếp k
 | --- | --- | --- | --- |
 | Mọi việc cốt lõi khác, X-01, X-06 | ✅ | Báo cáo từng việc ở `plan/bao-cao-viec/` | — |
 | R-05 | 🟩 | `implement/report/bao-cao.md` ghép xong, `build_report --check` báo 0 chỗ chờ | **Bản PDF** |
-| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04); ngân hàng 35 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo, kịch bản quay video, trang thoại, bảng số liệu hỏi đáp | **Video demo**, PDF của slide |
+| R-06 | 🟩 | Bộ slide PPTX 42 trang đủ số liệu (chưa có trang X-08, X-05, X-04, X-09; trang 34 còn ghi 35 câu hỏi); ngân hàng 36 câu hỏi; trang demo và trang toàn trình, kèm bản tĩnh; kịch bản demo, kịch bản quay video, trang thoại, bảng số liệu hỏi đáp | **Video demo**, PDF của slide |
 | X-08, X-05 | ✅ | Báo cáo `plan/bao-cao-viec/X-08.md`, `X-05.md`; kết quả ở `implement/results/x08/`, `x05/` | — |
 | X-04 | ✅ | Dữ liệu `data-io-v1`, mô hình, bảng ở `implement/results/x04/`; kiểm tra nhãn 100 câu lệnh (tác tử AI chấm) ở `implement/docs/reports/label-audit-io.md`; báo cáo `plan/bao-cao-viec/X-04.md` | — |
+| X-09 | ✅ | Đặc tả `implement/docs/specs/ensemble-protocol.md`, kết quả ở `implement/results/x09/`; báo cáo `plan/bao-cao-viec/X-09.md` | — |
 | X-02, X-03, X-07 | 🟩 | — | Không làm (phạm vi ở trên) |
 
 ## 1a. Ba việc mở rộng mở lại: X-08, X-05, X-04
