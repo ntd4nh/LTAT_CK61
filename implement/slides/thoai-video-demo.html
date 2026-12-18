@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thoại video demo — phát hiện reentrancy mức câu lệnh</title>
+<style>
+  :root {
+    --ink: #1c2430;
+    --muted: #5d6878;
+    --line: #dde3ea;
+    --cue-bg: #eef3f8;
+    --cue-ink: #2a5d8f;
+    --accent: #c2410c;
+    --easy: #1f7a4d;
+    --easy-bg: #e9f5ee;
+    --pro: #6b3fa0;
+    --pro-bg: #f1ebf8;
+    --paper: #ffffff;
+    --bg: #f6f7f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 19px/1.7 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 14px 24px 80px; }
+  /* Một hàng gọn ở đầu trang: nhãn cảnh bên trái, hai nút ẩn/hiện đoạn tùy chọn bên phải */
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 14px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a, .tg {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    text-decoration: none;
+    color: var(--cue-ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+  .toggles { display: flex; gap: 4px; margin-left: auto; }
+  .tg { cursor: pointer; font-weight: 600; user-select: none; }
+  .tg input { position: absolute; opacity: 0; pointer-events: none; }
+  .tg.easy { color: var(--easy); border-color: var(--easy); }
+  .tg.pro { color: var(--pro); border-color: var(--pro); }
+  .tg.easy:has(input:checked) { background: var(--easy); color: #fff; }
+  .tg.pro:has(input:checked) { background: var(--pro); color: #fff; }
+  .tg:has(input:not(:checked)) { text-decoration: line-through; opacity: 0.6; }
+  .tg:has(input:focus-visible) { outline: 2px solid var(--cue-ink); outline-offset: 1px; }
+  section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px 28px 10px;
+    margin-bottom: 22px;
+  }
+  section h2 {
+    font-size: 1.15rem;
+    margin: 0 0 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+  }
+  section h2 .time { font-size: 0.85rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .screen { margin: 0 0 14px; font-size: 0.9rem; color: var(--muted); }
+  .screen b { color: var(--ink); font-weight: 600; }
+  .say { margin: 0 0 14px; }
+  .say em { font-style: normal; font-weight: 600; }
+  .say.easy, .say.pro { padding: 8px 14px; border-radius: 8px; }
+  .say.easy { background: var(--easy-bg); }
+  .say.pro { background: var(--pro-bg); }
+  .say.easy::before, .say.pro::before {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.6;
+    vertical-align: 2px;
+    color: #fff;
+  }
+  .say.easy::before { content: "Dễ hiểu"; background: var(--easy); }
+  .say.pro::before { content: "Chuyên môn"; background: var(--pro); }
+  body.hide-easy .say.easy, body.hide-pro .say.pro { display: none; }
+  .cue {
+    margin: 0 0 14px;
+    padding: 6px 12px;
+    background: var(--cue-bg);
+    color: var(--cue-ink);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .cue::before { content: "▶ "; }
+  .note {
+    margin: 0 0 14px;
+    padding-left: 12px;
+    border-left: 3px solid var(--accent);
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  footer { margin-top: 32px; font-size: 0.85rem; color: var(--muted); }
+  /* Mỗi lần chỉ hiện một cảnh; chuyển bằng nút < > hoặc phím mũi tên */
+  section { display: none; }
+  section.on { display: block; }
+  nav a.on { background: var(--cue-ink); border-color: var(--cue-ink); color: #fff; }
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    bottom: 0;
+    margin: 0 -24px;
+    padding: 12px 24px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .pager button {
+    min-width: 72px;
+    padding: 8px 18px;
+    font: 600 1.4rem/1 "Segoe UI", system-ui, sans-serif;
+    color: var(--cue-ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .pager button:hover:not(:disabled) { background: var(--cue-bg); }
+  .pager button:disabled { opacity: 0.35; cursor: default; }
+  .pager .pos { font-size: 0.9rem; color: var(--muted); }
+  .pager .mid { display: inline-flex; align-items: center; gap: 14px; }
+  .pager button.fs { min-width: 0; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; }
+  /* Toàn màn hình: bỏ tiêu đề và chú thích, chữ to hơn, chỉ còn hàng cảnh, lời thoại và nút chuyển */
+  body.fs footer { display: none; }
+  body.fs { font-size: 22px; background: var(--paper); }
+  body.fs main { max-width: 1000px; padding-top: 12px; }
+  body.fs section { border: none; padding: 0 0 6px; }
+  body.fs .pager { background: var(--paper); }
+  @media print {
+    body { background: #fff; font-size: 13pt; }
+    main { padding: 0; max-width: none; }
+    .topbar, .pager { display: none; }
+    section { display: block; }
+    section { break-inside: avoid; border-color: #bbb; }
+    .cue { background: none; border: 1px solid #bbb; color: #000; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="topbar">
+  <nav>
+    <a href="#mo-dau">Mở đầu</a>
+    <a href="#c1">1. Két heo đất</a>
+    <a href="#c2">2. Bản an toàn</a>
+    <a href="#c3">3. Khảo sát</a>
+    <a href="#diemdanh">4. Điểm danh</a>
+    <a href="#sua">Sửa mã</a>
+    <a href="#c4">5. Web</a>
+    <a href="#gioi-han">Giới hạn</a>
+    <a href="#chot">Kết</a>
+  </nav>
+  <div class="toggles" title="Bấm để ẩn hoặc hiện đoạn tùy chọn">
+    <label class="tg easy"><input type="checkbox" id="show-easy" checked>Dễ hiểu</label>
+    <label class="tg pro"><input type="checkbox" id="show-pro" checked>Chuyên môn</label>
+  </div>
+</div>
+
+<section data-scene="mo-dau">
+  <h2>Mở đầu <span class="time">30 giây – 1 phút 30 giây</span></h2>
+  <p class="screen"><b>Màn hình:</b> trang demo, tình huống 1, chưa bấm Kiểm tra.</p>
+  <p class="say">Phần slide vừa rồi là cách nhóm em làm. Còn đây là thứ nhóm em làm ra được: một công cụ đọc hợp đồng thông minh và chỉ ra <em>câu lệnh nào</em> có nguy cơ bị tấn công reentrancy.</p>
+  <p class="say">Nói ngắn cho người chưa quen: hợp đồng thông minh là một chương trình giữ và chuyển tiền thật trên blockchain, đã đưa lên thì rất khó sửa. Reentrancy là kiểu tấn công mà kẻ xấu rút tiền, rồi ngay trong lúc đang nhận tiền thì quay lại rút tiếp, trước khi hợp đồng kịp trừ số dư.</p>
+  <p class="say easy">Có thể hình dung hợp đồng thông minh như một máy bán hàng tự động giữ tiền của nhiều người. Không có nhân viên đứng cạnh, máy cứ làm đúng theo những gì đã được lập trình. Nếu lập trình sai một dòng, kẻ gian có thể rút sạch tiền, mà không ai kịp dừng máy lại.</p>
+  <p class="say easy">Đây không phải chuyện lý thuyết. Năm 2016, vụ The DAO trên Ethereum mất khoảng 3,6 triệu ETH, chính vì một lỗi reentrancy.</p>
+  <p class="say">Mọi kết quả trên màn hình là mô hình SS-GNN nhóm em đã huấn luyện, chạy thật ngay lúc này trên một máy tính bình thường.</p>
+  <p class="say pro">Khi bấm Kiểm tra, công cụ biên dịch mã bằng đúng phiên bản trình biên dịch Solidity mà mã yêu cầu. Sau đó nó dựng đồ thị mã cho từng hàm: bên trong mỗi câu lệnh là cây cú pháp, giữa các câu lệnh là đồ thị luồng điều khiển. Mô hình SS-GNN đọc đồ thị đó và chấm từng câu lệnh. Đầu ra không phải "hợp đồng có lỗi hay không", mà là những câu lệnh cần xem.</p>
+  <p class="say pro">Mô hình được huấn luyện trên dữ liệu nhóm em tự xây theo ý tưởng Security Best Practices: chỗ nào lập trình viên đặt khóa chống reentrancy, nhóm em gỡ khóa trên một bản sao và dùng làm mẫu có nguy cơ. Khi chạy demo thì không có bước gỡ khóa nào: công cụ chỉ đọc mã và chấm điểm.</p>
+  <p class="say">Em sẽ cho công cụ đọc bốn đoạn mã: ba đoạn do nhóm em tự viết, mỗi đoạn minh họa một tình huống, và một đoạn lấy từ một trang web bên ngoài.</p>
+</section>
+
+<section data-scene="c1">
+  <h2>1. Két heo đất <span class="time">1 phút – 1 phút 30 giây</span></h2>
+  <p class="screen"><b>Màn hình:</b> mã <code>HeoDat.sol</code> bên trái, bên phải chưa có kết quả.</p>
+  <p class="say">Ở trường hợp đầu tiên, em sẽ phân tích đoạn mã <code>HeoDat.sol</code>. Cho dễ hình dung, đoạn mã này hoạt động như một két heo đất dùng chung: ai cũng nạp tiền vào được, và rút lại đúng phần tiền mình đã nạp.</p>
+  <p class="say">Mã chỉ có hai hàm. Hàm <code>guiTien</code> ở dòng 7 là nạp tiền: ai gửi bao nhiêu thì sổ của két cộng cho người đó bấy nhiêu. Hàm <code>rutTien</code> ở dòng 11 là rút tiền, làm ba bước: dòng 12 xem trong sổ người này còn bao nhiêu, dòng 13 gửi số tiền đó cho người rút, rồi tới dòng 15 mới ghi số dư của họ về 0.</p>
+  <p class="say">Lỗi nằm ở chính thứ tự đó, và nhóm em cố ý viết như vậy: tiền gửi đi trước, sổ gạch sau. Nghĩa là trước khi bấm, mình đã biết đáp án đúng là dòng 13. Giờ xem công cụ có tự tìm ra không.</p>
+  <p class="cue">Bấm Enter (Kiểm tra)</p>
+  <p class="say">Công cụ tô đỏ đúng một dòng: dòng 13, câu lệnh gửi tiền. Hàm nạp tiền và các dòng còn lại không bị báo.</p>
+  <p class="say">Ý nghĩa của dòng tô đỏ này, nói bằng ví dụ ngoài đời: thủ quỹ đưa tiền cho anh A trước, rồi mới gạch tên anh A trong sổ. Nếu ngay lúc vừa cầm tiền, anh A quay lại xin rút tiếp, thủ quỹ nhìn sổ vẫn thấy anh A còn tiền, nên lại đưa. Cứ thế cho tới khi két hết sạch, trong khi sổ chỉ ghi anh A rút có một lần.</p>
+  <p class="say">Trên blockchain, chuyện "quay lại ngay lúc vừa cầm tiền" làm được thật. Người rút có thể là một hợp đồng khác. Khi nhận tiền, hợp đồng đó tự chạy một đoạn mã, và trong đoạn mã ấy nó gọi lại hàm <code>rutTien</code>. Đó chính là reentrancy: gọi lại vào giữa chừng, khi hàm trước chưa chạy xong.</p>
+  <p class="say">Nói gọn, kẻ gian khai thác được khi có đủ ba điều cùng lúc: một là hợp đồng trao quyền chạy mã cho bên ngoài, ở đây là gửi tiền bằng <code>.call</code>; hai là việc đó xảy ra khi sổ chưa cập nhật; ba là bên nhận là hợp đồng do kẻ gian viết, tự gọi lại ngay lúc nhận. Ba trường hợp tiếp theo em sẽ quay lại ba điều này.</p>
+  <p class="say">Nên cảnh báo này có nghĩa là: chỗ này phải sửa trước khi đưa hợp đồng lên mạng. Cách sửa quen thuộc là ghi số dư về 0 trước rồi mới gửi tiền, hoặc đặt khóa không cho gọi lại hàm khi nó đang chạy.</p>
+  <p class="say easy">Ở bên phải, trang ghi câu lệnh bị báo làm gì và nguy cơ của nó bằng lời thường. Phần chữ này là câu mô tả soạn sẵn theo loại câu lệnh, để người xem dễ đọc. Còn dòng nào bị tô đỏ là do mô hình quyết định.</p>
+  <p class="say pro">Dòng 13 dùng lời gọi cấp thấp <code>.call</code> kèm tiền. Lời gọi này chuyển toàn bộ gas còn lại cho bên nhận, nên bên nhận đủ gas để gọi ngược lại. Lệnh ghi trạng thái nằm sau lời gọi, tức là vi phạm mẫu checks-effects-interactions. Công cụ không dừng ở "hợp đồng này có vấn đề" hay "hàm rutTien có vấn đề", mà chỉ thẳng câu lệnh. Đó là trọng tâm của đề tài: phát hiện ở mức câu lệnh.</p>
+  <p class="note">Nếu bị hỏi "làm sao biết mô hình đúng": bốn ví dụ đầu nhóm cố ý viết, nên đáp án có trước khi chạy và ai cũng tự kiểm lại được bằng cách đọc thứ tự các dòng. Ví dụ 2 và ví dụ 4 là chỗ đáp án đúng là "không báo gì". Ví dụ 5 thì đáp án do người khác viết.</p>
+</section>
+
+<section data-scene="c2">
+  <h2>2. Két heo đất an toàn <span class="time">40 giây – 1 phút</span></h2>
+  <p class="cue">Bấm phím 2</p>
+  <p class="say">Ở trường hợp thứ hai, em dùng một phiên bản khác của két heo đất, phiên bản vốn đã an toàn. Ở kịch bản 1, két có hàm rút tiền <code>rutTien</code> gửi tiền ra ngoài bằng <code>.call</code> ở dòng 13 rồi mới gạch sổ ở dòng 15 — đó là chỗ khai thác được. Ở phiên bản này, két bỏ hẳn hàm rút tiền ra ngoài, chỉ còn hàm <code>chuyenSo</code>: chuyển số dư qua lại giữa những người có tiền trong két, dòng 13 trừ tiền người chuyển, dòng 14 cộng cho người nhận. Tiền không bao giờ rời khỏi hợp đồng, chỉ có hai con số trong sổ đổi chỗ — giống chuyển khoản giữa hai tài khoản trong cùng một ngân hàng.</p>
+  <p class="say">Vì sao phiên bản này an toàn? Vì nó không có dòng nào gửi tiền hay gọi ra ngoài, tức thiếu đúng cái điều kiện đầu tiên mà một vụ reentrancy cần. Không trao quyền chạy mã cho bên ngoài thì kẻ gian không có khoảnh khắc nào chen vào, cũng không có gì để gọi lại. Mất một chân thì cả ba điều không hợp đủ. Đáp án đúng là: không dòng nào cần báo.</p>
+  <p class="cue">Bấm Enter</p>
+  <p class="say">Kết quả: không dòng nào bị tô đỏ. Đúng như đáp án. Em đưa phiên bản này vào để kiểm tra một điều: khi mã đã an toàn, công cụ có biết giữ im lặng không. Một công cụ cứ thấy chữ "tiền" là báo thì người dùng sẽ chán và bỏ qua mọi cảnh báo, giống chuông báo cháy kêu cả lúc nấu cơm.</p>
+  <p class="note">Đây là một két an toàn sẵn (không có hàm gửi tiền ra ngoài), không phải bản vá của hàm rút tiền ở kịch bản 1. Nếu bị hỏi "sao không lấy bản vá hàm rút tiền cũ, ví dụ gạch sổ trước rồi mới gửi tiền": nói thẳng là các bản vá đó mô hình vẫn báo nhầm (gạch sổ trước 0,995; thêm khóa 0,992), nên để ở phần Giới hạn chứ không đưa vào đây.</p>
+</section>
+
+<section data-scene="c3">
+  <h2>3. Khảo sát có thưởng <span class="time">1 phút – 1 phút 30 giây</span></h2>
+  <p class="cue">Bấm phím 3</p>
+  <p class="say">Ở trường hợp thứ ba, em phân tích đoạn mã <code>KhaoSat.sol</code>. Em cố ý chọn một hợp đồng không phải két tiền, để thấy công cụ không chỉ quen mỗi chuyện gửi rút tiền. Cho dễ hình dung, đây là một cuộc khảo sát có thưởng: ai trả lời thì được nhận một khoản thưởng nhỏ, và mỗi người chỉ được thưởng một lần.</p>
+  <p class="say">Hợp đồng có một hàm chính là <code>traLoi</code>, bắt đầu ở dòng 13. Dòng 14 kiểm tra "người này đã trả lời chưa", nếu rồi thì chặn. Dòng 16 ghi lại câu trả lời. Dòng 17 trả thưởng cho người trả lời. Rồi tới dòng 19 mới đánh dấu "người này đã trả lời". Thứ tự này sai: nó trả tiền trước, chốt sổ sau.</p>
+  <p class="say">Vì sao dòng 17 nguy hiểm? Vì nó thỏa đủ ba điều của một lỗ hổng reentrancy. Thứ nhất, nó gửi tiền ra một ví bên ngoài bằng <code>.call</code>, tức trao quyền chạy mã cho bên đó. Thứ hai, nó làm việc này trước khi dấu "đã trả lời" được bật ở dòng 19. Thứ ba, nếu ví nhận là hợp đồng của kẻ gian, ngay lúc nhận tiền nó gọi lại <code>traLoi</code>; vì dấu "đã trả lời" chưa bật, lần gọi lại vẫn lọt qua dòng 14 và nhận thưởng thêm, lặp vòng cho đến khi quỹ thưởng cạn. Vậy đáp án đúng là dòng 17.</p>
+  <p class="cue">Bấm Enter</p>
+  <p class="say">Công cụ tô đỏ đúng dòng 17, lệnh trả thưởng. Những dòng còn lại, kể cả hai dòng kiểm tra điều kiện và dòng đánh dấu, đều để yên. Đúng như đáp án.</p>
+  <p class="say">Ý nghĩa của dòng tô đỏ, nói bằng ví dụ ngoài đời: một quầy phát quà khuyến mãi, mỗi người một phần. Nhân viên đưa quà trước rồi mới gạch tên vào danh sách. Một người lanh tay, nhận quà xong chìa tay xin tiếp ngay khi tên chưa kịp gạch, và cứ thế gom nhiều phần.</p>
+  <p class="say">Ý nghĩa của trường hợp này: cùng một sai lầm "làm việc với bên ngoài trước khi chốt sổ", nhưng đặt trong một hợp đồng chẳng liên quan gì đến két tiền. Công cụ vẫn chỉ đúng dòng, cho thấy nó học được bản chất của lỗi chứ không học thuộc hình dạng một đoạn mã két.</p>
+  <p class="say pro">Dòng 17 là lời gọi ra ngoài duy nhất của hợp đồng, nên một luật if-else "cứ có lời gọi ra ngoài là báo" cũng báo đúng dòng này. Chỗ khác nhau nằm ở phần còn lại: luật không có gì để nói về mức độ nghi ngờ, còn mô hình cho điểm liên tục từng câu lệnh và để mọi dòng khác sát 0. Bằng chứng công cụ không phải if-else rõ nhất ở trường hợp 1, khi xóa lời gọi đi thì kết quả đổi theo.</p>
+  <p class="note">Nếu bị hỏi "có phải chỉ là if-else": mở cửa sổ máy chủ, nhật ký của lần bấm này cho thấy luật B0a báo dòng 17 kèm điểm liên tục của mọi câu lệnh; quay lại trường hợp 1 và xóa dòng gửi tiền để thấy kết quả thay đổi.</p>
+</section>
+
+<section data-scene="diemdanh">
+  <h2>4. Điểm danh lớp học <span class="time">40 giây – 1 phút</span></h2>
+  <p class="cue">Bấm phím 4</p>
+  <p class="say">Ở trường hợp thứ tư, em muốn trả lời một câu mà thầy cô dễ hỏi: có phải cứ thấy một lời gọi ra ngoài là công cụ tô đỏ? Cho dễ hình dung, đây là một lớp học ghi điểm danh, nhưng sổ điểm danh không nằm trong hợp đồng này mà do một hợp đồng khác giữ.</p>
+  <p class="say">Hàm <code>diemDanh</code> làm hai việc: dòng 17 cộng thêm một lần cho người điểm danh, dòng 18 gọi sang hợp đồng sổ, <code>so.ghiNhan(...)</code>, để nhờ nó ghi lại. Dòng 18 đúng là một lời gọi ra ngoài — gọi hàm của một hợp đồng khác. Nhưng khác với ba trường hợp trước, nó <b>không gửi một đồng tiền nào</b>: chỉ nhờ ghi sổ. Không có tiền rời khỏi hợp đồng thì bên kia có gọi ngược lại cũng chẳng rút được gì.</p>
+  <p class="cue">Bấm Enter</p>
+  <p class="say">Công cụ không tô đỏ dòng nào, dù dòng 18 vẫn là một lời gọi ra ngoài. Đây là điểm em muốn nhấn: mô hình <b>không</b> chạy theo luật "cứ gọi ra ngoài là báo". Nó phân biệt được lời gọi gửi tiền — chỗ thật sự nguy hiểm — với lời gọi chỉ để ghi sổ.</p>
+  <p class="say">Ý nghĩa ngoài đời: gọi điện ra ngoài có hai kiểu. Một là nhờ chuyển tiền, hai là chỉ báo cho người ta ghi vào sổ. Mô hình không hoảng lên với mọi cuộc gọi, mà chỉ lo cuộc gọi có kèm tiền.</p>
+  <p class="say pro">Muốn chứng minh ngay: mở cửa sổ máy chủ, nhật ký của lần bấm này cho thấy luật B0a báo dòng 18 (vì nó là lời gọi ra ngoài), còn mô hình để điểm dòng 18 dưới ngưỡng nên không báo. Hai bên khác nhau, nghĩa là mô hình không phải luật if-else.</p>
+  <p class="note">Nếu bị hỏi "làm sao chắc chắn đoạn này không có reentrancy" — chứng minh bằng hai điều, mỗi điều đã đủ: <b>một</b>, hợp đồng không giữ và không chuyển một đồng tiền hay token nào (không <code>payable</code>, không <code>.call{value}</code>, không <code>transfer</code>), biến duy nhất là bộ đếm <code>soLan</code> không gắn với tiền — reentrancy cần có cái để lấy, ở đây không có; <b>hai</b>, việc ghi sổ ở dòng 17 nằm trước lời gọi ở dòng 18 (đúng mẫu checks-effects-interactions), nên dù bị gọi ngược lại thì trạng thái đã nhất quán. Xấu nhất là kẻ gian gọi lại <code>diemDanh</code> nhiều vòng, chỉ làm bộ đếm của chính nó tăng, vô hại.</p>
+  <p class="note">Hai lưu ý để không bị bắt bí: kết luận đúng với đoạn mã như đang viết — nếu sau này <code>soLan</code> dùng để chi thưởng thì phải xét lại; và việc <code>so</code> có thể revert làm hàm thất bại là một kiểu DoS, không phải reentrancy.</p>
+</section>
+
+<section data-scene="sua">
+  <h2>Sửa mã tại chỗ <span class="time">30 giây – 1 phút</span></h2>
+  <p class="cue">Bấm phím 1, rồi E. Xóa dòng 13 và 14</p>
+  <p class="say">Để chắc đây không phải kết quả soạn sẵn, em sửa mã ngay tại đây: quay lại két heo đất và xóa dòng gửi tiền, dòng 13, cùng dòng kiểm tra ngay sau nó.</p>
+  <p class="say easy">Nếu kết quả là một tấm ảnh dựng sẵn thì sửa mã sẽ không làm gì thay đổi. Mình thử xem.</p>
+  <p class="cue">Bấm Ctrl+Enter</p>
+  <p class="say">Không còn chỗ nào gửi tiền ra ngoài, nên cảnh báo biến mất.</p>
+  <p class="cue">Bấm "Khôi phục mã gốc", rồi Enter</p>
+  <p class="say">Trả lại mã cũ thì cảnh báo quay lại, đúng dòng 13. Mỗi lần bấm, mô hình đọc lại hợp đồng từ đầu, chưa tới một giây.</p>
+  <p class="say pro">Mỗi lần bấm Kiểm tra, mã đang hiện được gửi về máy chủ, biên dịch lại, dựng lại đồ thị và chạy lại mô hình trên CPU. Không có kết quả nào được lưu sẵn cho mã đã sửa.</p>
+  <p class="note">Chỉ xóa dòng, đừng đổi thứ tự trên video: bản đã đổi thứ tự cho đúng vẫn bị báo (giới hạn thứ nhất, ở cảnh Giới hạn).</p>
+</section>
+
+<section data-scene="c4">
+  <h2>5. Mã từ một trang web bên ngoài <span class="time">2 – 3 phút</span></h2>
+  <p class="screen"><b>Màn hình:</b> chuyển sang tab Solidity by Example, bài Honeypot, cuộn tới khung mã.</p>
+  <p class="say">Bốn ví dụ vừa rồi do nhóm em tự viết, nên đáp án cũng do nhóm em đặt. Ở trường hợp thứ năm, em lấy mã của người khác: bài Honeypot trên trang Solidity by Example, một trang dạy lập trình Solidity.</p>
+  <p class="say">Cho dễ hình dung, đoạn mã này là một ngân hàng nhỏ, hợp đồng <code>Bank</code>. Khách gửi tiền vào bằng hàm <code>deposit</code>, rút ra bằng hàm <code>withdraw</code>, và mỗi lần gửi hay rút, ngân hàng gọi sang một hợp đồng khác để ghi nhật ký. Trong cùng tệp còn có hợp đồng <code>Attack</code>, là mã của kẻ tấn công, và <code>HoneyPot</code>, là cái bẫy tác giả dựng ra để bắt kẻ tấn công.</p>
+  <p class="say">Ngay đầu đoạn mã, tác giả của trang đã viết sẵn đáp án: hàm <code>withdraw</code> của Bank bị lỗi reentrancy. Lần này đáp án không phải của nhóm em.</p>
+  <p class="cue">Cuộn xuống hàm Bank.withdraw cho người xem thấy, rồi sao chép cả khung mã đầu tiên</p>
+  <p class="say">Em sao chép nguyên văn cả đoạn mã, không sửa chữ nào.</p>
+  <p class="cue">Sang tab trang demo, bấm phím 5, dán mã vào khung</p>
+  <p class="say easy">Ô này nhận một tệp Solidity hoàn chỉnh, biên dịch được, không cần tệp nào khác đi kèm. Dán vào mã thiếu, sai cú pháp hay cần thêm tệp khác thì trang báo "Không kiểm tra được" kèm lý do, chứ không đoán bừa.</p>
+  <p class="cue">Bấm Ctrl+Enter</p>
+  <p class="say">Công cụ đọc 18 câu lệnh trong mười hàm của bốn hợp đồng, và tô đỏ đúng một dòng: dòng 41, trong hàm <code>withdraw</code> của Bank.</p>
+  <p class="say">Ý nghĩa của dòng tô đỏ: dòng 41 gửi số tiền khách muốn rút về cho khách, nhưng số dư của khách chỉ bị trừ ở mấy dòng sau. Ngoài đời giống máy ATM nhả tiền trước rồi mới trừ tài khoản. Nếu ai đó khiến máy nhả tiền thêm lần nữa trước khi kịp trừ, họ rút được nhiều hơn số mình có. Và hợp đồng <code>Attack</code> trong cùng tệp làm đúng việc đó: khi nhận tiền, nó gọi lại <code>withdraw</code>. Đủ cả ba điều: gửi tiền ra ngoài, trước khi trừ số dư, cho một hợp đồng biết gọi lại.</p>
+  <p class="say">Những chỗ khác cũng gọi sang hợp đồng khác, như dòng ghi nhật ký, hay dòng kẻ tấn công gọi lại ngân hàng, đều không bị báo. Trong danh sách bên dưới, chỉ có Bank.withdraw mang dấu chấm than.</p>
+  <p class="cue">Quay lại tab Solidity by Example, chỉ vào dòng gửi tiền trong Bank.withdraw</p>
+  <p class="say">Đối chiếu với trang web: đúng hàm, đúng câu lệnh mà tác giả nói. Nhóm em cũng đã kiểm tra: đoạn mã này không có trong dữ liệu mô hình được học, tức là mô hình chưa từng thấy nó.</p>
+  <p class="say pro">Đoạn mã này khác bốn ví dụ trước ở nhiều điểm: bốn hợp đồng trong một tệp, rút một số tiền tùy chọn có kiểm tra trước, và có những lời gọi ra ngoài không phải lỗi. Một luật kiểu "cứ có lời gọi ra ngoài là báo" sẽ báo cả các dòng <code>logger.log</code> và dòng gọi lại của kẻ tấn công. Để kiểm tra rò rỉ dữ liệu, nhóm em tìm các dòng đặc trưng của đoạn mã trong toàn bộ dữ liệu thô dùng để xây tập dữ liệu, và không thấy.</p>
+  <p class="note">Nếu bị hỏi về phần "bẫy" của bài Honeypot: trang dùng Bank làm mồi nhử kẻ tấn công, phần bẫy nằm ở một hợp đồng khác. Điều đó không đổi việc hàm withdraw của Bank viết sai thứ tự, và chính trang nói hàm đó bị lỗi.</p>
+  <p class="note">Nếu bị hỏi "bản này có rút sạch được không": mã dùng Solidity 0.8, phép trừ ở dòng 44 (<code>balances[msg.sender] -= _amount</code>) tự kiểm tra tràn số. Khi gọi lại nhiều lần, lớp ngoài trừ xuống âm thì bị chặn và cả giao dịch bị hủy, nên kẻ gian không rút được quá số đã gửi. Lỗi vẫn là lỗi thiết kế: chỉ cần ghi <code>= 0</code> như két heo đất, hoặc đặt phép trừ trong khối <code>unchecked</code>, là khai thác được.</p>
+</section>
+
+<section data-scene="gioi-han">
+  <h2>Giới hạn của mô hình <span class="time">1 phút 30 giây – 3 phút</span></h2>
+  <p class="screen"><b>Màn hình:</b> trang demo với kết quả cảnh 4, hoặc slide giới hạn.</p>
+  <p class="say">Bốn trường hợp vừa rồi mô hình đều chỉ đúng chỗ. Nhưng nhóm em không muốn để lại ấn tượng là mô hình lúc nào cũng đúng. Phần này em nói rõ mô hình còn yếu ở đâu, vì sao, và điều đó có ý nghĩa gì.</p>
+
+  <p class="say"><em>Giới hạn thứ nhất: mô hình học "chỗ thường cần khóa", chứ không học "chỗ chắc chắn bị tấn công".</em> Nhãn dùng để huấn luyện được sinh tự động từ những chỗ lập trình viên đã đặt khóa chống reentrancy. Nên điều mô hình học được là: câu lệnh kiểu này thì người ta hay đặt khóa.</p>
+  <p class="say">Ví dụ cụ thể: lấy két heo đất, sửa cho đúng thứ tự, trừ số dư về 0 trước rồi mới gửi tiền. Hoặc giữ nguyên mã nhưng thêm khóa chống gọi lại cho hàm rút tiền. Cả hai bản đều đã an toàn, nhưng mô hình vẫn báo dòng gửi tiền.</p>
+  <p class="say easy">Giống như một người mới học việc ở ngân hàng, được dặn "cứ thấy ai rút tiền mặt lớn thì để ý". Người đó để ý đúng chỗ, nhưng chưa phân biệt được khách đã xuất trình đủ giấy tờ hay chưa.</p>
+  <p class="say pro">Nguyên nhân nằm ở cả nhãn lẫn đồ thị. Khi tạo dữ liệu, mẫu "có nguy cơ" là hàm đã gỡ khóa, mẫu "bình thường" là hàm chưa từng có khóa, nên mô hình gần như không thấy ví dụ nào của mã đã sửa đúng. Đồ thị mã của nhóm cũng không chứa modifier, nên khóa đặt ở đầu hàm mô hình không nhìn thấy. Khi cho chấm tay một mẫu nhãn, chỉ một phần rất nhỏ câu lệnh mang nhãn "có nguy cơ" là khai thác được thật. Cũng vì giới hạn này mà ví dụ 2 trên trang là két không có hàm rút tiền, chứ không phải bản sửa của hàm rút tiền.</p>
+
+  <p class="say"><em>Giới hạn thứ hai: viết khác đi một chút có thể làm mô hình bỏ sót.</em> Ở két heo đất, mã gốc lấy số dư ra một biến rồi mới gửi. Nếu viết gọn hơn, gửi thẳng số dư trong cùng một câu lệnh, thì lỗi vẫn y như cũ, nhưng mô hình chấm thấp hơn ngưỡng và không báo.</p>
+  <p class="say easy">Giống như học sinh luyện một dạng bài rất kỹ, nhưng đề đổi cách hỏi một chút là lúng túng, dù bản chất bài vẫn vậy.</p>
+  <p class="say pro">Mô hình học từ hình dạng cây cú pháp và luồng điều khiển. Hai cách viết cùng nghĩa cho ra hai cây khác nhau, và nếu một dạng ít gặp trong dữ liệu thì điểm sẽ thấp. Nhóm cũng thấy mô hình bỏ sót vài ví dụ kinh điển viết theo cú pháp Solidity đời cũ, dù dữ liệu huấn luyện có nhiều mã cũ.</p>
+
+  <p class="say"><em>Giới hạn thứ ba: mô hình chỉ nhìn bên trong một hàm.</em> Nhiều khi điều quyết định một lời gọi có nguy hiểm hay không lại nằm ngoài hàm đó: hàm đã có khóa đặt ở phần khai báo, bên nhận tiền là một địa chỉ cố định do chủ hợp đồng đặt từ đầu, hay hàm này chỉ được gọi từ một hàm khác đã có khóa. Mô hình không thấy những thông tin đó, nên có thể báo nhầm một lời gọi thật ra an toàn.</p>
+  <p class="say easy">Giống như đọc một trang sách tách rời khỏi cuốn sách: câu "anh ấy rút hết tiền" nghe đáng ngờ, nhưng trang trước có thể đã ghi rằng anh ấy là chủ tài khoản.</p>
+  <p class="say pro">Đồ thị của nhóm là đồ thị luồng điều khiển trong một hàm, không chứa modifier, không có cạnh luồng dữ liệu (def-use) và không phân tích liên thủ tục như bài báo. Khi nhóm phân tích các lỗi của mô hình trên tập kiểm tra, khoảng hai phần ba số lỗi có thông tin quyết định nằm ngoài thân hàm đang xét.</p>
+
+  <p class="say"><em>Giới hạn thứ tư: phạm vi.</em> Mô hình chỉ xét reentrancy, trong khi bài báo xét bảy loại lỗ hổng. Và trên tập kiểm tra lớn, mô hình vẫn còn báo nhầm và bỏ sót đáng kể. Con số cụ thể nhóm em đã trình bày ở phần slide: mô hình hơn rõ các luật đơn giản, nhưng còn xa mới hoàn hảo.</p>
+  <p class="say pro">Kết quả của nhóm cũng không so thẳng được với số của bài báo: khác nguồn mã, khác cách gán nhãn, khác số loại lỗ hổng, và bài báo không công bố mã để chạy lại trên cùng dữ liệu.</p>
+
+  <p class="say"><em>Ý nghĩa của các giới hạn này:</em> công cụ hợp làm bước sàng lọc, chỉ cho người kiểm toán nên đọc chỗ nào trước. Nó chưa đủ tin cậy để tự kết luận một hợp đồng là an toàn hay không an toàn. Cảnh báo của nó là "nên xem lại chỗ này", không phải "chắc chắn có lỗi". Và không có cảnh báo cũng không có nghĩa là hợp đồng an toàn.</p>
+  <p class="note">Không minh họa các giới hạn này trực tiếp trên video. Nếu thầy yêu cầu xem tận mắt: ở ví dụ 1, sửa dòng 13 thành gửi thẳng <code>soDu[msg.sender]</code> (mô hình bỏ sót), hoặc chuyển dòng 15 lên trước dòng 13 (mô hình vẫn báo).</p>
+</section>
+
+<section data-scene="chot">
+  <h2>Kết: tầm nhìn và hướng đi <span class="time">45 giây – 1 phút 30 giây</span></h2>
+  <p class="say">Tóm lại, công cụ làm đúng việc nhóm em đặt ra: đọc một hợp đồng và chỉ ra câu lệnh nào nên được xem trước, chạy thật trên mã nhóm chưa từng đưa cho mô hình học.</p>
+  <p class="say">Nhóm em xem nó là một trợ lý sàng lọc: giúp người kiểm toán biết bắt đầu từ đâu trong hàng nghìn dòng mã, chứ không thay người kiểm toán.</p>
+  <p class="say easy">Giống như máy soi hành lý ở sân bay: máy không bắt ai, nó chỉ khoanh vùng chiếc túi cần mở ra xem. Người quyết định cuối cùng vẫn là nhân viên an ninh.</p>
+  <p class="say pro">Nhóm em hình dung công cụ đặt ngay trước bước kiểm toán thủ công: chạy trên toàn bộ mã, xếp các câu lệnh theo mức đáng ngờ, để chuyên gia dồn thời gian vào đúng chỗ.</p>
+  <p class="say">Hướng tiếp theo đi thẳng vào các giới hạn vừa nói: đưa khóa và luồng dữ liệu vào đồ thị mã để mô hình thấy mã đã được bảo vệ, thêm ví dụ mã đã sửa đúng vào dữ liệu, kiểm chứng nhãn với chuyên gia, và mở rộng sang các loại lỗ hổng khác.</p>
+  <p class="say pro">Muốn tiến tới dùng thật, cần thêm hai việc: đánh giá trên một bộ dữ liệu có nhãn do con người gán, độc lập với dữ liệu huấn luyện; và giải thích được vì sao một câu lệnh bị báo, để người kiểm toán tin và kiểm lại được.</p>
+  <p class="say">Em xin hết phần demo.</p>
+</section>
+
+<div class="pager">
+  <button type="button" id="prev" aria-label="Cảnh trước">&lt;</button>
+  <span class="mid">
+    <span class="pos" id="pos"></span>
+    <button type="button" id="fs" class="fs" title="Toàn màn hình (phím F)">⛶ Toàn màn hình</button>
+  </span>
+  <button type="button" id="next" aria-label="Cảnh sau">&gt;</button>
+</div>
+
+<footer>
+  Phím ← → cũng chuyển cảnh, phím F bật hoặc tắt toàn màn hình. Kịch bản chi tiết, kết quả đã chạy thử và câu trả lời chuẩn bị sẵn: <code>implement/slides/kich-ban-video-demo.md</code>.
+</footer>
+
+</main>
+<script>
+(() => {
+  const scenes = [...document.querySelectorAll("section")];
+  const links = [...document.querySelectorAll("nav a")];
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  const pos = document.getElementById("pos");
+  let cur = 0;
+
+  function show(i) {
+    cur = Math.max(0, Math.min(scenes.length - 1, i));
+    scenes.forEach((s, k) => s.classList.toggle("on", k === cur));
+    links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + scenes[cur].dataset.scene));
+    prev.disabled = cur === 0;
+    next.disabled = cur === scenes.length - 1;
+    pos.textContent = `Cảnh ${cur + 1} / ${scenes.length}`;
+    history.replaceState(null, "", "#" + scenes[cur].dataset.scene);
+    window.scrollTo(0, 0);
+  }
+
+  prev.addEventListener("click", () => show(cur - 1));
+  next.addEventListener("click", () => show(cur + 1));
+  links.forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    show(scenes.findIndex((s) => "#" + s.dataset.scene === a.getAttribute("href")));
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); }
+    if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFull(); }
+  });
+
+  // Toàn màn hình: nút ⛶ hoặc phím F; Esc để thoát
+  const fsBtn = document.getElementById("fs");
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+  fsBtn.addEventListener("click", toggleFull);
+  document.addEventListener("fullscreenchange", () => {
+    const on = !!document.fullscreenElement;
+    document.body.classList.toggle("fs", on);
+    fsBtn.textContent = on ? "Thoát toàn màn hình" : "⛶ Toàn màn hình";
+    window.scrollTo(0, 0);
+  });
+
+  // Ẩn/hiện đoạn tùy chọn; nhớ lựa chọn giữa các lần mở trang
+  for (const kind of ["easy", "pro"]) {
+    const box = document.getElementById("show-" + kind);
+    const key = "thoai-show-" + kind;
+    if (localStorage.getItem(key) === "0") box.checked = false;
+    const apply = () => {
+      document.body.classList.toggle("hide-" + kind, !box.checked);
+      localStorage.setItem(key, box.checked ? "1" : "0");
+    };
+    box.addEventListener("change", apply);
+    apply();
+  }
+
+  const start = scenes.findIndex((s) => "#" + s.dataset.scene === location.hash);
+  show(start < 0 ? 0 : start);
+  window.addEventListener("load", () => window.scrollTo(0, 0));   // bỏ cú nhảy tới #cảnh của trình duyệt
+})();
+</script>
+</body>
+</html>

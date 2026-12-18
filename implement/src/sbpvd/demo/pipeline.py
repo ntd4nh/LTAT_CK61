@@ -111,6 +111,7 @@ class Checkpoint:
     threshold: float
     run_id: str
     is_mock: bool
+    n_params: int = 0          # số tham số học được của mô hình (in ở nhật ký mô hình của máy chủ demo)
 
 
 def default_checkpoint(pointer: Path = FINAL_POINTER, mock: Path = MOCK_CHECKPOINT) -> tuple[Path | None, bool]:
@@ -155,7 +156,8 @@ def load_scorer(checkpoint: str | Path | None, *, device: str = "cpu") -> Checkp
 
     run_id = str(meta["run_id"])
     is_mock = is_mock or run_id.startswith("smoke-mock")  # checkpoint của smoke_mock (I-01) học trên đồ thị giả
-    return Checkpoint(path, scorer, float(meta["threshold"]), run_id, is_mock)
+    n_params = sum(p.numel() for p in model.parameters())
+    return Checkpoint(path, scorer, float(meta["threshold"]), run_id, is_mock, n_params)
 
 
 @dataclass

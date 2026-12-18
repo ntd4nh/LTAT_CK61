@@ -1,0 +1,188 @@
+đọc mã solidity của một hợp đồng thông minh (smart contract - một chương
+trình chạy trên blockchain, thường để giữ và chuyển tiền) rồi chỉ ra
+đúng DÒNG có nguy cơ bị tấn công "reentrancy".
+
+Reentrancy là gì : giống một người rút tiền ở quầy, cầm
+tiền xong quay lại xin rút tiếp NGAY khi nhân viên chưa kịp ghi sổ.
+Vì sổ chưa trừ, nhân viên tưởng người đó vẫn còn tiền nên đưa thêm.
+Cứ thế rút nhiều lần dù chỉ có một phần tiền. Trên blockchain chuyện
+"quay lại ngay lúc vừa cầm tiền" là làm được thật.
+
+Điểm mấu chốt để nhớ: muốn bị tấn công kiểu này, hợp đồng phải GỬI
+TIỀN RA NGOÀI TRƯỚC KHI GHI SỔ. Không gửi tiền ra ngoài thì không có
+chuyện đó.
+
+------------------------------------------------------------
+KẺ GIAN "GỌI LẠI GIỮA CHỪNG" BẰNG CÁCH NÀO
+(giải thích chỗ hay bị thắc mắc nhất)
+------------------------------------------------------------
+Thắc mắc thường gặp: nếu kẻ gian KHÔNG sửa được mã của hợp đồng nạn
+nhân, thì làm sao nó "gọi lại giữa chừng" được? Đây là trái tim của
+lỗi reentrancy, xin giải thích kỹ.
+
+Mấu chốt: kẻ gian KHÔNG đụng gì tới mã nạn nhân. Nó viết mã của CHÍNH
+NÓ, trong một hợp đồng riêng. Và nó lợi dụng một quy tắc có sẵn của
+blockchain:
+
+   KHI BẠN GỬI TIỀN CHO MỘT HỢP ĐỒNG, THÌ MỘT ĐOẠN MÃ CỦA HỢP ĐỒNG
+   ĐÓ TỰ ĐỘNG CHẠY NGAY LÚC NHẬN TIỀN.
+
+Đoạn mã tự chạy đó gọi là hàm "receive". Giống như đưa micro cho một
+người: vừa cầm được micro là người ta nói được ngay.
+
+Diễn biến từng bước (lấy cái két ở bản 1 làm ví dụ):
+  1. Kẻ gian tự viết và triển khai một hợp đồng riêng, trong đó có
+     sẵn hàm "receive".
+  2. Hợp đồng kẻ gian gọi hàm rút tiền của két.
+  3. Két chạy tới dòng gửi tiền, và gửi tiền sang địa chỉ của kẻ gian.
+  4. Đúng khoảnh khắc tiền vừa chuyển sang, hàm "receive" của kẻ gian
+     TỰ ĐỘNG CHẠY. Lúc này hàm rút tiền của két ĐANG BỊ TẠM DỪNG ngay
+     tại dòng gửi tiền, CHƯA kịp chạy tới dòng gạch sổ -> sổ vẫn ghi
+     kẻ gian còn tiền.
+  5. Bên trong "receive", kẻ gian viết: "gọi lại hàm rút tiền". Vì sổ
+     chưa gạch, lần gọi lại này được chấp nhận, lại gửi tiền tiếp...
+     cứ thế lặp cho tới khi két cạn.
+
+Minh họa mã CỦA KẺ GIAN (hợp đồng riêng, không đụng mã nạn nhân):
+
+   contract KeGian {
+       KhaoSat private nanNhan;
+       receive() external payable {        // tự chạy mỗi khi NHẬN tiền
+           if (address(nanNhan).balance >= 0.01 ether) {
+               nanNhan.traLoi(1);          // gọi lại GIỮA CHỪNG
+           }
+       }
+   }
+
+Hai điều cần nhấn:
+  - Mã nạn nhân KHÔNG bị sửa. Lỗ hổng nằm ở chỗ nạn nhân tự nguyện gửi
+    tiền ra ngoài khi sổ chưa khóa - và việc gửi tiền đó vô tình trao
+    quyền chạy mã cho bên nhận.
+  - "Giữa chừng" = đúng lúc dòng gửi tiền đang chờ hoàn tất. Hàm bị
+    tạm dừng ở đó, mã kẻ gian chen vào chạy trước khi sổ được gạch.
+
+Đây cũng là lý do BẢN 4 (điểm danh) an toàn: nó có gọi ra ngoài,
+nhưng KHÔNG gửi tiền. Mà hàm "receive" chỉ tự chạy khi NHẬN TIỀN.
+Không đưa tiền thì dù kẻ gian có gọi lại bao nhiêu vòng cũng chẳng
+rút được gì.
+
+Cách sửa (cho bản 1 và 3): gạch sổ / đánh dấu TRƯỚC, rồi mới gửi tiền.
+Khi đó lần gọi lại giữa chừng gặp sổ đã khóa, bị chặn ngay.
+
+------------------------------------------------------------
+NĂM ĐOẠN MÃ, MỖI ĐOẠN MỘT CÂU
+------------------------------------------------------------
+
+BẢN 1 - KÉT HEO ĐẤT (có lỗi)        [HeoDat.sol, hàm rutTien]
+Một cái két chung, ai cũng bỏ tiền vào và rút phần của mình ra. Nhưng
+hàm rút tiền viết sai thứ tự: ĐƯA TIỀN TRƯỚC, GHI SỔ SAU. Đây đúng là
+sơ hở để kẻ gian rút nhiều lần.
+  Trong mã:
+    dòng 13:  (bool ok, ) = msg.sender.call{value: tien}("");  <- đưa tiền
+    dòng 15:  soDu[msg.sender] = 0;                             <- ghi sổ (muộn)
+  Lỗi chính là dòng 13 đứng TRƯỚC dòng 15.
+→ Công cụ tô đỏ đúng dòng 13 (dòng đưa tiền).
+
+BẢN 2 - KÉT AN TOÀN (không lỗi)     [HeoDat.sol, hàm chuyenSo]
+Vẫn là cái két đó, nhưng bản này KHÔNG cho rút tiền ra ngoài. Nó chỉ
+cho chuyển tiền qua lại giữa hai người bên trong két, giống chuyển
+khoản giữa hai tài khoản trong cùng một ngân hàng. Tiền không bao giờ
+rời khỏi két.
+  Trong mã:
+    dòng 13:  soDu[msg.sender] -= tien;   <- trừ người chuyển
+    dòng 14:  soDu[nguoiNhan] += tien;    <- cộng người nhận
+  Cả hàm KHÔNG có dòng nào gửi tiền hay gọi ra ngoài.
+→ Không có "cửa ra ngoài" thì không có đường quay lại tấn công. Công
+  cụ không báo gì - đúng.
+
+BẢN 3 - KHẢO SÁT CÓ THƯỞNG (có lỗi)  [KhaoSat.sol, hàm traLoi]
+Lần này KHÔNG phải két tiền, mà là một cuộc khảo sát: ai trả lời thì
+được thưởng một khoản nhỏ, mỗi người một lần. Nhưng nó lại mắc đúng
+cái lỗi của bản 1: TRẢ THƯỞNG TRƯỚC, rồi mới ĐÁNH DẤU "đã trả lời".
+Kẻ gian nhận thưởng xong đòi nhận tiếp ngay khi chưa bị đánh dấu, gom
+được nhiều phần thưởng cho một lần trả lời.
+  Trong mã:
+    dòng 17:  (bool ok, ) = payable(msg.sender).call{value: tienThuong}("");  <- trả thưởng
+    dòng 19:  daTraLoi[msg.sender] = true;                                     <- đánh dấu (muộn)
+  Lỗi chính là dòng 17 đứng TRƯỚC dòng 19.
+→ Công cụ tô đỏ đúng dòng 17. Ý nghĩa: cùng một loại lỗi, nhưng nằm ở
+  một chương trình chẳng liên quan gì đến két tiền - công cụ vẫn bắt
+  được, tức là nó hiểu bản chất lỗi chứ không học thuộc một kiểu mã.
+
+BẢN 4 - ĐIỂM DANH LỚP HỌC (không lỗi)  [LopHoc.sol, hàm diemDanh]
+Một lớp học ghi điểm danh vào cuốn sổ do một chương trình khác giữ.
+Hàm điểm danh có GỌI RA NGOÀI (gọi sang chương trình sổ để nhờ ghi),
+NHƯNG KHÔNG GỬI MỘT ĐỒNG TIỀN NÀO - chỉ nhờ ghi sổ.
+  Trong mã:
+    dòng 17:  soLan[msg.sender] += 1;      <- ghi sổ (đã làm trước)
+    dòng 18:  so.ghiNhan(msg.sender);      <- gọi ra ngoài, KHÔNG có tiền
+  Chú ý: dòng 18 không có "value" (không kèm tiền), khác hẳn dòng 13
+  của bản 1 hay dòng 17 của bản 3.
+→ Có gọi ra ngoài nhưng không có tiền để lấy, nên không thể bị tấn
+  công. Công cụ KHÔNG báo. Đây là bằng chứng quan trọng: công cụ
+  không phải kiểu máy ngớ ngẩn "cứ thấy gọi ra ngoài là báo"; nó phân
+  biệt được lời gọi CÓ KÈM TIỀN (nguy hiểm) với lời gọi chỉ để ghi sổ
+  (vô hại).
+
+BẢN 5 - HONEYPOT (mã lấy từ trang web ngoài)  [Bank.withdraw]
+Đây là mã của NGƯỜI KHÁC, lấy từ một trang dạy lập trình (Solidity by
+Example), không phải nhóm tự viết. Nó cũng có lỗi gửi tiền giống bản
+1, nhưng khác bản 1 ở ba điểm:
+  - Là mã người ngoài, nên đáp án do tác giả trang đó ghi sẵn, không
+    phải nhóm đặt ra.
+  - Nó là một CÁI BẪY (honeypot): cố tình trông như có lỗ hổng để dụ
+    kẻ tấn công nhảy vào, rồi chính kẻ tấn công mới là người mất tiền.
+  - Phức tạp hơn nhiều: nhiều chương trình nằm chung trong một tệp.
+  Trong mã:
+    dòng 41:  (bool sent,) = msg.sender.call{value: _amount}("");  <- gửi tiền
+    dòng 44:  balances[msg.sender] -= _amount;                     <- trừ sổ (muộn)
+  Lỗi giống kiểu bản 1: gửi tiền (41) đứng trước khi trừ sổ (44).
+→ Công cụ vẫn tô đỏ đúng dòng 41, dù chưa từng thấy đoạn mã này.
+
+------------------------------------------------------------
+MẠCH TRÌNH BÀY
+------------------------------------------------------------
+- Bản 1 và 3: có lỗi  -> công cụ BÁO đúng dòng.
+- Bản 2 và 4: an toàn -> công cụ IM LẶNG (biết khi nào không nên báo).
+- Bản 5: mã người ngoài, một cái bẫy -> công cụ vẫn chỉ đúng chỗ.
+
+Thông điệp: công cụ không chỉ nói "hợp đồng này có vấn đề", mà chỉ
+thẳng ĐÚNG DÒNG đáng ngờ để người kiểm tra soi kỹ; và nó biết GIỮ IM
+LẶNG khi mã an toàn, thay vì báo bừa.
+
+------------------------------------------------------------
+GIỚI HẠN (nói thẳng, không giấu)
+------------------------------------------------------------
+Công cụ này là một người PHỤ VIỆC giỏi, không phải quan tòa. Nó
+khoanh vùng chỗ đáng ngờ để người ta soi, chứ KHÔNG kết luận chắc
+chắn chỗ đó bị tấn công. Mấy điểm cần nói thật:
+
+1) NÓ BÁO CẢ BẢN ĐÃ SỬA ĐÚNG.
+   Nếu ta sửa lại cho đúng (ghi sổ trước, đưa tiền sau) thì đoạn mã đã
+   an toàn, nhưng công cụ VẪN tô đỏ dòng đó. Lý do: nó chỉ nhận ra
+   "đây là chỗ hay phải canh chừng", chứ không kiểm tra được "đã canh
+   chừng đúng chưa". Ví von: nó chỉ ra "ô cửa này hay bị trộm", chứ
+   không biết cửa đã khóa kỹ hay chưa.
+
+2) NÓ CÓ THỂ BỎ SÓT.
+   Không phải lỗi nào nó cũng bắt được. Trung bình nó tìm ra khoảng
+   một nửa số chỗ đáng ngờ, nửa còn lại có thể lọt. Nên dùng nó để
+   KHÔNG BỎ QUA những chỗ dễ thấy, chứ không thay cho người kiểm tra.
+
+3) NÓ CHỈ NHÌN TRONG MỘT HÀM.
+   Nó đọc từng hàm riêng lẻ. Nếu phần quyết định an toàn nằm ở chỗ
+   khác (một hàm khác, một cái khóa đặt bên ngoài) thì nó không thấy.
+   Phần lớn chỗ nó nhầm là vì thông tin nằm ngoài tầm nhìn của nó.
+
+4) NÓ CHỈ LO ĐÚNG MỘT LOẠI LỖI: reentrancy.
+   Hợp đồng còn nhiều kiểu lỗi khác (tính toán sai, phân quyền sai...)
+   - công cụ này không làm những việc đó.
+
+5) DỮ LIỆU DẠY NÓ CHƯA HOÀN HẢO.
+   Nhãn "đúng/sai" dùng để dạy máy được sinh tự động nên còn lẫn lộn:
+   nhiều dòng bị gắn là "lỗi" thật ra không khai thác được. Nhóm đã
+   kiểm tra tay và nói rõ con số này trong báo cáo.
+
+Nói gọn: công cụ giúp người kiểm tra NHANH HƠN và ĐỠ BỎ SÓT, chứ
+không thay con người quyết định. Đó là đúng mục tiêu của nó - chỉ chỗ
+để soi, không phải tuyên án.

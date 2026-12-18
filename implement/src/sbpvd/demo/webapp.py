@@ -189,7 +189,8 @@ class DemoApp:
                  root: Path = ROOT, verbose: bool = False):
         self.scorer, self.threshold, self.compiler, self.root, self.verbose = scorer, threshold, compiler, root, verbose
         self.model = {"run_id": model.get("run_id", "?"), "mock": bool(model.get("mock")), "threshold": threshold,
-                      "checkpoint": model.get("checkpoint", ""), "device": model.get("device", "cpu")}
+                      "checkpoint": model.get("checkpoint", ""), "device": model.get("device", "cpu"),
+                      "params": int(model.get("params") or 0)}
         self.samples = find_samples(root)
         self.metrics = read_metrics(root)
         self.bootstrap = read_bootstrap(root)
@@ -218,7 +219,7 @@ class DemoApp:
         return self._overview
 
     def showcase(self) -> dict[str, Any]:
-        """Dữ liệu trang demo; bốn tình huống kiểm tra một lần rồi nhớ."""
+        """Dữ liệu trang demo; bốn tình huống mẫu kiểm tra một lần rồi nhớ."""
         with self.lock:
             if self._showcase is None:
                 data = S.build_showcase(run_id=self.model["run_id"], threshold=self.threshold,
@@ -232,9 +233,20 @@ class DemoApp:
         source = payload.get("source")
         if not isinstance(source, str) or not source.strip():
             raise DemoError(ExitCode.USAGE, "chưa có mã Solidity để kiểm tra")
+        filename = clean_filename(payload.get("filename"))
+        trace: dict[str, Any] | None = {} if self.verbose else None
         with self.lock:
-            return S.run_example(source, self.scorer, threshold=self.threshold,
-                                 filename=clean_filename(payload.get("filename")), compiler=self.compiler)
+            t0 = time.perf_counter()
+            result = S.run_example(source, self.scorer, threshold=self.threshold, filename=filename,
+                                   compiler=self.compiler, trace=trace)
+            if trace is not None:                    # nhật ký mô hình: chỉ in ra cửa sổ dòng lệnh, trang không đổi
+                try:
+                    print(S.format_model_log(result, trace, filename=filename, model=self.model,
+                                             threshold=self.threshold, total_s=time.perf_counter() - t0,
+                                             when=time.strftime("%H:%M:%S")), flush=True)
+                except Exception as exc:             # nhật ký hỏng không được làm hỏng kết quả trả về trang
+                    print(f"[web] không in được nhật ký mô hình: {exc}", file=sys.stderr, flush=True)
+            return result
 
     def journey(self, sid: str) -> dict[str, Any] | None:
         """Kết quả trang toàn trình của một mẫu (d1–d4); None nếu không có mẫu. Tính một lần rồi nhớ."""
@@ -463,7 +475,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[LỖI {int(exc.code)}] {exc.message}", file=sys.stderr)
         return int(exc.code)
     device = "GPU" if args.device.startswith("cuda") else "CPU"
-    model = {"run_id": ckpt.run_id, "mock": ckpt.is_mock, "checkpoint": _rel(ckpt.path), "device": device}
+    model = {"run_id": ckpt.run_id, "mock": ckpt.is_mock, "checkpoint": _rel(ckpt.path), "device": device,
+             "params": ckpt.n_params}
     try:
         server = _bind(args.host, args.port, scorer=ckpt.scorer, threshold=ckpt.threshold, model=model, verbose=True)
     except OSError as exc:

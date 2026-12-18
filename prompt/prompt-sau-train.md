@@ -1,5 +1,7 @@
 # Sau huấn luyện: đóng các việc còn lại của đồ án LTAT_CK61
 
+> Prompt này đã dùng cho phiên đóng việc sau lần huấn luyện chính thức (phiên đó kết thúc ở `main` `8df548b`) và nay giữ làm lịch sử. Các việc nó giao đều đã xong, nên không làm theo nó nữa. Hiện trạng mới nhất ở `plan/ban-giao-tam-dung.md`.
+
 Bạn làm việc trực tiếp trong repo `LTAT_CK61`, trên máy của Danh. Nhóm không chia vai: mọi việc còn lại làm trên máy này, với AI agent hỗ trợ. Lệnh huấn luyện chính thức (`run-full.ps1` hoặc `run-full.sh`, tức `python -m sbpvd.scripts.run_full`) đã chạy xong và ghi `implement/results/DONE.json`. Phiên này **không có ngữ cảnh** của các phiên trước: mọi điều cần biết nằm trong tệp này, `AGENTS.md`, kế hoạch và các tệp được dẫn tới.
 
 Việc của phiên: đối chiếu kết quả, rồi đóng lần lượt E-04, I-03 (bổ sung), I-04, E-05, R-03, R-02. Sau đó điền số liệu cho R-06 và R-05, hai việc còn cần người thật làm nốt. Cuối cùng, liệt kê các việc mở rộng X-xx đủ điều kiện, nhưng **không chạy** chúng. **Không hỏi ai**: gặp lựa chọn mới thì chọn theo kế hoạch và P-04, rồi ghi [ĐX] vào mục 5 của báo cáo việc đó.

@@ -27,11 +27,11 @@ from sbpvd.demo import webapp as W
 from sbpvd.demo.pipeline import ROOT, DemoError, ExitCode, load_scorer
 
 SAMPLES = ROOT / "demo" / "samples"
-CALL_LINES = {"loi": {13: "low-level-call-value"}, "antoan": {}, "quylop": {52: "low-level-call-value"},
-              "daugia": {30: "low-level-call-value", 39: "transfer"}}
-EXPECTED = {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}   # kết quả của checkpoint final (kịch bản)
+CALL_LINES = {"loi": {13: "low-level-call-value"}, "antoan": {}, "khaosat": {17: "low-level-call-value"},
+              "diemdanh": {18: "external-call"}}
+EXPECTED = {"loi": [13], "antoan": [], "khaosat": [17], "diemdanh": []}   # kết quả của checkpoint final (kịch bản)
 EX = {e["id"]: e for e in S.EXAMPLES}
-FAKE = {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}  # bộ chấm giả chỉ báo câu lệnh có token `call`
+FAKE = {"loi": [13], "antoan": [], "khaosat": [17], "diemdanh": []}  # bộ chấm giả chỉ báo câu lệnh có token `call`
 
 
 def fake_scorer(graphs):
@@ -45,14 +45,15 @@ def without_lines(source: str, drop: set[int]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. Bốn tình huống
+# 1. Bốn tình huống mẫu
 # ---------------------------------------------------------------------------
 
 def test_examples_compile_and_call_lines():
     assert list(EX) == list(CALL_LINES)
     for ex in S.EXAMPLES:
         r = S.run_example(ex["source"], fake_scorer, threshold=0.5, filename=ex["file"])
-        assert r["ok"] and r["solc_version"] == "0.8.34" and not r["skipped"], ex["id"]
+        assert r["ok"] and r["solc_version"] == "0.8.34", ex["id"]
+        assert all(s["reason"] == "no_body" for s in r["skipped"]), ex["id"]   # chỉ bỏ hàm không có thân (interface)
         assert r["file"] == ex["file"] and f"contract {Path(ex['file']).stem} " in ex["source"], ex["id"]
         calls = {s["start_line"]: s["call"] for s in r["statements"] if s["call"]}
         assert calls == CALL_LINES[ex["id"]], ex["id"]
@@ -66,10 +67,58 @@ def test_flag_follows_threshold():
     assert S.flagged_lines(None) == []
 
 
-def test_quylop_is_long_and_has_one_bug():
-    r = S.run_example(EX["quylop"]["source"], fake_scorer, threshold=0.5, filename="QuyLop.sol")
-    assert len(r["functions"]) == 7 and S.flagged_lines(r) == [52]
-    assert EX["quylop"]["note"] == "Hợp đồng dài, 7 hàm"
+def test_loi_example_has_a_fix_that_reorders_before_the_call():
+    """Ví dụ 1 kèm bản vá CEI cho nút "Vá lỗi" trên trang: gạch sổ (= 0) đứng trước lời gọi ``.call``."""
+    ex = EX["loi"]
+    assert "fix" in ex and ex["fix"] != ex["source"]
+    r = S.run_example(ex["fix"], fake_scorer, threshold=0.5, filename=ex["file"])
+    assert r["ok"]
+    lines = {s["start_line"]: s["code"] for s in r["statements"]}
+    call_line = next(n for n, c in lines.items() if ".call{value" in c)
+    zero_line = next(n for n, c in lines.items() if "soDu[msg.sender] = 0" in c)
+    assert zero_line < call_line
+    assert "fix" not in EX["antoan"] and "fix" not in EX["khaosat"]   # chỉ ví dụ 1 có bản vá
+
+
+def test_survey_case_is_not_a_vault():
+    """Tình huống 3: không có số dư hay rút tiền; lỗi là trả thưởng trước khi đánh dấu "đã trả lời"."""
+    src = EX["khaosat"]["source"]
+    assert "soDu" not in src and "rut" not in src
+    r = S.run_example(src, fake_scorer, threshold=0.5, filename="KhaoSat.sol")
+    assert "traLoi" in [f["function"] for f in r["functions"]]
+    assert S.flagged_lines(r) == [17]
+    last = [s["start_line"] for s in r["statements"] if "daTraLoi[msg.sender] = true" in s["code"]]
+    assert last == [19]
+
+
+def test_external_call_example_need_not_be_flagged():
+    """Tình huống 4: có lời gọi ra ngoài thật (gọi hàm hợp đồng khác) nhưng không gửi tiền; checkpoint final để yên
+    (EXPECTED['diemdanh'] == []), chứng tỏ công cụ không phải luật "cứ gọi ra ngoài là báo"."""
+    src = EX["diemdanh"]["source"]
+    assert ".call" not in src and "value:" not in src     # không gửi tiền
+    r = S.run_example(src, fake_scorer, threshold=0.5, filename="LopHoc.sol")
+    calls = [(s["start_line"], s["call"]) for s in r["statements"] if s["call"]]
+    assert calls == [(18, "external-call")]               # có đúng một lời gọi ra ngoài, ở dòng 18
+    assert EXPECTED["diemdanh"] == []                     # nhưng checkpoint final không báo
+
+
+def test_model_log_puts_rules_beside_scores():
+    """Nhật ký mô hình: kết quả trả về không đổi; hai luật B0a, B0b chạy trên cùng đồ thị và in cạnh điểm."""
+    src = EX["khaosat"]["source"]
+    plain = S.run_example(src, fake_scorer, threshold=0.5, filename="KhaoSat.sol")
+    trace: dict = {}
+    r = S.run_example(src, fake_scorer, threshold=0.5, filename="KhaoSat.sol", trace=trace)
+    assert r == plain
+    assert trace["graphs"] == len(r["functions"]) and trace["statements"] == len(r["statements"])
+    assert sorted(trace["raw"].values()) == sorted(s["score"] for s in r["statements"])
+    assert trace["edges"] > 0 and trace["ast_nodes"] > trace["statements"] and trace["model_s"] >= 0
+    b0a = sorted(k[2] for k, (a, _b) in trace["rules"].items() if a)
+    assert b0a == sorted(s["start_line"] for s in r["statements"] if s["call"]) and b0a == [17]
+    log = S.format_model_log(r, trace, filename="KhaoSat.sol", model={"run_id": "r1", "params": 476389},
+                             threshold=0.5, total_s=1.0, when="10:00:00")
+    assert "KhaoSat.sol · 10:00:00" in log and "476.389 tham số" in log and "B0a" in log and "B0b" in log
+    assert f"Mô hình báo {len(S.flagged_lines(r))} câu lệnh" in log and f"B0a (mọi lời gọi ra ngoài) sẽ báo {len(b0a)}" in log
+    assert any(line.lstrip().startswith("0,9000  BÁO") for line in log.splitlines())
 
 
 # ---------------------------------------------------------------------------
@@ -198,8 +247,8 @@ def test_unknown_post_is_404(base):
 
 @pytest.mark.skipif(not J.final_checkpoints(ROOT), reason="cần checkpoint final (ngoài Git) trong runs/")
 def test_real_checkpoint_matches_script():
-    """Kịch bản demo nói: tình huống 1 báo dòng 13, 3 báo dòng 52, 4 báo dòng 30 (không báo dòng transfer 39),
-    2 không báo gì; ở tình huống 1, xóa dòng 13–14 thì không còn câu lệnh nào bị báo."""
+    """Kịch bản demo nói: tình huống 1 báo dòng 13, 2 không báo gì, 3 báo dòng 17 (lệnh trả thưởng); ở tình
+    huống 1, xóa dòng 13–14 thì không còn câu lệnh nào bị báo."""
     ckpt = load_scorer(None)
     if ckpt.is_mock:
         pytest.skip("không có checkpoint final")

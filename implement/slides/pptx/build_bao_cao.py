@@ -863,13 +863,12 @@ def part4(d):
     def hits(cid):
         """Dòng bị báo của một tình huống trên trang demo (kết quả chạy sẵn bằng checkpoint final)."""
         return [x["start_line"] for x in cases[cid]["result"]["statements"] if x["flag"]]
-    assert {c: hits(c) for c in cases} == {"loi": [13], "antoan": [], "quylop": [52], "daugia": [30]}, \
+    assert {c: hits(c) for c in cases} == {"loi": [13], "antoan": [], "khaosat": [17], "diemdanh": []}, \
         "kết quả tình huống đổi: sửa chữ trên trang Demo"
-    nfn = len(cases["quylop"]["result"]["functions"])
     s = d.slide("Demo: công cụ phát hiện chạy thật",
                 "Khung 15 phút, kịch bản khoảng 9 phút ở slides/kich-ban-demo.md. Chạy .\\run-demo.ps1 ở gốc repo: trình "
                 "duyệt tự mở http://127.0.0.1:8765/demo; đợi dòng 'Trang demo sẵn sàng', bấm F. Chọn tình huống bằng phím "
-                "1–4, bấm Enter để mô hình kiểm tra; trang không hiện điểm hay ngưỡng. Cuối cùng sửa mã tại chỗ: tình huống 1, "
+                "1–4 (tình huống 5 để dán mã), bấm Enter để mô hình kiểm tra; trang không hiện điểm hay ngưỡng. Cuối cùng sửa mã tại chỗ: tình huống 1, "
                 "bấm E, xóa dòng 13–14 rồi Ctrl+Enter: không còn câu lệnh nào bị báo. Câu hỏi về giới hạn (sửa đúng thứ tự, "
                 "khóa ở modifier, hàm phụ) có ý trả lời trong kịch bản. Máy không có checkpoint: mở "
                 "results/demo/demo-mo-hinh.html (bản tĩnh, kết quả chạy sẵn). Khi bị hỏi về dữ liệu hay đồ thị: mở trang phụ "
@@ -883,14 +882,14 @@ def part4(d):
         "**Bốn hợp đồng nhóm tự viết:** chọn bằng phím 1–4, bấm Enter để mô hình kiểm tra",
         "**Kết quả:** dòng có nguy cơ tô đỏ ngay trong mã, kèm câu lệnh đó làm gì và nguy cơ bị gọi ngược lại",
         "**Sửa mã tại chỗ:** xóa lời gọi gửi tiền thì không còn bị báo",
-        "**Mã của giám khảo:** dán mã hoặc mở tệp .sol",
+        "**5. Mã của giám khảo:** dán mã hoặc mở tệp .sol",
     ], size=15, spacing=12)
-    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Bốn tình huống", [
+    d.box(s, 8.5, 1.45, 4.16, 5.15, "teal", "Bốn tình huống mẫu", [
         f"**1. {cases['loi']['title']}:** báo đúng dòng gửi tiền (dòng {hits('loi')[0]})",
         f"**2. {cases['antoan']['title']}:** không báo câu lệnh nào",
-        f"**3. {cases['quylop']['title']} ({nfn} hàm):** báo đúng một dòng (dòng {hits('quylop')[0]})",
-        f"**4. {cases['daugia']['title']}:** hai chỗ gửi tiền, chỉ báo chỗ dùng .call (dòng {hits('daugia')[0]}); "
-        "chỗ dùng transfer không bị báo",
+        f"**3. {cases['khaosat']['title']}:** báo đúng dòng trả thưởng (dòng {hits('khaosat')[0]}), "
+        "đặt trước khi đánh dấu đã trả lời",
+        f"**4. {cases['diemdanh']['title']}:** có lời gọi ra ngoài nhưng không gửi tiền, mô hình không báo",
     ], size=15)
 
 

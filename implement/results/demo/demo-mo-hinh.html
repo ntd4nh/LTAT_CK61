@@ -56,12 +56,14 @@ kbd {
 
 /* --- thanh trên --- */
 .bar {
-  display: flex; align-items: center; gap: 24px; padding: 12px 28px;
+  display: flex; align-items: center; gap: 16px; padding: 6px 24px;
   background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { flex: 1; }
-.brand h1 { font-size: 24px; line-height: 1.2; }
-.brand p { color: var(--ink-3); font-size: 15px; }
+/* tiêu đề và dòng phụ nằm trên một hàng cho thanh trên thấp, nhường chỗ cho mã */
+.brand { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.brand h1 { font-size: 19px; line-height: 1.3; white-space: nowrap; }
+.brand p { color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .btn { padding: 3px 10px; font-size: 13px; }
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface);
@@ -79,28 +81,30 @@ kbd {
 }
 
 /* --- hàng tình huống --- */
-.cases { display: flex; gap: 10px; padding: 14px 28px 0; }
+.cases { display: flex; gap: 8px; padding: 8px 24px 0; }
 .case {
-  flex: 1; display: flex; gap: 10px; align-items: flex-start; text-align: left;
-  padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  flex: 1; display: flex; gap: 8px; align-items: center; text-align: left;
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
   font: inherit; color: var(--ink); cursor: pointer; min-width: 0;
 }
 .case:hover { border-color: var(--border-strong); }
 .case .n {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--surface-2); font-size: 15px; font-weight: 650;
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-2); font-size: 13px; font-weight: 650;
 }
-.case b { display: block; font-size: 17px; line-height: 1.25; }
-.case span.t { display: block; color: var(--ink-3); font-size: 14px; line-height: 1.3; }
+.case > span:not(.n) { min-width: 0; }
+.case b { display: block; font-size: 15px; line-height: 1.25; }
+.case span.t { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .case.on { border-color: var(--accent); background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
 .case.on .n { background: var(--accent); color: #fff; }
 .case.own { flex: .8; border-style: dashed; }
-.case .dot { margin-left: auto; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; }
+.case .dot { margin-left: auto; flex: none; width: 9px; height: 9px; border-radius: 50%; align-self: flex-start; margin-top: 4px; }
 .case .dot.bad { background: var(--bad); }
 .case .dot.ok { background: var(--ok); }
 
 /* --- sân khấu --- */
-.stage { flex: 1; min-height: 0; padding: 14px 28px 12px; overflow: hidden; }
+.stage { flex: 1; min-height: 0; padding: 10px 24px 10px; overflow: hidden; }
 .loading, .err { padding: 40px; color: var(--ink-3); font-size: 18px; }
 .err { color: var(--bad-ink); }
 .work { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; height: 100%; }
@@ -199,26 +203,20 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
 .fns li.bad .ex { color: var(--bad-ink); font-weight: 600; }
 .note { font-size: 14px; color: var(--ink-3); }
 
-/* --- chân trang --- */
-.foot {
-  display: flex; justify-content: space-between; gap: 16px; padding: 7px 28px;
-  border-top: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--ink-3);
-}
-
 /* màn hình máy chiếu nhỏ (1280×720, 1366×768): chữ gọn hơn, nhãn cuối dòng chỉ còn dấu ⚠ */
 @media (max-width: 1440px) {
   .ln .mark .mt { display: none; }
 }
 @media (max-height: 800px) {
   body { font-size: 16px; }
-  .bar { padding: 8px 24px; }
-  .brand h1 { font-size: 20px; }
-  .brand p { font-size: 13px; }
-  .cases { padding: 10px 24px 0; gap: 8px; }
-  .case { padding: 7px 12px; }
-  .case b { font-size: 15px; }
-  .case span.t { font-size: 13px; }
-  .stage { padding: 10px 24px 8px; }
+  .bar { padding: 4px 20px; }
+  .brand h1 { font-size: 17px; }
+  .brand p { font-size: 12px; }
+  .cases { padding: 6px 20px 0; gap: 6px; }
+  .case { padding: 4px 8px; }
+  .case b { font-size: 14px; }
+  .case span.t { font-size: 12px; }
+  .stage { padding: 8px 20px 8px; }
   .ph { padding: 7px 12px; }
   .about { padding: 7px 14px; font-size: 14px; }
   .code, textarea.edit { font-size: 14px; }
@@ -231,7 +229,6 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
   .find code { font-size: 13.5px; padding: 4px 8px; }
   .intro .big { font-size: 19px; }
   .intro .what { font-size: 14.5px; }
-  .foot { padding: 5px 24px; }
 }
 
 @media (max-width: 1100px) {
@@ -261,13 +258,9 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
   <p class="loading">Đang nạp…</p>
 </main>
 
-<footer class="foot">
-  <span id="foot-keys"><kbd>1</kbd>–<kbd>5</kbd> chọn tình huống · <kbd>Enter</kbd> kiểm tra · <kbd>E</kbd> sửa mã · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> kiểm tra mã đã sửa · <kbd>F</kbd> toàn màn hình</span>
-  <span id="foot-model"></span>
-</footer>
 <input id="file-input" type="file" accept=".sol" hidden>
 
-<script>window.SNAPSHOT = {"model":{"run_id":"tune-ssgnn-16-75f279ea","mock":false},"examples":[{"id":"loi","title":"Két heo đất","note":"Hàm rút tiền viết sai thứ tự","file":"HeoDat.sol","about":"Ai cũng gửi tiền vào két và rút phần của mình ra. Hàm rutTien gửi tiền trước, trừ số dư sau.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract HeoDat {\n    mapping(address => uint256) public soDu;\n\n    function guiTien() external payable {\n        soDu[msg.sender] += msg.value;\n    }\n\n    function rutTien() external {\n        uint256 tien = soDu[msg.sender];\n        (bool ok, ) = msg.sender.call{value: tien}(\"\");\n        require(ok);\n        soDu[msg.sender] = 0;\n    }\n}\n","result":{"ok":true,"file":"HeoDat.sol","solc_version":"0.8.34","functions":[{"contract":"HeoDat","function":"guiTien","statements":1},{"contract":"HeoDat","function":"rutTien","statements":4}],"skipped":[],"statements":[{"contract":"HeoDat","function":"guiTien","start_line":8,"start_col":9,"end_line":8,"end_col":37,"code":"soDu[msg.sender] += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":12,"start_col":9,"end_line":12,"end_col":39,"code":"uint256 tien = soDu[msg.sender]","score":0.0,"kind":"VariableDeclarationStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":13,"start_col":9,"end_line":13,"end_col":54,"code":"(bool ok, ) = msg.sender.call{value: tien}(\"\")","score":0.9943,"kind":"VariableDeclarationStatement","flag":true,"call":"low-level-call-value"},{"contract":"HeoDat","function":"rutTien","start_line":14,"start_col":9,"end_line":14,"end_col":19,"code":"require(ok)","score":0.0001,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":15,"start_col":9,"end_line":15,"end_col":28,"code":"soDu[msg.sender] = 0","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null}]}},{"id":"antoan","title":"Két heo đất an toàn","note":"Chỉ chuyển tiền trong sổ","file":"HeoDat.sol","about":"Két không gửi tiền ra ngoài: hàm chuyenSo chỉ chuyển số dư giữa hai người trong sổ của hợp đồng.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract HeoDat {\n    mapping(address => uint256) public soDu;\n\n    function guiTien() external payable {\n        soDu[msg.sender] += msg.value;\n    }\n\n    function chuyenSo(address nguoiNhan, uint256 tien) external {\n        require(soDu[msg.sender] >= tien, \"khong du\");\n        soDu[msg.sender] -= tien;\n        soDu[nguoiNhan] += tien;\n    }\n}\n","result":{"ok":true,"file":"HeoDat.sol","solc_version":"0.8.34","functions":[{"contract":"HeoDat","function":"guiTien","statements":1},{"contract":"HeoDat","function":"chuyenSo","statements":3}],"skipped":[],"statements":[{"contract":"HeoDat","function":"guiTien","start_line":8,"start_col":9,"end_line":8,"end_col":37,"code":"soDu[msg.sender] += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":12,"start_col":9,"end_line":12,"end_col":53,"code":"require(soDu[msg.sender] >= tien, \"khong du\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":13,"start_col":9,"end_line":13,"end_col":32,"code":"soDu[msg.sender] -= tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":14,"start_col":9,"end_line":14,"end_col":31,"code":"soDu[nguoiNhan] += tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null}]}},{"id":"quylop","title":"Quỹ lớp","note":"Hợp đồng dài, 7 hàm","file":"QuyLop.sol","about":"Cả lớp đóng quỹ, thủ quỹ quản lý, mỗi người rút lại được phần mình đã đóng. Một trong bảy hàm có lỗi.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract QuyLop {\n    address public thuQuy;\n    bool public dangMo = true;\n    uint256 public tongQuy;\n    mapping(address => uint256) public daDong;\n\n    event DongTien(address nguoi, uint256 tien);\n    event RutTien(address nguoi, uint256 tien);\n\n    modifier chiThuQuy() {\n        require(msg.sender == thuQuy, \"khong phai thu quy\");\n        _;\n    }\n\n    constructor() {\n        thuQuy = msg.sender;\n    }\n\n    function dongTien() external payable {\n        require(dangMo, \"quy da dong\");\n        require(msg.value > 0, \"chua gui tien\");\n        daDong[msg.sender] += msg.value;\n        tongQuy += msg.value;\n        emit DongTien(msg.sender, msg.value);\n    }\n\n    function xemDaDong(address nguoi) external view returns (uint256) {\n        return daDong[nguoi];\n    }\n\n    function chuyenPhan(address nguoiNhan, uint256 tien) external {\n        require(daDong[msg.sender] >= tien, \"khong du\");\n        daDong[msg.sender] -= tien;\n        daDong[nguoiNhan] += tien;\n    }\n\n    function doiThuQuy(address moi) external chiThuQuy {\n        require(moi != address(0), \"dia chi rong\");\n        thuQuy = moi;\n    }\n\n    function dongQuy() external chiThuQuy {\n        dangMo = false;\n    }\n\n    function rutPhanMinh() external {\n        uint256 tien = daDong[msg.sender];\n        require(tien > 0, \"khong co tien\");\n        (bool ok, ) = msg.sender.call{value: tien}(\"\");\n        require(ok, \"gui that bai\");\n        daDong[msg.sender] = 0;\n        tongQuy -= tien;\n        emit RutTien(msg.sender, tien);\n    }\n}\n","result":{"ok":true,"file":"QuyLop.sol","solc_version":"0.8.34","functions":[{"contract":"QuyLop","function":"constructor","statements":1},{"contract":"QuyLop","function":"dongTien","statements":5},{"contract":"QuyLop","function":"xemDaDong","statements":1},{"contract":"QuyLop","function":"chuyenPhan","statements":3},{"contract":"QuyLop","function":"doiThuQuy","statements":2},{"contract":"QuyLop","function":"dongQuy","statements":1},{"contract":"QuyLop","function":"rutPhanMinh","statements":7}],"skipped":[],"statements":[{"contract":"QuyLop","function":"constructor","start_line":19,"start_col":9,"end_line":19,"end_col":27,"code":"thuQuy = msg.sender","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongTien","start_line":23,"start_col":9,"end_line":23,"end_col":38,"code":"require(dangMo, \"quy da dong\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongTien","start_line":24,"start_col":9,"end_line":24,"end_col":47,"code":"require(msg.value > 0, \"chua gui tien\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongTien","start_line":25,"start_col":9,"end_line":25,"end_col":39,"code":"daDong[msg.sender] += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongTien","start_line":26,"start_col":9,"end_line":26,"end_col":28,"code":"tongQuy += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongTien","start_line":27,"start_col":9,"end_line":27,"end_col":44,"code":"emit DongTien(msg.sender, msg.value)","score":0.0,"kind":"EmitStatement","flag":false,"call":null},{"contract":"QuyLop","function":"xemDaDong","start_line":31,"start_col":9,"end_line":31,"end_col":28,"code":"return daDong[nguoi]","score":0.0,"kind":"Return","flag":false,"call":null},{"contract":"QuyLop","function":"chuyenPhan","start_line":35,"start_col":9,"end_line":35,"end_col":55,"code":"require(daDong[msg.sender] >= tien, \"khong du\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"chuyenPhan","start_line":36,"start_col":9,"end_line":36,"end_col":34,"code":"daDong[msg.sender] -= tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"chuyenPhan","start_line":37,"start_col":9,"end_line":37,"end_col":33,"code":"daDong[nguoiNhan] += tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"doiThuQuy","start_line":41,"start_col":9,"end_line":41,"end_col":50,"code":"require(moi != address(0), \"dia chi rong\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"doiThuQuy","start_line":42,"start_col":9,"end_line":42,"end_col":20,"code":"thuQuy = moi","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"dongQuy","start_line":46,"start_col":9,"end_line":46,"end_col":22,"code":"dangMo = false","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":50,"start_col":9,"end_line":50,"end_col":41,"code":"uint256 tien = daDong[msg.sender]","score":0.0,"kind":"VariableDeclarationStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":51,"start_col":9,"end_line":51,"end_col":42,"code":"require(tien > 0, \"khong co tien\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":52,"start_col":9,"end_line":52,"end_col":54,"code":"(bool ok, ) = msg.sender.call{value: tien}(\"\")","score":0.9936,"kind":"VariableDeclarationStatement","flag":true,"call":"low-level-call-value"},{"contract":"QuyLop","function":"rutPhanMinh","start_line":53,"start_col":9,"end_line":53,"end_col":35,"code":"require(ok, \"gui that bai\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":54,"start_col":9,"end_line":54,"end_col":30,"code":"daDong[msg.sender] = 0","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":55,"start_col":9,"end_line":55,"end_col":23,"code":"tongQuy -= tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"QuyLop","function":"rutPhanMinh","start_line":56,"start_col":9,"end_line":56,"end_col":38,"code":"emit RutTien(msg.sender, tien)","score":0.0,"kind":"EmitStatement","flag":false,"call":null}]}},{"id":"daugia","title":"Đấu giá","note":"Hai chỗ gửi tiền ra ngoài","file":"DauGia.sol","about":"Người trả giá cao hơn thay người trước; người bị vượt giá rút lại tiền của mình. Hai hàm gửi tiền ra ngoài: rutTienCho và ketThuc.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract DauGia {\n    address public nguoiBan;\n    address public nguoiDatCao;\n    uint256 public giaCao;\n    uint256 public hetHan;\n    bool public daKetThuc;\n    mapping(address => uint256) public tienCho;\n\n    constructor(uint256 thoiGian) {\n        nguoiBan = msg.sender;\n        hetHan = block.timestamp + thoiGian;\n    }\n\n    function datGia() external payable {\n        require(block.timestamp < hetHan, \"da het han\");\n        require(msg.value > giaCao, \"gia thap\");\n        if (nguoiDatCao != address(0)) {\n            tienCho[nguoiDatCao] += giaCao;\n        }\n        nguoiDatCao = msg.sender;\n        giaCao = msg.value;\n    }\n\n    function rutTienCho() external {\n        uint256 tien = tienCho[msg.sender];\n        require(tien > 0, \"khong co tien\");\n        (bool ok, ) = msg.sender.call{value: tien}(\"\");\n        require(ok, \"gui that bai\");\n        tienCho[msg.sender] = 0;\n    }\n\n    function ketThuc() external {\n        require(block.timestamp >= hetHan, \"chua het han\");\n        require(!daKetThuc, \"da ket thuc\");\n        daKetThuc = true;\n        payable(nguoiBan).transfer(giaCao);\n    }\n}\n","result":{"ok":true,"file":"DauGia.sol","solc_version":"0.8.34","functions":[{"contract":"DauGia","function":"constructor","statements":2},{"contract":"DauGia","function":"datGia","statements":6},{"contract":"DauGia","function":"rutTienCho","statements":5},{"contract":"DauGia","function":"ketThuc","statements":4}],"skipped":[],"statements":[{"contract":"DauGia","function":"constructor","start_line":13,"start_col":9,"end_line":13,"end_col":29,"code":"nguoiBan = msg.sender","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"constructor","start_line":14,"start_col":9,"end_line":14,"end_col":43,"code":"hetHan = block.timestamp + thoiGian","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":18,"start_col":9,"end_line":18,"end_col":55,"code":"require(block.timestamp < hetHan, \"da het han\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":19,"start_col":9,"end_line":19,"end_col":47,"code":"require(msg.value > giaCao, \"gia thap\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":20,"start_col":13,"end_line":20,"end_col":37,"code":"nguoiDatCao != address(0)","score":0.0,"kind":"IfStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":21,"start_col":13,"end_line":21,"end_col":42,"code":"tienCho[nguoiDatCao] += giaCao","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":23,"start_col":9,"end_line":23,"end_col":32,"code":"nguoiDatCao = msg.sender","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"datGia","start_line":24,"start_col":9,"end_line":24,"end_col":26,"code":"giaCao = msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"rutTienCho","start_line":28,"start_col":9,"end_line":28,"end_col":42,"code":"uint256 tien = tienCho[msg.sender]","score":0.0,"kind":"VariableDeclarationStatement","flag":false,"call":null},{"contract":"DauGia","function":"rutTienCho","start_line":29,"start_col":9,"end_line":29,"end_col":42,"code":"require(tien > 0, \"khong co tien\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"rutTienCho","start_line":30,"start_col":9,"end_line":30,"end_col":54,"code":"(bool ok, ) = msg.sender.call{value: tien}(\"\")","score":0.9917,"kind":"VariableDeclarationStatement","flag":true,"call":"low-level-call-value"},{"contract":"DauGia","function":"rutTienCho","start_line":31,"start_col":9,"end_line":31,"end_col":35,"code":"require(ok, \"gui that bai\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"rutTienCho","start_line":32,"start_col":9,"end_line":32,"end_col":31,"code":"tienCho[msg.sender] = 0","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"ketThuc","start_line":36,"start_col":9,"end_line":36,"end_col":58,"code":"require(block.timestamp >= hetHan, \"chua het han\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"ketThuc","start_line":37,"start_col":9,"end_line":37,"end_col":42,"code":"require(!daKetThuc, \"da ket thuc\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"ketThuc","start_line":38,"start_col":9,"end_line":38,"end_col":24,"code":"daKetThuc = true","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"DauGia","function":"ketThuc","start_line":39,"start_col":9,"end_line":39,"end_col":42,"code":"payable(nguoiBan).transfer(giaCao)","score":0.8736,"kind":"ExpressionStatement","flag":false,"call":"transfer"}]}}]};</script>
+<script>window.SNAPSHOT = {"model":{"run_id":"tune-ssgnn-16-75f279ea","mock":false},"examples":[{"id":"loi","title":"Két heo đất","note":"Hàm rút tiền viết sai thứ tự","file":"HeoDat.sol","about":"Ai cũng gửi tiền vào két và rút phần của mình ra. Hàm rutTien gửi tiền trước, trừ số dư sau.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract HeoDat {\n    mapping(address => uint256) public soDu;\n\n    function guiTien() external payable {\n        soDu[msg.sender] += msg.value;\n    }\n\n    function rutTien() external {\n        uint256 tien = soDu[msg.sender];\n        (bool ok, ) = msg.sender.call{value: tien}(\"\");\n        require(ok);\n        soDu[msg.sender] = 0;\n    }\n}\n","fix":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract HeoDat {\n    mapping(address => uint256) public soDu;\n\n    function guiTien() external payable {\n        soDu[msg.sender] += msg.value;\n    }\n\n    function rutTien() external {\n        uint256 tien = soDu[msg.sender];\n        soDu[msg.sender] = 0;\n        (bool ok, ) = msg.sender.call{value: tien}(\"\");\n        require(ok);\n    }\n}\n","result":{"ok":true,"file":"HeoDat.sol","solc_version":"0.8.34","functions":[{"contract":"HeoDat","function":"guiTien","statements":1},{"contract":"HeoDat","function":"rutTien","statements":4}],"skipped":[],"statements":[{"contract":"HeoDat","function":"guiTien","start_line":8,"start_col":9,"end_line":8,"end_col":37,"code":"soDu[msg.sender] += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":12,"start_col":9,"end_line":12,"end_col":39,"code":"uint256 tien = soDu[msg.sender]","score":0.0,"kind":"VariableDeclarationStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":13,"start_col":9,"end_line":13,"end_col":54,"code":"(bool ok, ) = msg.sender.call{value: tien}(\"\")","score":0.9943,"kind":"VariableDeclarationStatement","flag":true,"call":"low-level-call-value"},{"contract":"HeoDat","function":"rutTien","start_line":14,"start_col":9,"end_line":14,"end_col":19,"code":"require(ok)","score":0.0001,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"rutTien","start_line":15,"start_col":9,"end_line":15,"end_col":28,"code":"soDu[msg.sender] = 0","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null}]}},{"id":"antoan","title":"Két heo đất an toàn","note":"Chỉ chuyển tiền trong sổ","file":"HeoDat.sol","about":"Két không gửi tiền ra ngoài: hàm chuyenSo chỉ chuyển số dư giữa hai người trong sổ của hợp đồng.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract HeoDat {\n    mapping(address => uint256) public soDu;\n\n    function guiTien() external payable {\n        soDu[msg.sender] += msg.value;\n    }\n\n    function chuyenSo(address nguoiNhan, uint256 tien) external {\n        require(soDu[msg.sender] >= tien, \"khong du\");\n        soDu[msg.sender] -= tien;\n        soDu[nguoiNhan] += tien;\n    }\n}\n","result":{"ok":true,"file":"HeoDat.sol","solc_version":"0.8.34","functions":[{"contract":"HeoDat","function":"guiTien","statements":1},{"contract":"HeoDat","function":"chuyenSo","statements":3}],"skipped":[],"statements":[{"contract":"HeoDat","function":"guiTien","start_line":8,"start_col":9,"end_line":8,"end_col":37,"code":"soDu[msg.sender] += msg.value","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":12,"start_col":9,"end_line":12,"end_col":53,"code":"require(soDu[msg.sender] >= tien, \"khong du\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":13,"start_col":9,"end_line":13,"end_col":32,"code":"soDu[msg.sender] -= tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"HeoDat","function":"chuyenSo","start_line":14,"start_col":9,"end_line":14,"end_col":31,"code":"soDu[nguoiNhan] += tien","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null}]}},{"id":"khaosat","title":"Khảo sát có thưởng","note":"Mỗi người chỉ được thưởng một lần","file":"KhaoSat.sol","about":"Ai trả lời khảo sát thì được thưởng 0,01 ETH, mỗi người một lần. Hàm traLoi trả thưởng trước, đánh dấu \"đã trả lời\" sau.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract KhaoSat {\n    uint256 public tienThuong = 0.01 ether;\n    mapping(address => bool) public daTraLoi;\n    mapping(address => uint256) public cauTraLoi;\n\n    constructor() payable {\n        require(msg.value > 0, \"can nap quy thuong\");\n    }\n\n    function traLoi(uint256 luaChon) external {\n        require(!daTraLoi[msg.sender], \"moi nguoi mot lan\");\n        require(luaChon >= 1 && luaChon <= 4, \"lua chon sai\");\n        cauTraLoi[msg.sender] = luaChon;\n        (bool ok, ) = payable(msg.sender).call{value: tienThuong}(\"\");\n        require(ok, \"tra thuong that bai\");\n        daTraLoi[msg.sender] = true;\n    }\n}\n","result":{"ok":true,"file":"KhaoSat.sol","solc_version":"0.8.34","functions":[{"contract":"KhaoSat","function":"constructor","statements":1},{"contract":"KhaoSat","function":"traLoi","statements":6}],"skipped":[],"statements":[{"contract":"KhaoSat","function":"constructor","start_line":10,"start_col":9,"end_line":10,"end_col":52,"code":"require(msg.value > 0, \"can nap quy thuong\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"KhaoSat","function":"traLoi","start_line":14,"start_col":9,"end_line":14,"end_col":59,"code":"require(!daTraLoi[msg.sender], \"moi nguoi mot lan\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"KhaoSat","function":"traLoi","start_line":15,"start_col":9,"end_line":15,"end_col":61,"code":"require(luaChon >= 1 && luaChon <= 4, \"lua chon sai\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"KhaoSat","function":"traLoi","start_line":16,"start_col":9,"end_line":16,"end_col":39,"code":"cauTraLoi[msg.sender] = luaChon","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"KhaoSat","function":"traLoi","start_line":17,"start_col":9,"end_line":17,"end_col":69,"code":"(bool ok, ) = payable(msg.sender).call{value: tienThuong}(\"\")","score":0.987,"kind":"VariableDeclarationStatement","flag":true,"call":"low-level-call-value"},{"contract":"KhaoSat","function":"traLoi","start_line":18,"start_col":9,"end_line":18,"end_col":42,"code":"require(ok, \"tra thuong that bai\")","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"KhaoSat","function":"traLoi","start_line":19,"start_col":9,"end_line":19,"end_col":35,"code":"daTraLoi[msg.sender] = true","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null}]}},{"id":"diemdanh","title":"Điểm danh lớp học","note":"Gọi ra ngoài nhưng không gửi tiền","file":"LopHoc.sol","about":"Lớp học ghi điểm danh vào một cuốn sổ do hợp đồng khác giữ. Hàm diemDanh cộng số lần của mình rồi gọi sang sổ đó để ghi nhận — có một lời gọi ra ngoài, nhưng không gửi một đồng tiền nào.","source":"// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ninterface ISoDiemDanh {\n    function ghiNhan(address nguoi) external;\n}\n\ncontract LopHoc {\n    ISoDiemDanh public so;\n    mapping(address => uint256) public soLan;\n\n    constructor(ISoDiemDanh _so) {\n        so = _so;\n    }\n\n    function diemDanh() external {\n        soLan[msg.sender] += 1;\n        so.ghiNhan(msg.sender);\n    }\n}\n","result":{"ok":true,"file":"LopHoc.sol","solc_version":"0.8.34","functions":[{"contract":"LopHoc","function":"constructor","statements":1},{"contract":"LopHoc","function":"diemDanh","statements":2}],"skipped":[{"contract":"ISoDiemDanh","function":"ghiNhan","reason":"no_body"}],"statements":[{"contract":"LopHoc","function":"constructor","start_line":13,"start_col":9,"end_line":13,"end_col":16,"code":"so = _so","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"LopHoc","function":"diemDanh","start_line":17,"start_col":9,"end_line":17,"end_col":30,"code":"soLan[msg.sender] += 1","score":0.0,"kind":"ExpressionStatement","flag":false,"call":null},{"contract":"LopHoc","function":"diemDanh","start_line":18,"start_col":9,"end_line":18,"end_col":30,"code":"so.ghiNhan(msg.sender)","score":0.5899,"kind":"ExpressionStatement","flag":false,"call":"external-call"}]}}]};</script>
 <script>
 /* Trang demo (R-06): công cụ phát hiện của nhóm chạy thật trên các hợp đồng tình huống.
    Dữ liệu từ GET /api/showcase (hoặc window.SNAPSHOT ở bản tĩnh); bấm Kiểm tra thì gọi POST /api/check.
@@ -304,6 +297,7 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
   const sourceOf = (ex) => state.sources[ex.id] ?? ex.source;
   const fileOf = (ex) => state.files[ex.id] || ex.file;
   const isEdited = (ex) => !ex.own && state.sources[ex.id] != null && state.sources[ex.id] !== ex.source;
+  const isFixed = (ex) => !ex.own && !!ex.fix && state.sources[ex.id] === ex.fix;
   const resultOf = (ex) => {
     const r = state.results[ex.id];
     return r && r.src === sourceOf(ex) ? r.result : null;
@@ -315,7 +309,6 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
     if (SNAP) {
       state.data = SNAP;
       $("#snap-banner").hidden = false;
-      $("#foot-keys").innerHTML = "<kbd>1</kbd>–<kbd>4</kbd> chọn tình huống · <kbd>Enter</kbd> kiểm tra · <kbd>F</kbd> toàn màn hình";
     } else {
       try {
         const r = await fetch("/api/showcase");
@@ -344,7 +337,6 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
       <section class="panel">${resultPanel(ex)}</section>
     </div>`;
     after(ex);
-    footer();
   }
 
   function renderCases() {
@@ -369,11 +361,12 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
       btns.push(`<button class="btn primary big" type="button" data-act="check"${busy}>Kiểm tra <kbd>Ctrl</kbd>+<kbd>Enter</kbd></button>`);
     } else {
       if (live) btns.push(`<button class="btn" type="button" data-act="edit"${busy}>Sửa mã <kbd>E</kbd></button>`);
+      if (live && ex.fix && !isFixed(ex)) btns.push(`<button class="btn" type="button" data-act="fix"${busy} title="Thay bằng bản đã vá lỗi reentrancy (đổi thứ tự câu lệnh); tải lại trang để về bản lỗi">Vá lỗi</button>`);
       if (isEdited(ex)) btns.push(`<button class="btn" type="button" data-act="restore"${busy}>Khôi phục mã gốc</button>`);
       btns.push(`<button class="btn primary big" type="button" data-act="check"${busy}>Kiểm tra <kbd>Enter</kbd></button>`);
     }
     const head = `<div class="ph"><span class="file mono">${esc(fileOf(ex))}</span>
-      ${isEdited(ex) ? '<span class="note">đã sửa</span>' : ""}<span class="grow"></span>${btns.join("")}</div>`;
+      ${isFixed(ex) ? '<span class="note">bản đã vá</span>' : isEdited(ex) ? '<span class="note">đã sửa</span>' : ""}<span class="grow"></span>${btns.join("")}</div>`;
     const about = ex.about ? `<p class="about">${esc(ex.about)}</p>` : "";
     const body = editing
       ? `<textarea class="edit" spellcheck="false" aria-label="Mã Solidity" placeholder="Dán mã Solidity vào đây, hoặc kéo thả một tệp .sol">${esc(src)}</textarea>`
@@ -466,14 +459,6 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
     </div>`;
   }
 
-  function footer() {
-    const m = state.data.model || {};
-    const el = $("#foot-model");
-    el.textContent = (m.mock ? "CHECKPOINT THỬ NGHIỆM: kết quả không có ý nghĩa" : "Mô hình SS-GNN của nhóm")
-      + (SNAP ? " · kết quả chạy sẵn" : ` · chạy trực tiếp trên ${m.device || "CPU"}`);
-    el.title = `checkpoint ${m.run_id || "?"}`;
-  }
-
   function scrollToLine(n, flash) {
     const code = $("#code");
     const el = code && code.querySelector(`.ln[data-line="${n}"]`);
@@ -489,7 +474,7 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
   function after(ex) {
     const ta = $("textarea.edit");
     if (ta) {
-      if (!state.editing) return;          // mã của bạn còn trống: chưa giữ phím, để 1–5 vẫn chuyển tình huống
+      if (!state.editing) return;          // mã của bạn còn trống: chưa giữ phím, để 1–4 vẫn chuyển tình huống
       ta.focus();
       ta.setSelectionRange(0, 0);
       ta.scrollTop = 0;
@@ -569,6 +554,7 @@ textarea.edit::placeholder { color: #a3a097; font-family: var(--ui); }
     if (t.dataset.ex) { select(t.dataset.ex); return; }
     const act = t.dataset.act;
     if (act === "check") check();
+    else if (act === "fix") { state.sources[cur().id] = cur().fix; state.editing = false; render(); }
     else if (act === "edit") { state.editing = true; render(); }
     else if (act === "cancel") { state.editing = false; render(); }
     else if (act === "restore") { delete state.sources[cur().id]; state.editing = false; render(); }
